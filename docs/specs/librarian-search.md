@@ -139,7 +139,7 @@ so the model is already on disk.
 **Decision (author, 2026-11-30): the full progress is in the admin panel. The
 librarian panel shows only what a reader needs.**
 
-- **Admin panel:** the librarian's state (off, downloading the model,
+- **Admin panel:** the librarian's state (off, no LLM set, downloading the model,
   indexing, ready, failed), the model download, and the books: how many are
   indexed, the book being indexed now, and each failed book with its reason.
 - **Librarian panel:** one short line. For example "Indexing your library: 12
