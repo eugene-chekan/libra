@@ -339,3 +339,18 @@ so the same check applies to them.
 **When.** Decided by the author on 2026-11-22, after the chunk run and before
 any question was described, drafted or searched. No method had run on a test
 question.
+
+### Deviation 2, 2026-11-30: check 6 takes 14 questions, not 20, on one side
+
+**What changed.** Check 6 (section 11) asks for 20 fiction questions that
+`descriptors` found and `dense` did not, and 20 the other way round. "Found"
+means the source chunk is in the first 10, as in the main scores. In the main
+run `2026-11-27-main`, only 14 fiction questions were found by `descriptors`
+and not by `dense`. The review takes all 14, and 20 of the 85 the other way
+round.
+
+**Why.** No other choice keeps the definition of "found" the same as in the
+main scores.
+
+**When.** Found on 2026-11-30, after the main run, while building the review.
+The questions are picked by the seed `failures-v1`, before anyone read them.
