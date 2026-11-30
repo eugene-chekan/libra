@@ -523,6 +523,20 @@ def accuracy_command(corpus_csv: Path, chunk_log: Path, out: Path) -> int:
     return 0
 
 
+def judge_report_command(pool: Path, judgements: Path, out_dir: Path) -> int:
+    from rag.checked import checked_rows, write_checked
+    from rag.descriptors import read_log
+    from rag.judging import read_judgements
+
+    try:
+        out = write_checked(checked_rows(read_log(pool), read_judgements(judgements)), out_dir)
+    except CorpusError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"The results of the checked sample are {out}.")
+    return 0
+
+
 def report_command(run: Path) -> int:
     from rag.report import write_report
 
@@ -789,6 +803,16 @@ def main(argv: list[str] | None = None) -> int:
         "--descriptors", type=Path, required=True, help="The chunk descriptor log"
     )
     accuracy.add_argument("--out", type=Path, required=True, help="The marks file, .jsonl")
+    judge_report = rag_commands.add_parser(
+        "judge-report", help="Check 3: the scores with every chunk judged relevant; no API"
+    )
+    judge_report.add_argument("--pool", type=Path, required=True, help="The pool from judge-pool")
+    judge_report.add_argument(
+        "--judgements", type=Path, required=True, help="The judgement file from judge"
+    )
+    judge_report.add_argument(
+        "--out-dir", type=Path, required=True, help="Where checked-sample.md is written"
+    )
     review = rag_commands.add_parser(
         "review", help="Keep, edit or drop each drafted question, one at a time; resumes"
     )
@@ -869,6 +893,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.command == "rag" and args.rag_command == "accuracy":
         return accuracy_command(args.corpus_csv, args.descriptors, args.out)
+    if args.command == "rag" and args.rag_command == "judge-report":
+        return judge_report_command(args.pool, args.judgements, args.out_dir)
     if args.command == "rag" and args.rag_command == "review":
         return review_command(args.corpus_csv, args.drafts, args.out)
     if args.command == "rag" and args.rag_command == "evaluate":
