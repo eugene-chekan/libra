@@ -1,7 +1,6 @@
 # Spec: Librarian Search (Phase 2, part 2)
 
-**Status:** Draft, 2026-11-30. The author answered the decisions on
-2026-11-30; they are written in below. Due for the pre-defense demo on
+**Status:** Approved 2026-11-30. The author's answers are written in below. Due for the pre-defense demo on
 6 January.
 
 This spec turns the sketch in
@@ -72,8 +71,18 @@ it is activated and connected.**
 - Turning it off stops new indexing. The chunks already stored stay, so turning
   it on again does not start from zero.
 
-The admin setting may belong in the server settings tab of #110. That issue is
-still open, so this work may need a small part of it first.
+**Settings (author, 2026-11-30): only the small part of #110 that the
+librarian needs is built now.** That is a `setting` table with the librarian's
+on/off switch, the LLM model name and the LLM API key, and their place on the
+admin page. It follows #110's plan, so the rest of #110 builds on it later:
+
+- The API key is a secret. It is stored, but no endpoint and no log ever shows
+  it again, the same rule as `smtp_password` (`SMTP_PASSWORD` in
+  `tests/conftest.py`).
+- When a value is set both in the environment and in the table, the
+  environment wins. An admin who set it in the environment meant it.
+- Everything else in #110 (the SMTP settings, the size limits, a second
+  database) waits.
 
 ### 3. When a book is indexed
 
@@ -198,8 +207,3 @@ the chunker and BM25, dense and RRF search (#163).
 - The upload answers before indexing ends, and the book becomes `indexed`.
 - e2e: ask a question in the panel, and see a quoted passage that links to its
   book.
-
-## Open questions for the author
-
-1. Should the on/off switch wait for #110, or come first as a small part of
-   it?
