@@ -463,6 +463,41 @@ def judge_command(corpus_csv: Path, pool: Path, out: Path) -> int:
     return 0
 
 
+def failure_review_command(
+    corpus_csv: Path, hand: Path, review: Path, query_log: Path, chunk_log: Path, run: Path
+) -> int:
+    from rag.checks import require_run_inputs
+    from rag.descriptors import read_log
+    from rag.evaluate import QUESTION_SETS
+    from rag.failures import FAILURE_FILE, write_failure_review
+    from rag.review import read_reviews
+
+    try:
+        require_run_inputs(
+            run,
+            {
+                "corpus.csv": corpus_csv,
+                "hand.jsonl": hand,
+                "review.jsonl": review,
+                "query-descriptors.jsonl": query_log,
+                "descriptors.jsonl": chunk_log,
+            },
+        )
+        books = read_corpus(corpus_csv)
+        sets = dict(zip(QUESTION_SETS, (read_records(hand), read_reviews(review)), strict=True))
+        _open_experiment_database(books)
+        with Session(get_engine()) as session:
+            sample = write_failure_review(
+                session, run, sets, read_log(chunk_log), read_log(query_log)
+            )
+    except CorpusError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    counts = ", ".join(f"{len(ids)} found by {a}, not by {b}" for (a, b), ids in sample.items())
+    print(f"The sheet is {run / FAILURE_FILE}: {counts}.")
+    return 0
+
+
 def accuracy_command(corpus_csv: Path, chunk_log: Path, out: Path) -> int:
     from rag.accuracy import accuracy_summary, read_marks, run_accuracy
     from rag.descriptors import read_log
@@ -731,6 +766,21 @@ def main(argv: list[str] | None = None) -> int:
     judge.add_argument("corpus_csv", type=Path)
     judge.add_argument("--pool", type=Path, required=True, help="The pool from judge-pool")
     judge.add_argument("--out", type=Path, required=True, help="The judgement file, .jsonl")
+    failure_review = rag_commands.add_parser(
+        "failure-review", help="Check 6 of the protocol: the reading sheet of fiction failures"
+    )
+    failure_review.add_argument("corpus_csv", type=Path)
+    failure_review.add_argument("--hand", type=Path, required=True, help="hand.jsonl")
+    failure_review.add_argument("--review", type=Path, required=True, help="review.jsonl")
+    failure_review.add_argument(
+        "--query-descriptors", type=Path, required=True, help="The question descriptor log"
+    )
+    failure_review.add_argument(
+        "--descriptors", type=Path, required=True, help="The chunk descriptor log"
+    )
+    failure_review.add_argument(
+        "--run", type=Path, required=True, help="A run folder written by evaluate"
+    )
     accuracy = rag_commands.add_parser(
         "accuracy", help="Check 5: mark each descriptor of 50 chunks supported or not; resumes"
     )
@@ -808,6 +858,15 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.command == "rag" and args.rag_command == "judge":
         return judge_command(args.corpus_csv, args.pool, args.out)
+    if args.command == "rag" and args.rag_command == "failure-review":
+        return failure_review_command(
+            args.corpus_csv,
+            args.hand,
+            args.review,
+            args.query_descriptors,
+            args.descriptors,
+            args.run,
+        )
     if args.command == "rag" and args.rag_command == "accuracy":
         return accuracy_command(args.corpus_csv, args.descriptors, args.out)
     if args.command == "rag" and args.rag_command == "review":
