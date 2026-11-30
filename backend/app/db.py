@@ -9,6 +9,7 @@ from sqlalchemy import Connection, Engine, event
 from sqlmodel import Session, create_engine
 
 from alembic import command
+from app import instance_settings
 from app.config import get_settings
 from app.logging_config import get_logger
 
@@ -108,8 +109,11 @@ def run_migrations() -> None:
 
 
 def init_db() -> None:
+    """Migrate, then write the default of every setting not stored yet (the first start)."""
     if get_settings().auto_upgrade_db:
         run_migrations()
+        with Session(get_engine()) as session:
+            instance_settings.seed_defaults(session)
 
 
 def get_session() -> Generator[Session, None, None]:

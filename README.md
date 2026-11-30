@@ -296,6 +296,31 @@ e.g. `'["http://localhost:8080"]'`. Cookie auth requires credentialed CORS,
 which the spec forbids combining with a `*` origin — so origins have to be
 enumerated and there is no permissive default.
 
+### Instance settings
+
+A few settings live in the database, not in the environment: whether the
+librarian is on, the LLM model name, and the LLM API key. The first start
+writes their defaults. After that, an admin changes them on the admin page or
+from a shell on the host:
+
+```bash
+cd backend
+uv run python -m app.cli settings show
+uv run python -m app.cli settings set librarian_enabled true
+uv run python -m app.cli settings set llm_api_key
+```
+
+The API key is asked for with a hidden prompt (or read from standard input),
+never taken as an argument, so it does not stay in the shell history. No
+endpoint and no log line shows it again: `GET /api/settings` says only
+whether it is set. The key is not encrypted in the database, so a backup of
+the database file holds it. Keep backups as safe as the key.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/settings` | The instance settings (admin) |
+| `PATCH` | `/api/settings` | Change some of them (admin) |
+
 ### Logs
 
 Written to stdout under the `libra.*` namespace, alongside uvicorn's own
