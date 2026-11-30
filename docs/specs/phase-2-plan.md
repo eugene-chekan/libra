@@ -8,7 +8,18 @@ the chunker is frozen at version 1 and the 40 test books are loaded (see
 hand-question command and the search index (BM25, dense, RRF, `rag smoke`) are
 built. The 40 hand questions are written (done 2026-11-16: 20 fiction and 20
 non-fiction books, 19 factual and 21 interpretive), so search over the books may
-start.
+start. 2026-11-16: the DeepSeek client and the prompt pilot command
+(`rag pilot-describe`) are built. 2026-11-20 and 2026-11-22: the prompt pilot
+ran as v0, then as v1 on the same chunks; the full run uses prompt v1 (see
+[experiment/pilot/notes.md](../../experiment/pilot/notes.md)). 2026-11-22: the
+protocol is frozen as [experiment/protocol.md](../../experiment/protocol.md),
+tag `experiment-protocol-v1`. 2026-11-25: the author reviewed the 386 drafted
+questions and kept 375. 2026-11-27: the main run, 415 questions, is in
+`experiment/runs/2026-11-27-main/`, with `rag report` and `rag checks`
+(checks 1, 2 and 4). Next: check 3, the checked sample (#209).
+
+The files in `experiment/` named in this plan are on the branch
+`diploma/experiment`, not on `main`. See [Which branch](#which-branch).
 
 This plan replaces the earlier Phase 2 outline in
 [architecture.md](../architecture.md), which planned a Chroma vector store and
@@ -314,7 +325,8 @@ methods.
 
 | Setting | Value |
 |---|---|
-| Model | `deepseek-v4-pro` (served as `DeepSeek-V4-Pro-0813`) |
+| Model | `deepseek-v4-pro`, the name the API reports; the log also keeps its `system_fingerprint` |
+| Prompt | version v1: the answer form shows placeholders only, and the question prompt says to use nothing known about a named person, place or book |
 | Thinking | off: `thinking: {type: "disabled"}` |
 | Temperature | 0 |
 | Output | JSON mode: `response_format: {type: "json_object"}` |
@@ -341,20 +353,20 @@ methods.
   chunks already saved are skipped. Runs happen off-peak (peak is 01:00–04:00
   and 06:00–10:00 UTC, Monday to Friday; off-peak costs half).
 
-**Cost.** About $4–7 off-peak for all chunks, at DeepSeek's prices since
-16 Aug 2026 (off-peak: $0.66 per million input tokens, $0.022 per million
-cached input tokens, $1.98 per million output tokens; peak costs double).
+**Cost.** About $4.5 off-peak for all chunks. The v1 pilot measured it
+on 2026-11-22: 496 input and 76 output tokens per chunk on average. DeepSeek's
+billed prices on 2026-11-20 were the off-peak prices of 16 Aug 2026: $0.66 per
+million input tokens and $1.98 per million output tokens. Peak costs double.
 
-- The 40 books have 2,517,167 words in 9,476 chunks. At about 1.3 tokens per
-  word, the chunk text is about 3.3M input tokens.
-- The prompt is the same for every chunk, so DeepSeek caches it. Then it costs
-  almost nothing: about $4 in total. If it is never cached, about $7.
-- The output is 8 descriptors, about 80 tokens a chunk: about 0.8M tokens.
+- 9,476 chunks × 496 input tokens is about 4.7M input tokens: about $3.1.
+- 9,476 × 76 output tokens is about 0.72M tokens: about $1.4.
+- Caching does not lower this. In the pilot, DeepSeek did not cache the chunk
+  prompt between chunks. Even if it did, it would save only about $0.77.
 - Question descriptors and the 400 drafts add less than $1.
 
-The business analysis sets the limit at $10 (KPI-3, NFR-04). The pilot
-measures the real tokens per chunk, and checks the prices and the model name
-again before the full run.
+The business analysis sets the limit at $10 (KPI-3, NFR-04). At peak prices
+the full run would cost about $9.1, close to the limit, so it runs off-peak.
+The prices are checked again on the day of the run.
 
 ## Test questions
 
@@ -567,8 +579,10 @@ part of it.
   off `main` unless the librarian uses descriptors. In the main run
   (2026-11-27) descriptors had recall@10 0.415, against 0.860 for
   `bm25+dense`, so the librarian likely does not use them.
-- `main` is merged *into* `diploma/experiment` to bring fixes over. This
-  plan is a doc, so it stays on `main`.
+- `main` is merged *into* `diploma/experiment` to bring fixes over.
+- This plan is a doc, so it belongs on `main`. An experiment PR may still
+  change it on the branch, next to the code it describes. The plan is then
+  copied from the branch to `main` in a docs commit, as on 2026-11-30.
 
 ### Tables
 
@@ -577,8 +591,10 @@ part of it.
 - `chunk_fts` — FTS5, external content over `Chunk`, kept in step by three
   triggers (insert, delete, update), as the SQLite FTS5 documentation shows
 - `ChunkVector` — `chunk_id`, `model`, `vector` (bytes)
-- `Descriptor` — `chunk_id`, `position`, `text`, `prompt_version`, `vector`
-  (bytes)
+- `Descriptor` — `chunk_id`, `position` (its place in the answer, from 0),
+  `text`, `prompt_version`, `model` (the embedding model of `vector`), `vector`
+  (bytes). One row for each descriptor; unique on chunk, prompt version, model
+  and position.
 
 **FTS5 needs two special cases:**
 
@@ -626,15 +642,18 @@ All are `uv run python -m app.cli rag <command>`:
 | `corpus-stats <corpus.csv> <folder> --out <file>` | Chunks every book and writes one row per book: words, chunks, the largest chunk in tokens, chunks under 100 words, and `chunks_sha256`. Exits 1 and names each corpus rule that breaks. |
 | `index <corpus.csv> --stats <file>` | Chunks every test book and checks the chunks against the frozen `chunks_sha256`, all before writing. Then stores each book's chunks (FTS5 follows by triggers) and text vectors in one transaction. Skips books already indexed at this `CHUNKER_VERSION`. Refuses a database with other books before migrating it. |
 | `smoke --hand <file> [--sample 30]` | Self-retrieval: can each method find a chunk from its first 12 words? A check of the plumbing, not a result; writes nothing. Refuses to run until the hand set holds 40 kept questions. |
-| `describe` | Descriptors for chunks that have none; appends to the log, imports into the database; resumes |
-| `import-descriptors` | Loads the log into the database, no API |
+| `pilot-describe <corpus.csv> <folder> --stats <file> --out <file> [--sample 20] [--questions <file>]` | The prompt pilot. Asks DeepSeek for descriptors of sampled 100+-word chunks of the 2 pilot books only, and of each question in the questions file. Writes every answer to the log before the next request, and prints each text with its descriptors. Skips what the log already holds. Needs `LIBRA_DEEPSEEK_API_KEY`; never touches the database. |
+| `describe <corpus.csv> --out <file> [--workers 8] [--limit N]` | Descriptors for every indexed chunk of the test books that the log does not hold yet, up to 8 requests at once. Appends each answer to the log as it arrives; resumes. A failed request stops new requests and still logs the ones already running. Writes the log only: `import-descriptors` loads it into the database. |
+| `describe-questions --hand <file> [--review <file>] --out <file> [--workers 8]` | Descriptors for every kept hand question, and every kept or edited draft of the review, 5 each, up to 8 requests at once; resumes. Refuses to run until the hand set holds 40 kept questions. Each log line names the question's `id`. |
+| `import-descriptors <corpus.csv> --log <file>` | Loads the chunk descriptor log into the `descriptor` table, with a vector for each descriptor (no prefix); no API. Checks each raw answer again (deviation 1), so an entry logged as failed may still load. Matches every entry to a stored chunk before writing, writes each book in one transaction, and skips books already imported. |
 | `hand-question <corpus.csv> <folder> --stats <file> --out <file>` | Shows one random chunk of 100+ words per test book. Records the author's question and kind, or a skip with its reason. Resumes where the last session stopped. |
-| `draft-questions` | Samples chunks, drafts questions, applies the 4-word check |
-| `review` | Keep, edit or drop each draft, with a reason |
+| `draft-questions <corpus.csv> --hand <file> --out <file> [--workers 8] [--limit N]` | Picks 10 chunks per test book (one per tenth, seed `drafts-v1`, no short or hand-set chunk, 5 factual and 5 interpretive), drafts one question for each, and drafts again with a note while the question repeats 4 words of the chunk (names left out), at most 3 requests. Resumes. Protocol section 7 has the prompts word for word. |
+| `review <corpus.csv> --drafts <file> --out <file>` | Shows each draft that passed drafting with its chunk, answer and evidence; the author keeps, edits (no 4-word copy) or drops it with a reason (a rule's number or own words). Saves each decision at once; resumes; stops if the file changes under it. |
 | `judge-pool` | The 50-question checked sample |
 | `judge-descriptors` | The 50-chunk descriptor accuracy sample |
-| `evaluate` | Runs every method over every question; writes a run folder |
-| `report` | Statistics, tables and charts from a run |
+| `evaluate <corpus.csv> --stats <file> --hand <file> --drafts <file> --review <file> --query-descriptors <file> --descriptors <file> --out <dir>` | Refuses to run until every draft is reviewed. Checks the stored chunks against `corpus-stats.csv`, then ranks every question's source chunk (hand set and drafted set) by all six methods. Writes a new run folder: `ranks.csv`, `summary.csv` and `summary.md` by set and genre, `run.json`. No API. |
+| `report <run-dir>` | From `ranks.csv` alone: H1–H4 with 95% percentile bootstrap intervals and two-sided randomisation p-values (10,000 each, seed 20261122), Holm over the main five; recall@10 per method and genre with intervals; `tests.csv`, `recall.csv`, `recall.png`, `report.md`. Needs the `experiment` dependency group. |
+| `checks <corpus.csv> --hand <file> --review <file> --query-descriptors <file> --descriptors <file> --run <dir>` | Checks 1, 2 and 4 of protocol section 11: each set's order of methods by recall@10, the word overlap of each question with its source chunk, and the chunks and questions without valid descriptors. Refuses input files whose sha256 differs from the run's `run.json`. Writes `checks.md`, `orders.csv`, `overlap.csv`, `failures.csv` into the run folder; never over earlier checks. No API. |
 
 ### Dependencies
 
@@ -695,8 +714,8 @@ The API key never appears in a log line or an error message.
 | Drafts copy the chunk's wording and favour BM25 | The 4-word check; word overlap reported per set |
 | One correct chunk under-counts | The 50-question checked sample |
 | "Non-fiction" is broader than popular science | The label is agreed with the supervisor |
-| JSON mode on `v4-pro` is not documented | Confirmed in the week 2 pilot |
-| The model or its price changed since September | The week 2 pilot checks both; the protocol records the model version that served the run |
+| JSON mode on `v4-pro` is not documented | Confirmed by the pilot: 90 of 90 answers valid (v0 and v1), 1 after a retry |
+| The model or its price changed since September | The pilot confirmed both on 2026-11-20; the log records the model name and `system_fingerprint` of every answer |
 | DeepSeek serves different output later | Every response saved; evaluation never calls the API |
 | The schedule slips | No spare week is left. A fixed order of what moves to the thesis period, none of it promised in the application ([Schedule](#schedule)) |
 
