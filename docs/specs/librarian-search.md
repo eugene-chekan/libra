@@ -60,10 +60,15 @@ it is activated and connected.**
 - **Activated:** an admin turns the librarian on in the admin panel. It is off
   in a new installation. The setting is stored on the server, not in the
   browser.
-- **Connected:** the embedding model is on disk and loads. Turning the
-  librarian on starts the model download (decision 4).
-- While the librarian is off or not connected, nothing is indexed, and the
-  panel says why instead of searching.
+- **Connected:** an LLM is set in the settings: its model name and its API
+  key (today `deepseek_model` and `deepseek_api_key` in
+  `backend/app/config.py`). Part 2 does not call the LLM yet: search finds the
+  passages without it. The LLM writes answers after the diploma, so the
+  librarian waits until that will work.
+- **Ready:** activated and connected, and the embedding model is on disk.
+  Turning the librarian on starts the model download (decision 4).
+- Until the librarian is ready, nothing is indexed, and the panel says why
+  instead of searching.
 - Turning it off stops new indexing. The chunks already stored stay, so turning
   it on again does not start from zero.
 
@@ -196,7 +201,5 @@ the chunker and BM25, dense and RRF search (#163).
 
 ## Open questions for the author
 
-1. Decision 2 reads "connected" as "the embedding model is on disk and loads".
-   Is that what was meant?
-2. Should the on/off switch wait for #110, or come first as a small part of
+1. Should the on/off switch wait for #110, or come first as a small part of
    it?
