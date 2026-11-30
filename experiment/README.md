@@ -266,6 +266,28 @@ settings as in "The database", from `backend/`:
   same way.
 - It refuses a folder that has checks already.
 
+## The failure review
+
+Check 6 of protocol section 11. `rag failure-review` writes a reading sheet,
+`failure-review.md`, into a run folder. It takes the same files as `rag
+checks`, from `backend/`, with the same two settings as in "The database":
+
+    uv run python -m app.cli rag failure-review ../experiment/corpus.csv --hand ../experiment/questions/hand.jsonl --review ../experiment/questions/review.jsonl --query-descriptors ../experiment/query-descriptors.jsonl --descriptors ../experiment/descriptors.jsonl --run ../experiment/runs/<run-id>
+
+- It picks fiction questions where `descriptors` found the source chunk in the
+  first 10 and `dense` did not, and the other way round. Up to 20 of each, at
+  random with the seed `failures-v1`. When fewer qualify, it takes all.
+- For each question, the sheet shows the question, the rank of every method,
+  the question's descriptors, the source chunk's descriptors, the source chunk
+  itself, and an empty line under **Cause** for the author.
+- The author writes each cause, then groups the causes and describes the
+  groups.
+- It refuses an input file whose sha256 differs from the run's `run.json`, and
+  a sheet that exists.
+
+For `2026-11-27-main` it picks 14 and 20 questions: only 14 fiction questions
+were found by `descriptors` and not by `dense` (deviation 2 of the protocol).
+
 ## The experiment branch and its build
 
 The experiment's code goes to the branch `diploma/experiment`, not to `main`.

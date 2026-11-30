@@ -390,6 +390,41 @@ def checks_command(
     return 0
 
 
+def failure_review_command(
+    corpus_csv: Path, hand: Path, review: Path, query_log: Path, chunk_log: Path, run: Path
+) -> int:
+    from rag.checks import require_run_inputs
+    from rag.descriptors import read_log
+    from rag.evaluate import QUESTION_SETS
+    from rag.failures import FAILURE_FILE, write_failure_review
+    from rag.review import read_reviews
+
+    try:
+        require_run_inputs(
+            run,
+            {
+                "corpus.csv": corpus_csv,
+                "hand.jsonl": hand,
+                "review.jsonl": review,
+                "query-descriptors.jsonl": query_log,
+                "descriptors.jsonl": chunk_log,
+            },
+        )
+        books = read_corpus(corpus_csv)
+        sets = dict(zip(QUESTION_SETS, (read_records(hand), read_reviews(review)), strict=True))
+        _open_experiment_database(books)
+        with Session(get_engine()) as session:
+            sample = write_failure_review(
+                session, run, sets, read_log(chunk_log), read_log(query_log)
+            )
+    except CorpusError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    counts = ", ".join(f"{len(ids)} found by {a}, not by {b}" for (a, b), ids in sample.items())
+    print(f"The sheet is {run / FAILURE_FILE}: {counts}.")
+    return 0
+
+
 def report_command(run: Path) -> int:
     from rag.report import write_report
 
@@ -615,6 +650,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     checks.add_argument("--descriptors", type=Path, required=True, help="The chunk descriptor log")
     checks.add_argument("--run", type=Path, required=True, help="A run folder written by evaluate")
+    failure_review = rag_commands.add_parser(
+        "failure-review", help="Check 6 of the protocol: the reading sheet of fiction failures"
+    )
+    failure_review.add_argument("corpus_csv", type=Path)
+    failure_review.add_argument("--hand", type=Path, required=True, help="hand.jsonl")
+    failure_review.add_argument("--review", type=Path, required=True, help="review.jsonl")
+    failure_review.add_argument(
+        "--query-descriptors", type=Path, required=True, help="The question descriptor log"
+    )
+    failure_review.add_argument(
+        "--descriptors", type=Path, required=True, help="The chunk descriptor log"
+    )
+    failure_review.add_argument(
+        "--run", type=Path, required=True, help="A run folder written by evaluate"
+    )
     review = rag_commands.add_parser(
         "review", help="Keep, edit or drop each drafted question, one at a time; resumes"
     )
@@ -665,6 +715,15 @@ def main(argv: list[str] | None = None) -> int:
         return report_command(args.run)
     if args.command == "rag" and args.rag_command == "checks":
         return checks_command(
+            args.corpus_csv,
+            args.hand,
+            args.review,
+            args.query_descriptors,
+            args.descriptors,
+            args.run,
+        )
+    if args.command == "rag" and args.rag_command == "failure-review":
+        return failure_review_command(
             args.corpus_csv,
             args.hand,
             args.review,
