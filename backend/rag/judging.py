@@ -17,6 +17,7 @@ from rag.evaluate import Question
 from rag.index import indexed_chunks
 from rag.questions import QuestionRecord, used_questions
 from rag.search import METHODS, DescriptorIndex, VectorIndex, search
+from rag.sittings import ask_until, refuse_a_changed_file
 
 CHECKED_SEED = "checked-v1"
 CHECKED_QUESTIONS = 50
@@ -250,7 +251,7 @@ def run_judging(
         for line in left:
             book, chunk = chunk_of(line["book_sha256"], line["position"], line["chunker_version"])
             show(_found_screen(len(records), total, number, len(work), question, book, chunk))
-            answer = _ask_until(ask, RELEVANT_PROMPT, lambda a: a.lower() in (*_ANSWERS, "q"))
+            answer = ask_until(ask, RELEVANT_PROMPT, lambda a: a.lower() in (*_ANSWERS, "q"))
             if answer.lower() == "q":
                 return judged
             record = Judgement(
@@ -262,19 +263,12 @@ def run_judging(
                 relevant=_ANSWERS[answer.lower()],
                 judged_at=today.isoformat(),
             )
-            _refuse_a_changed_file(out, records)
+            refuse_a_changed_file(out, records, read_judgements)
             append_log(out, asdict(record))
             records.append(record)
             judged += 1
     show(f"All {total} found chunks are judged.")
     return judged
-
-
-def _ask_until(ask: Callable[[str], str], prompt: str, accept: Callable[[str], bool]) -> str:
-    while True:
-        answer = ask(prompt).strip()
-        if accept(answer):
-            return answer
 
 
 def _chapter(chunk: Chunk) -> str:
@@ -321,21 +315,3 @@ def _found_screen(
             "",
         ]
     )
-
-
-def _refuse_a_changed_file(out: Path, records: list[Judgement]) -> None:
-    """Stop before writing when `out` no longer holds what this session expects.
-
-    Raises:
-        CorpusError: The file changed while the session was open.
-    """
-    try:
-        on_disk = read_judgements(out)
-    except CorpusError:
-        on_disk = []
-    if on_disk != records:
-        raise CorpusError(
-            f"{out.name} changed while this session was open: another session or an editor "
-            "wrote it. Nothing more was written; the answer you just gave is not in the file. "
-            "Run the command again."
-        )

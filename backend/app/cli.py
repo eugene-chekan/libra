@@ -498,6 +498,31 @@ def failure_review_command(
     return 0
 
 
+def accuracy_command(corpus_csv: Path, chunk_log: Path, out: Path) -> int:
+    from rag.accuracy import accuracy_summary, read_marks, run_accuracy
+    from rag.descriptors import read_log
+
+    # As in hand_question_command: book text holds characters a Windows code page lacks.
+    sys.stdout.reconfigure(errors="replace")
+    try:
+        books = read_corpus(corpus_csv)
+        _open_experiment_database(books)
+        with Session(get_engine()) as session:
+            marked = run_accuracy(
+                session, books, read_log(chunk_log), out, input, print, date.today()
+            )
+    except CorpusError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except (KeyboardInterrupt, EOFError):
+        print(f"\nStopped. Every mark you finished is saved in {out}.")
+        return 0
+    print(f"Marked {marked} descriptor(s) in this session. The marks file is {out}.")
+    for line in accuracy_summary(books, read_marks(out)):
+        print(f"{line['genre']}: {line['supported']} of {line['marked']} supported")
+    return 0
+
+
 def judge_report_command(pool: Path, judgements: Path, out_dir: Path) -> int:
     from rag.checked import checked_rows, write_checked
     from rag.descriptors import read_log
@@ -770,6 +795,14 @@ def main(argv: list[str] | None = None) -> int:
     failure_review.add_argument(
         "--run", type=Path, required=True, help="A run folder written by evaluate"
     )
+    accuracy = rag_commands.add_parser(
+        "accuracy", help="Check 5: mark each descriptor of 50 chunks supported or not; resumes"
+    )
+    accuracy.add_argument("corpus_csv", type=Path)
+    accuracy.add_argument(
+        "--descriptors", type=Path, required=True, help="The chunk descriptor log"
+    )
+    accuracy.add_argument("--out", type=Path, required=True, help="The marks file, .jsonl")
     judge_report = rag_commands.add_parser(
         "judge-report", help="Check 3: the scores with every chunk judged relevant; no API"
     )
@@ -858,6 +891,8 @@ def main(argv: list[str] | None = None) -> int:
             args.descriptors,
             args.run,
         )
+    if args.command == "rag" and args.rag_command == "accuracy":
+        return accuracy_command(args.corpus_csv, args.descriptors, args.out)
     if args.command == "rag" and args.rag_command == "judge-report":
         return judge_report_command(args.pool, args.judgements, args.out_dir)
     if args.command == "rag" and args.rag_command == "review":

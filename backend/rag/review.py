@@ -15,6 +15,7 @@ from rag.descriptors import read_log
 from rag.drafts import DRAFT_PROMPT_VERSION, copied_sequences
 from rag.index import indexed_chunks
 from rag.questions import QUESTION_KINDS
+from rag.sittings import ask_until, refuse_a_changed_file
 
 REVIEW_STATUSES = ("kept", "edited", "dropped")
 # The review rules of protocol section 7, by the number the author types for a drop.
@@ -174,7 +175,7 @@ def run_review(
             raise CorpusError(f"{draft['id']}: its chunk is not stored")
         show(_screen(book, chunk, draft, records, len(drafts)))
 
-        action = _ask_until(ask, ACTION_PROMPT, lambda a: a.lower() in ("k", "e", "d", "q"))
+        action = ask_until(ask, ACTION_PROMPT, lambda a: a.lower() in ("k", "e", "d", "q"))
         if action.lower() == "q":
             return reviewed
         question, kind, reason = draft["question"], draft["kind"], None
@@ -182,7 +183,7 @@ def run_review(
             status = "kept"
         elif action.lower() == "e":
             question = _ask_edit(ask, show, chunk, draft["question"])
-            key = _ask_until(
+            key = ask_until(
                 ask,
                 EDIT_KIND_PROMPT.format(kind=draft["kind"]),
                 lambda a: a == "" or a.lower() in _KIND_KEYS,
@@ -193,7 +194,7 @@ def run_review(
             status = "edited" if changed else "kept"
         else:
             status, question, kind = "dropped", None, None
-            typed = _ask_until(ask, DROP_PROMPT, bool)
+            typed = ask_until(ask, DROP_PROMPT, bool)
             reason = DROP_REASONS.get(typed, typed)
 
         record = ReviewRecord(
@@ -211,19 +212,12 @@ def run_review(
             reason=reason,
             reviewed_at=today.isoformat(),
         )
-        _refuse_a_changed_file(out, records)
+        refuse_a_changed_file(out, records, read_reviews)
         _append(out, record)
         records.append(record)
         reviewed += 1
     show(f"All {len(drafts)} drafts are reviewed.")
     return reviewed
-
-
-def _ask_until(ask: Callable[[str], str], prompt: str, accept: Callable[[str], bool]) -> str:
-    while True:
-        answer = ask(prompt).strip()
-        if accept(answer):
-            return answer
 
 
 def _ask_edit(
@@ -266,24 +260,6 @@ def _screen(
             "",
         ]
     )
-
-
-def _refuse_a_changed_file(out: Path, records: list[ReviewRecord]) -> None:
-    """Stop before writing when `out` no longer holds what this session expects.
-
-    Raises:
-        CorpusError: The file changed while the session was open.
-    """
-    try:
-        on_disk = read_reviews(out)
-    except CorpusError:
-        on_disk = []
-    if on_disk != records:
-        raise CorpusError(
-            f"{out.name} changed while this session was open: another session or an editor "
-            "wrote it. Nothing more was written; the answer you just gave is not in the file. "
-            "Run the command again."
-        )
 
 
 def _append(out: Path, record: ReviewRecord) -> None:
