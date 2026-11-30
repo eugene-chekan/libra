@@ -60,8 +60,7 @@ it is activated and connected.**
   in a new installation. The setting is stored on the server, not in the
   browser.
 - **Connected:** an LLM is set in the settings: its model name and its API
-  key (today `deepseek_model` and `deepseek_api_key` in
-  `backend/app/config.py`). Part 2 does not call the LLM yet: search finds the
+  key (see "Settings" below). Part 2 does not call the LLM yet: search finds the
   passages without it. The LLM writes answers after the diploma, so the
   librarian waits until that will work.
 - **Ready:** activated and connected, and the embedding model is on disk.
@@ -72,17 +71,41 @@ it is activated and connected.**
   it on again does not start from zero.
 
 **Settings (author, 2026-11-30): only the small part of #110 that the
-librarian needs is built now.** That is a `setting` table with the librarian's
-on/off switch, the LLM model name and the LLM API key, and their place on the
-admin page. It follows #110's plan, so the rest of #110 builds on it later:
+librarian needs is built now.** That is a `setting` table with three values:
+the librarian's on/off switch, the LLM model name and the LLM API key.
 
-- The API key is a secret. It is stored, but no endpoint and no log ever shows
-  it again, the same rule as `smtp_password` (`SMTP_PASSWORD` in
-  `tests/conftest.py`).
-- When a value is set both in the environment and in the table, the
-  environment wins. An admin who set it in the environment meant it.
-- Everything else in #110 (the SMTP settings, the size limits, a second
-  database) waits.
+**Where they live (author, 2026-11-30): in the database only.**
+
+- On the first start, the server writes a default for each value that is not
+  in the table yet: the librarian off, the model name `deepseek-v4-pro`, and no
+  API key.
+- After that, only two places change them: the Settings tab on the admin page,
+  and a CLI command, for example
+  `python -m app.cli settings set librarian_enabled true`.
+- No environment variable sets them, so there is no rule for "the environment
+  and the table disagree". The settings that the server needs before the
+  database opens (`database_url`, `library_dir`, `log_level` and the like)
+  stay in the environment, as #110 says.
+
+**The API key is a secret.** Keeping it in the database is as safe as keeping
+it in the environment, if these rules hold:
+
+- No endpoint ever sends the key back. The Settings tab shows only "set" or
+  "not set", and a field to replace it. The same rule as `smtp_password`
+  (`SMTP_PASSWORD` in `tests/conftest.py`).
+- No log line holds the key.
+- The CLI reads the key from a hidden prompt or from standard input, never
+  from a command argument. An argument can be seen in the shell history and
+  in the process list.
+- Only an admin can change any setting.
+- The key is not encrypted in the database. To encrypt it, the server would
+  need a second key, and that key would have to live in the environment or a
+  file next to the database, so it would add little. What this means for the
+  admin: a copy of the database file holds the key, so a backup must be kept
+  as safe as the key itself. The admin page says this next to the field.
+
+The rest of #110 (the SMTP settings, the size limits, a second database)
+waits. It can use the same table and the same rules later.
 
 ### 3. When a book is indexed
 
