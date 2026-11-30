@@ -244,11 +244,25 @@ argument away from the happy path.
 
 **Phase boundaries**: `rag/` is where Phase 2 goes; `agent/` stays an empty
 placeholder until after the diploma — don't build ahead of the current phase's
-scope. The experiment's data (book list, protocol, questions, descriptor log,
-runs) lives in `experiment/` at the repo root and, like docs, goes straight to
-`main`. Calibre-backed
-format conversion is the one remaining *Phase 1* item, and it is deferred to
+scope. Calibre-backed format conversion is the one remaining *Phase 1* item, and it is deferred to
 after Phase 2 — see [`docs/specs/format-conversion.md`](docs/specs/format-conversion.md).
 Kindle email delivery already shipped (#15), verified against a real device.
 Written answers from the librarian, and the librarian agent, come after the
 diploma.
+
+**The experiment branch never merges into `main`.** The experiment's code and
+data live on the long-lived branch `diploma/experiment`. That covers the
+`experiment/` folder (descriptor log, questions, review, runs) and the `rag`
+commands that make them: `pilot-describe`, `describe`, `describe-questions`,
+`import-descriptors`, `draft-questions`, `review`, `evaluate`, `report`,
+`checks`, and the DeepSeek client. Experiment PRs target that branch.
+
+- Merging `main` *into* `diploma/experiment` is fine. Do it to bring fixes over.
+- Never merge `diploma/experiment` into `main`, and never suggest it.
+- Code moves to `main` only when the librarian panel (Phase 2, part 2) needs
+  it. Move it in its own small PR from `main`, with its own tests. Do not
+  cherry-pick a whole experiment commit.
+- The descriptor table and its migration (`70d6ab360ab8_descriptors.py`) stay
+  off `main` unless the librarian uses descriptors. On `main`, a migration
+  changes every real installation.
+- Docs still go straight to `main`, including the Phase 2 plan.
