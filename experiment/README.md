@@ -271,8 +271,8 @@ settings as in "The database", from `backend/`:
 Check 3 of protocol section 11. The main scores count only the source chunk
 as correct. Another chunk may answer the question too. The checked sample
 measures how much the main scores under-count, and whether the order of the
-methods changes. It has two steps, both with the same two settings as in
-"The database", from `backend/`.
+methods changes. It has three steps, all from `backend/`. The first two need
+the same two settings as in "The database"; the third needs no database.
 
 **1. The pool** (done once, no judgement):
 
@@ -301,6 +301,17 @@ methods changes. It has two steps, both with the same two settings as in
 
 The pool of `2026-11-27-main` has 806 found chunks to judge, 9 to 22 for each
 question.
+
+**3. The results** (once every found chunk is judged):
+
+    uv run python -m app.cli rag judge-report --pool ../experiment/judgements/pool.jsonl --judgements ../experiment/judgements/pool-judgements.jsonl --out-dir ../experiment/judgements
+
+- For each method and genre it gives recall@5 twice: with the source chunk
+  only, as in the main scores, and with every chunk judged relevant too. The
+  gap is how much the main scores under-count.
+- It says whether the order of the methods changes.
+- It writes `checked-sample.md` and `checked-sample.csv`, never over earlier
+  ones. It refuses to run while a found chunk is not judged yet.
 
 ## The failure review
 
