@@ -704,7 +704,8 @@ The API key never appears in a log line or an error message.
 
 # Part 2 — the librarian panel (sketch)
 
-For 15 Nov – 6 Jan. Its own spec comes in November. Part 1 must leave it
+For 15 Nov – 6 Jan. Its own spec, a draft since 2026-11-30, is
+[librarian-search.md](librarian-search.md). Part 1 must leave it
 ready:
 
 - **`app/librarian.py` keeps its shape.** `generate_reply` stops producing
