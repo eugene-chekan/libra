@@ -152,6 +152,7 @@ file in `backend/`):
 | `LIBRA_MAX_UPLOAD_BYTES` | `104857600` (100 MB) | Upload size ceiling |
 | `LIBRA_AUTO_UPGRADE_DB` | `true` | Apply pending migrations on startup |
 | `LIBRA_LOG_LEVEL` | `INFO` | Level for the app's own logs; uvicorn's request logging is separate |
+| `LIBRA_LOG_FORMAT` | `text` | `json` for one JSON object per log line; the Docker image sets it |
 | `LIBRA_CORS_ORIGINS` | `[]` | Browser origins allowed to call the API, as JSON |
 | `LIBRA_SESSION_TTL_DAYS` | `14` | How long a login lasts |
 | `LIBRA_SESSION_COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
@@ -298,18 +299,43 @@ enumerated and there is no permissive default.
 ### Logs
 
 Written to stdout under the `libra.*` namespace, alongside uvicorn's own
-request logging — read them with `docker compose logs -f` or journald. There
+request logging. Read them with `docker compose logs -f` or journald. There
 are no log files to rotate.
 
-The app logs sparingly, and only where it deliberately carries on after
-something went wrong and would otherwise say nothing:
+**Two formats.** `LIBRA_LOG_FORMAT=text` (the default) writes one readable
+line per record. `LIBRA_LOG_FORMAT=json` writes one JSON object per line, for
+a log collector: `time`, `level`, `logger`, `message`, the event's own fields,
+and `exception` with the traceback when there is one. The Docker image uses
+`json`.
 
-- a stored file that could not be deleted, leaving a stray file on disk
-- a commit falling back from a rename to a copy, meaning `LIBRA_LIBRARY_DIR`
-  is on a different mount from the system temp directory
-- an orphaned file cleaned up after a failed database insert
-- a rejected login, with the attempted username but never the password
-- a schema upgrade actually applying on startup
+**In the Docker image, uvicorn's lines are JSON too.** The image starts
+uvicorn with `--log-config /app/uvicorn-log.json`
+([`backend/uvicorn-log.json`](backend/uvicorn-log.json)), so its start and
+stop lines and its request log use the same formatter, on stdout. Nothing goes
+to stderr. A host such as Railway files every plain line on stderr as an
+error, whatever its level.
+
+```json
+{"time": "2026-11-24T20:13:45.715+00:00", "level": "INFO", "logger": "libra.routers.books", "message": "anna added the book 1", "event": "book_uploaded", "book_id": 1, "by_user_id": 1}
+```
+
+**What is logged.**
+
+- Key events, at INFO, each with an `event` name: `sign_in`, `sign_out`,
+  `user_created`, `user_updated`, `user_deleted`, `book_uploaded`,
+  `book_updated`, `book_deleted`, `book_sent_to_kindle`,
+  `librarian_question`, `sessions_pruned`, `database_vacuumed`,
+  `orphan_deleted`.
+- An error that no route handled, at ERROR, with its traceback
+  (`unhandled_error`). The client gets only "The server ran into a problem."
+- The places where the app carries on after something went wrong: a stored
+  file that could not be deleted, a commit falling back from a rename to a
+  copy, an orphaned file cleaned up after a failed insert, a rejected login,
+  and a schema upgrade applying on startup.
+
+**What is never logged:** a password, a session token, the text of a note or
+of a question to the librarian, or a Kindle address. A changed account logs
+the names of the changed fields, never their values.
 
 Set `LIBRA_LOG_LEVEL=DEBUG` for more, `WARNING` for less. It governs only the
 app's own loggers; uvicorn's access log is configured by uvicorn.
@@ -410,12 +436,17 @@ the container starts, it first makes `libra` the owner of every file in the
 volume. So a volume from an older release, which `root` wrote, keeps working
 with no extra step.
 
-**Create the first account.** Unlike `run.sh`, the image does not make one. Run
-this once. It asks for a password:
+**Create the first account.** Unlike `run.sh`, the image does not make one
+unless you ask. Run this once. It asks for a password:
 
 ```bash
 docker compose -f scripts/docker-compose.yml exec backend python -m app.cli create-admin --username yourname
 ```
+
+Or set `LIBRA_ADMIN_PASSWORD` (and, if you like, `LIBRA_ADMIN_USERNAME`, which
+is `admin` by default) for the container. Its first start then makes that admin.
+Once any account exists, the variable does nothing. This is for a host where you
+cannot run a command inside the container, such as Railway.
 
 **Run a published release instead of building.** Each release is pushed to
 `ghcr.io/eugene-chekan/libra` for `linux/amd64` and `linux/arm64`, so a
@@ -435,6 +466,36 @@ may not run on a newer database, so keep the backup until the new one works.
 How a release is made is in
 [`docs/architecture.md`](docs/architecture.md#version-numbers).
 
+### Deploying to Railway
+
+The public demo runs on [Railway](https://railway.com), built from this
+repository. Every push to `main` builds and deploys it again, after CI passes.
+The settings live in the Railway dashboard, not in a file: Railway has
+deprecated its `railway.json`.
+
+1. **New project → Deploy from GitHub repo →** `eugene-chekan/libra`, branch
+   `main`.
+2. **Variables** of the service:
+
+   | Variable | Value | Why |
+   |---|---|---|
+   | `RAILWAY_DOCKERFILE_PATH` | `backend/Dockerfile` | The Dockerfile is not at the root |
+   | `PORT` | `8000` | Railway checks health on `PORT`; the app listens on 8000 |
+   | `LIBRA_DATABASE_URL` | `sqlite:////app/data/libra.db` | The database on the volume |
+   | `LIBRA_LIBRARY_DIR` | `/app/data/library` | The books on the same volume |
+   | `LIBRA_SESSION_COOKIE_SECURE` | `true` | Railway serves HTTPS |
+   | `LIBRA_ADMIN_PASSWORD` | a password you choose | Makes the first admin, `admin`, on the first start |
+
+3. **Volume →** mount path `/app/data`. Without it, every deploy starts with an
+   empty library.
+4. **Settings → Deploy:** healthcheck path `/health`. Turn on **Wait for CI**,
+   so a commit that fails CI is never deployed.
+5. **Settings → Networking → Generate domain**, on port `8000`.
+
+The image runs the migrations when it starts, so a deploy needs no other step.
+Keep `LIBRA_ADMIN_PASSWORD` in Railway's variables only, never in the
+repository.
+
 ### Tests and lint
 
 ```bash
@@ -442,6 +503,9 @@ cd backend
 uv run pytest
 uv run ruff check .
 ```
+
+`uv run pytest --cov` also measures how much of `app` and `rag` the tests run, and fails
+below 90%. CI runs it that way. On 2026-11-24 it was 97%.
 
 ### Git hooks
 
