@@ -543,6 +543,14 @@ class Chunk(SQLModel, table=True):
     chunker_version: int
 
 
+class IndexFailure(SQLModel, table=True):
+    """Why a library book could not be indexed; a book indexed later loses its row."""
+
+    book_id: int = Field(foreign_key="book.id", primary_key=True)
+    reason: str
+    failed_at: NaiveDatetime = Field(default_factory=utcnow)
+
+
 class ChunkVector(SQLModel, table=True):
     """A chunk's text embedding by one model: float32, little-endian, unit length."""
 

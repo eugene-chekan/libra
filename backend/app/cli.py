@@ -5,6 +5,7 @@ import functools
 import getpass
 import os
 import sys
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from sqlmodel import Session, select
 
 from app import instance_settings
 from app.auth import hash_password, normalise_username
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import get_engine, run_migrations
 from app.models import User
 from rag.corpus import (
@@ -254,6 +255,37 @@ def settings_command(key: str | None, value: str | None) -> int:
     return 0
 
 
+def index_library_command(
+    retry_failed: bool, load: Callable[[Settings], object] | None = None
+) -> int:
+    """Index every library book not indexed yet; only while the librarian is on and connected.
+
+    Args:
+        retry_failed: Also try the books that failed before.
+        load: Loads the embedding model; the tests pass a fake.
+    """
+    from rag.embeddings import load_model
+    from rag.index import books_to_index, index_counts, index_library_book
+
+    run_migrations()
+    settings = get_settings()
+    with Session(get_engine()) as session:
+        current = instance_settings.load(session)
+        if not current.librarian_enabled:
+            print("error: the librarian is off; an admin turns it on first", file=sys.stderr)
+            return 1
+        if not current.llm_connected:
+            print("error: no LLM is set; set llm_api_key first", file=sys.stderr)
+            return 1
+        model = (load or load_model)(settings)
+        for book in books_to_index(session, settings.embedding_model, retry_failed=retry_failed):
+            stored = index_library_book(session, book, settings, model)
+            print(f"{book.title}: {stored} chunks" if stored else f"{book.title}: failed")
+        counts = index_counts(session, settings.embedding_model)
+    print(f"{counts.indexed} of {counts.books} books are indexed; {counts.failed} failed.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.cli", description=__doc__)
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -278,6 +310,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     setter.add_argument("key", choices=sorted(instance_settings.DEFAULTS))
     setter.add_argument("value", nargs="?")
+
+    index_library = subcommands.add_parser(
+        "index-library", help="Index the library books not indexed yet, for the librarian"
+    )
+    index_library.add_argument(
+        "--retry-failed", action="store_true", help="Also try the books that failed before"
+    )
 
     rag = subcommands.add_parser("rag", help="Phase 2 retrieval experiment")
     rag_commands = rag.add_subparsers(dest="rag_command", required=True)
@@ -311,6 +350,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "create-admin":
         return create_admin(args.username, if_missing=args.if_missing)
+    if args.command == "index-library":
+        return index_library_command(args.retry_failed)
     if args.command == "settings" and args.settings_command == "show":
         return settings_command(None, None)
     if args.command == "settings" and args.settings_command == "set":

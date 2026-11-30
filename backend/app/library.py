@@ -26,6 +26,7 @@ from app.models import (
     Chunk,
     ChunkVector,
     Conversation,
+    IndexFailure,
     Message,
     Note,
     NoteRead,
@@ -601,6 +602,7 @@ def delete_book(session: Session, book_id: int, settings: Settings) -> None:
         (BookTag, BookTag.book_id),
         (UserBookState, UserBookState.book_id),
         (Note, Note.book_id),
+        (IndexFailure, IndexFailure.book_id),
     ):
         for row in session.exec(select(model).where(column == book_id)).all():
             session.delete(row)
