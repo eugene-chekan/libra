@@ -541,10 +541,34 @@ Ranking reads only saved data, so the same inputs always give the same numbers.
 | `app/config.py` | `deepseek_api_key` (`SecretStr`), `embedding_model`, `model_cache_dir` |
 | `app/cli.py` | A `rag` command group |
 | `backend/rag/` | `chunking`, `corpus`, `embeddings`, `index`, `search`, `metrics`, `smoke`, `questions`, `deepseek`, `descriptors`, `evaluate`, `stats` |
-| `experiment/` (repo root) | Data, not code: `corpus.csv`, `protocol.md`, `descriptors.jsonl`, `query-descriptors.jsonl`, `questions/`, `judgements/`, `runs/`. Like docs, it goes straight to `main`. |
+| `experiment/` (repo root) | Data, not code: `corpus.csv`, `protocol.md`, `descriptors.jsonl`, `query-descriptors.jsonl`, `questions/`, `judgements/`, `runs/`. It lives on the branch `diploma/experiment` (see below). |
 
 `rag` imports from `app`. `app` imports `rag` only in `cli.py` now, and in
 `librarian.py` in part 2.
+
+### Which branch
+
+Decided 2026-11-30. The experiment is built on the long-lived branch
+`diploma/experiment`, and that branch **never merges into `main`**. `main` is
+the product that people install. The experiment's commands and data are not
+part of it.
+
+- **Only on `diploma/experiment`:** the `experiment/` data from the descriptor
+  pilot on (descriptors, drafted questions, review, runs). Also the DeepSeek
+  client, `rag pilot-describe`, `describe`, `describe-questions`,
+  `import-descriptors`, `draft-questions`, `review`, `evaluate`, `report` and
+  `checks`, and the descriptor search methods.
+- **On `main`:** what was there before the branch: the chunker,
+  `load-corpus`, the hand questions, and BM25, dense and RRF search (#163).
+- **Moves to `main` later:** only code that part 2, the librarian panel, needs.
+  It moves in its own small PR from `main`, with its own tests, not as a
+  cherry-picked experiment commit.
+- **The descriptor table** and its migration `70d6ab360ab8_descriptors.py` stay
+  off `main` unless the librarian uses descriptors. In the main run
+  (2026-11-27) descriptors had recall@10 0.415, against 0.860 for
+  `bm25+dense`, so the librarian likely does not use them.
+- `main` is merged *into* `diploma/experiment` to bring fixes over. This
+  plan is a doc, so it stays on `main`.
 
 ### Tables
 
