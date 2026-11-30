@@ -284,9 +284,11 @@ revision `ede8e57ae05c` clears the years already stored this way, and only
 those that still match the date the file gave.
 
 **Untrusted XML**: `ElementTree` expands internal DTD entities, so a doctype
-or entity declaration in `container.xml` or the OPF is rejected outright.
-Neither file uses one in practice, which closes off billion-laughs style
-expansion without adding a third-party parser. Zip member reads are also
+or entity declaration in `container.xml`, the OPF, or a chapter is rejected
+outright. Neither file uses one in practice, which closes off billion-laughs
+style expansion without adding a third-party parser. The check is a first pass
+with `pyexpat`, not a byte search, so it works in any encoding the document
+declares, UTF-16 included (#158). Zip member reads are also
 size-capped against a member that claims to be small and expands hugely.
 
 **The description is untrusted too.** `dc:description` is stored exactly as the

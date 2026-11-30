@@ -1,3 +1,4 @@
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -337,3 +338,39 @@ def test_rejects_entity_declarations(tmp_path: Path) -> None:
 
     with pytest.raises(InvalidEpubError, match="doctype or entity"):
         read_metadata(path, fallback_title="bomb")
+
+
+def _as_utf16(path: Path) -> bytes:
+    """The OPF of `path`, declared and encoded as UTF-16."""
+    with zipfile.ZipFile(path) as archive:
+        opf = archive.read("OEBPS/content.opf").decode("utf-8")
+    return opf.replace('encoding="UTF-8"', 'encoding="UTF-16"').encode("utf-16")
+
+
+def test_rejects_entity_declarations_in_utf16(tmp_path: Path) -> None:
+    """A byte search for "<!ENTITY" does not see it in UTF-16."""
+    bomb = (
+        '<?xml version="1.0" encoding="UTF-16"?>\n'
+        '<!DOCTYPE package [<!ENTITY lol "haha">]>\n'
+        '<package xmlns="http://www.idpf.org/2007/opf"><metadata/></package>'
+    ).encode("utf-16")
+    path = build_epub(tmp_path / "bomb.epub", opf_body=bomb)
+
+    with pytest.raises(InvalidEpubError, match="doctype or entity"):
+        read_metadata(path, fallback_title="bomb")
+
+
+def test_rejects_a_doctype_without_entities(tmp_path: Path) -> None:
+    opf = _as_utf16(build_epub(tmp_path / "plain.epub")).decode("utf-16")
+    with_doctype = opf.replace("<package", "<!DOCTYPE package>\n<package", 1)
+    path = build_epub(tmp_path / "doctype.epub", opf_body=with_doctype.encode("utf-16"))
+
+    with pytest.raises(InvalidEpubError, match="doctype or entity"):
+        read_metadata(path, fallback_title="doctype")
+
+
+def test_reads_a_utf16_opf(tmp_path: Path) -> None:
+    opf = _as_utf16(build_epub(tmp_path / "plain.epub", titles=["Dune"]))
+    path = build_epub(tmp_path / "wide.epub", opf_body=opf)
+
+    assert read_metadata(path, fallback_title="wide").title == "Dune"

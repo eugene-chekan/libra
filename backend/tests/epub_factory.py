@@ -147,7 +147,7 @@ def build_epub(
     mimetype: str | None = "application/epub+zip",
     include_container: bool = True,
     include_opf: bool = True,
-    opf_body: str | None = None,
+    opf_body: str | bytes | None = None,
     chapters: list[Chapter] | None = None,
     nav_in_spine: bool = False,
     # Raw <li> lines appended to the nav after the chapters' own entries.
