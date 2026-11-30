@@ -11,6 +11,7 @@ from pathlib import Path
 from sqlalchemy import inspect
 from sqlmodel import Session, select
 
+from app import instance_settings
 from app.auth import hash_password, normalise_username
 from app.config import get_settings
 from app.db import get_engine, run_migrations
@@ -205,6 +206,54 @@ def smoke_command(hand: Path, sample: int) -> int:
     return 0
 
 
+def _read_secret(key: str) -> str:
+    """A secret from a hidden prompt, or from standard input when it is not a terminal."""
+    if sys.stdin.isatty():
+        return getpass.getpass(f"New value for {key} (hidden; empty removes it): ")
+    return sys.stdin.readline().strip()
+
+
+def _parse(key: str, text: str) -> object:
+    if isinstance(instance_settings.DEFAULTS[key], bool):
+        lowered = text.strip().lower()
+        if lowered not in ("true", "false"):
+            raise instance_settings.SettingError(f"{key} takes true or false")
+        return lowered == "true"
+    return text
+
+
+def settings_command(key: str | None, value: str | None) -> int:
+    """Show the settings, or set one; a secret is never taken from the command line."""
+    run_migrations()
+    try:
+        with Session(get_engine()) as session:
+            instance_settings.seed_defaults(session)
+            if key is None:
+                current = instance_settings.load(session)
+                for name, shown in current.model_dump().items():
+                    if name in instance_settings.SECRETS:
+                        shown = "set" if shown is not None else "not set"
+                    print(f"{name} = {shown}")
+                return 0
+            if key in instance_settings.SECRETS:
+                if value is not None:
+                    raise instance_settings.SettingError(
+                        f"{key} is a secret: run the command without a value, so it is not "
+                        "kept in the shell history"
+                    )
+                value = _read_secret(key)
+            elif value is None:
+                raise instance_settings.SettingError(f"give a value for {key}")
+            else:
+                value = _parse(key, value)
+            instance_settings.update(session, {key: value})
+    except instance_settings.SettingError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"{key} is changed.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.cli", description=__doc__)
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -216,6 +265,19 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Do nothing (and succeed) if the installation already has any user",
     )
+
+    settings = subcommands.add_parser(
+        "settings", help="Show the instance settings, or set one (an admin's job)"
+    )
+    settings_commands = settings.add_subparsers(dest="settings_command", required=True)
+    settings_commands.add_parser(
+        "show", help="Show every setting; a secret shows only if it is set"
+    )
+    setter = settings_commands.add_parser(
+        "set", help="Set one setting; a secret is asked for, never taken as an argument"
+    )
+    setter.add_argument("key", choices=sorted(instance_settings.DEFAULTS))
+    setter.add_argument("value", nargs="?")
 
     rag = subcommands.add_parser("rag", help="Phase 2 retrieval experiment")
     rag_commands = rag.add_subparsers(dest="rag_command", required=True)
@@ -249,6 +311,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "create-admin":
         return create_admin(args.username, if_missing=args.if_missing)
+    if args.command == "settings" and args.settings_command == "show":
+        return settings_command(None, None)
+    if args.command == "settings" and args.settings_command == "set":
+        return settings_command(args.key, args.value)
     if args.command == "rag" and args.rag_command == "load-corpus":
         return load_corpus_command(args.corpus_csv, args.folder)
     if args.command == "rag" and args.rag_command == "corpus-stats":

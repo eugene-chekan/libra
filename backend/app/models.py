@@ -413,6 +413,32 @@ class ConversationRead(SQLModel):
     messages: list[MessageRead]
 
 
+class Setting(SQLModel, table=True):
+    """One value an admin sets while the server runs; see `app.instance_settings`."""
+
+    key: str = Field(primary_key=True)
+    value: str
+
+
+class SettingsRead(SQLModel):
+    """The settings as an admin sees them; a secret shows only whether it is set."""
+
+    librarian_enabled: bool
+    llm_model: str
+    llm_api_key_set: bool
+
+
+class SettingsUpdate(SQLModel):
+    """The settings to change; a field left out stays as it is.
+
+    `llm_api_key` set to null or "" removes the key.
+    """
+
+    librarian_enabled: bool | None = None
+    llm_model: str | None = None
+    llm_api_key: str | None = None
+
+
 class UserCreate(SQLModel):
     username: str
     password: str
