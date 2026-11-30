@@ -1,7 +1,7 @@
 # Spec: Librarian Search (Phase 2, part 2)
 
-**Status:** Draft, 2026-11-30. Not approved yet. Every "Decision" below is a
-recommendation that waits for the author. Due for the pre-defense demo on
+**Status:** Draft, 2026-11-30. The author answered the decisions on
+2026-11-30; they are written in below. Due for the pre-defense demo on
 6 January.
 
 This spec turns the sketch in
@@ -52,29 +52,50 @@ descriptor table and its migration from part 2.
   default. When the model cannot be loaded, search uses `bm25` and the status
   line says so.
 
-### 2. When a book is indexed
+### 2. Turning the librarian on
 
-**Decision: right after upload, in the background. Plus a command for books
-already in the library.**
+**Decision (author, 2026-11-30): the librarian works, and indexes, only when
+it is activated and connected.**
 
-- After `POST /books/upload` stores a book, a background task chunks it, and
-  stores its chunks, their full-text entries and their vectors. The upload
-  answers at once and does not wait for this.
+- **Activated:** an admin turns the librarian on in the admin panel. It is off
+  in a new installation. The setting is stored on the server, not in the
+  browser.
+- **Connected:** the embedding model is on disk and loads. Turning the
+  librarian on starts the model download (decision 4).
+- While the librarian is off or not connected, nothing is indexed, and the
+  panel says why instead of searching.
+- Turning it off stops new indexing. The chunks already stored stay, so turning
+  it on again does not start from zero.
+
+The admin setting may belong in the server settings tab of #110. That issue is
+still open, so this work may need a small part of it first.
+
+### 3. When a book is indexed
+
+**Decision: right after upload, in the background, while the librarian is on.
+Plus indexing of every book that is not indexed yet.**
+
+- After `POST /books/upload` stores a book, and the librarian is on and
+  connected, a background task chunks it, and stores its chunks, their
+  full-text entries and their vectors. The upload answers at once and does not
+  wait for this.
+- When the librarian is turned on, or becomes connected, it indexes every book
+  that is not indexed yet, one at a time.
 - The book keeps an index state: `pending`, `indexed` or `failed`. A failed
   book keeps its reason, for the admin.
-- `python -m app.cli index-library` indexes every book that is not indexed.
-  It is for an existing installation, and for a failed book after a fix.
-- Search only sees indexed books. When some books are not indexed yet, the
-  status line says how many.
+- `python -m app.cli index-library` does the same from the command line, for
+  example to retry a failed book after a fix.
+- Search only sees indexed books.
 - A book that is deleted loses its chunks with it.
 
 Indexing is not free: the model reads every chunk of the book. That cost is
 why it runs in the background, not in the upload request. It must be measured
 on one book before the work is planned in detail.
 
-### 3. The model file in Docker
+### 4. The model file
 
-**Decision: inside the image.**
+**Decision (author, 2026-11-30): downloaded on first use, not inside the
+image.**
 
 The embedding model (`BAAI/bge-base-en-v1.5`) is a 0.21 GB file.
 
@@ -84,12 +105,17 @@ The embedding model (`BAAI/bge-base-en-v1.5`) is a 0.21 GB file.
   the first search after a fresh install waits for the download, and it fails
   without network. A container on a locked-down network never gets search.
 
-For a demo, search that always works matters more than 0.21 GB. The run
-scripts (`scripts/run.sh`, `scripts/run.ps1`) download the model into
-`model_cache_dir` before they start the server, so the first search does not
-wait.
+So the image stays small. "First use" is the moment an admin turns the
+librarian on: the server downloads the model into `model_cache_dir`, in the
+data volume, so it survives a new image. Until the download ends, the
+librarian is not connected (decision 2), and the admin panel shows the
+download as the first step of the progress (decision 6). If the download
+fails, the admin panel shows the reason and a button to try again.
 
-### 4. What a reply holds
+For the demo on 6 January, the librarian should be turned on before the demo,
+so the model is already on disk.
+
+### 5. What a reply holds
 
 **Decision: a list of up to 3 citations.**
 
@@ -103,7 +129,21 @@ wait.
 - A citation links to the book's page, as it does today
   ([librarian-panel.md](librarian-panel.md#citations-navigate-underneath)).
 
-### 5. Who sees what
+### 6. Indexing progress
+
+**Decision (author, 2026-11-30): the full progress is in the admin panel. The
+librarian panel shows only what a reader needs.**
+
+- **Admin panel:** the librarian's state (off, downloading the model,
+  indexing, ready, failed), the model download, and the books: how many are
+  indexed, the book being indexed now, and each failed book with its reason.
+- **Librarian panel:** one short line. For example "Indexing your library: 12
+  of 40 books ready. Answers come from those 12 for now." When the librarian is
+  off, it says that an admin can turn it on. When all books are ready, the line
+  goes away.
+- Both read the same state from the server, so they never disagree.
+
+### 7. Who sees what
 
 No filter by user. Every user sees every book
 ([architecture.md](../architecture.md), Non-goals). Conversations are already
@@ -117,13 +157,13 @@ the chunker and BM25, dense and RRF search (#163).
 | Place | Change |
 |---|---|
 | `backend/rag/index.py` | Index one library `Book`. Today `index_books` takes corpus books and checks them against `corpus-stats.csv`; a library book has no such check. |
-| `backend/app/models.py` + an Alembic migration | The book's index state and its failure reason. |
+| `backend/app/models.py` + an Alembic migration | The book's index state and its failure reason, and the librarian's on/off setting. |
+| `backend/app/routers/` | The admin's on/off switch, the progress for the admin panel, and the short state for the librarian panel. |
 | `backend/app/library.py` | Start indexing after an upload. Orchestration belongs here, not in the router ([layering.md](layering.md)). |
 | `backend/app/librarian.py` | `generate_reply` calls `rag.search.search` and yields up to 3 citations. The router and the stream event types stay. |
 | `backend/app/config.py` | `librarian_method`. |
 | `backend/app/cli.py` | `index-library`. |
-| `backend/Dockerfile`, `scripts/run.sh`, `scripts/run.ps1` | The model file, as decision 3 says. The two scripts change together. |
-| `web/` | `MessageBubble` shows up to 3 quoted passages. The stub badge goes. |
+| `web/` | `MessageBubble` shows up to 3 quoted passages, and the stub badge goes. The admin panel gets the librarian switch and the progress. The librarian panel gets the short state line. |
 
 ## Things to watch
 
@@ -141,8 +181,13 @@ the chunker and BM25, dense and RRF search (#163).
 
 - A reply quotes the best 3 chunks of a known question, with book, chapter and
   excerpt (a fake embedder, as in the `rag` tests).
-- A book that is not indexed yet is not searched, and the status line counts
+- A book that is not indexed yet is not searched, and the state line counts
   it.
+- While the librarian is off, an upload indexes nothing and the panel says the
+  librarian is off.
+- Turning the librarian on downloads the model (a fake download in tests), then
+  indexes the books that are not indexed.
+- The admin panel and the librarian panel show the same count.
 - When the model cannot load, search falls back to `bm25` and says so.
 - An old message with one `citation` still shows in the client.
 - The upload answers before indexing ends, and the book becomes `indexed`.
@@ -151,8 +196,7 @@ the chunker and BM25, dense and RRF search (#163).
 
 ## Open questions for the author
 
-1. Is `bm25` as a fallback, and as a setting, fine for the defense? Or should
-   the librarian use only the winner?
-2. Is 0.21 GB more in the image fine?
-3. Should the status line name the books that are not indexed, or only count
-   them?
+1. Decision 2 reads "connected" as "the embedding model is on disk and loads".
+   Is that what was meant?
+2. Should the on/off switch wait for #110, or come first as a small part of
+   it?
