@@ -12,6 +12,7 @@ from typing import Protocol
 
 from rag.chunking import CHUNKER_VERSION, SHORT_CHUNK_WORDS, TextChunk
 from rag.corpus import CorpusBook, CorpusError, frozen_chunks
+from rag.sittings import ask_until
 
 HAND_SEED = "hand-2026-10-19"
 HAND_SET_SIZE = 40
@@ -144,13 +145,6 @@ def next_task(books: list[CorpusBook], records: list[HandRecord]) -> tuple[Corpu
     return None
 
 
-def _ask_until(ask: Callable[[str], str], prompt: str, accept: Callable[[str], bool]) -> str:
-    while True:
-        answer = ask(prompt).strip()
-        if accept(answer):
-            return answer
-
-
 def _screen(book: CorpusBook, chunk: TextChunk, records: list[HandRecord]) -> str:
     kept = [record for record in records if record.status == "kept"]
     kinds = ", ".join(
@@ -262,15 +256,15 @@ def run_session(
         chunk = pick_chunk(book, chunks_by_file[book.file], attempt)
         show(_screen(book, chunk, records))
 
-        question = _ask_until(ask, QUESTION_PROMPT, bool)
+        question = ask_until(ask, QUESTION_PROMPT, bool)
         command = question.lower()
         if command == "q":
             return kept
         if command == "s":
             status, question, kind = "skipped", None, None
-            reason = _ask_until(ask, REASON_PROMPT, bool)
+            reason = ask_until(ask, REASON_PROMPT, bool)
         else:
-            key = _ask_until(ask, KIND_PROMPT, lambda answer: answer.lower() in _KIND_KEYS)
+            key = ask_until(ask, KIND_PROMPT, lambda answer: answer.lower() in _KIND_KEYS)
             status, kind, reason = "kept", _KIND_KEYS[key.lower()], None
 
         record = HandRecord(

@@ -302,6 +302,28 @@ methods changes. It has two steps, both with the same two settings as in
 The pool of `2026-11-27-main` has 806 found chunks to judge, 9 to 22 for each
 question.
 
+## Descriptor accuracy
+
+Check 5 of protocol section 11: how often a descriptor says something the
+chunk does not support. With the same two settings as in "The database", from
+`backend/`:
+
+    uv run python -m app.cli rag accuracy ../experiment/corpus.csv --descriptors ../experiment/descriptors.jsonl --out ../experiment/judgements/accuracy.jsonl
+
+- It picks 50 chunks of the test books at random, with the seed
+  `accuracy-v1`. Only a chunk whose prompt-v1 answer gives 8 valid descriptors
+  can be picked, so the 7 failed chunks of check 4 are never in it.
+- For each chunk, it shows the text. Press Enter, then answer each of its 8
+  descriptors: `y` if the text says or clearly shows it, `n` if it does not,
+  `q` to stop. That is 400 answers.
+- Each answer is saved at once. The next sitting resumes where the last one
+  stopped. It stops if the file changes under it.
+- At the end of each sitting it prints how many of the marked descriptors are
+  supported, by genre.
+
+With `descriptors.jsonl` as of 2026-11-30, the sample is 27 fiction and 23
+non-fiction chunks, from 30 books.
+
 ## The experiment branch and its build
 
 The experiment's code goes to the branch `diploma/experiment`, not to `main`.
