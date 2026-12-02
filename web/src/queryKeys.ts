@@ -12,5 +12,8 @@ export const queryKeys = {
   tags: ['tags'] as const,
   users: ['users'] as const,
   maintenance: ['maintenance'] as const,
+  settings: ['settings'] as const,
+  librarianProgress: ['librarian', 'progress'] as const,
+  librarianStatus: ['librarian', 'status'] as const,
   health: ['health'] as const,
 }

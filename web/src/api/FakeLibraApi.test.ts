@@ -11,6 +11,7 @@ import {
   type FakeBook,
 } from './FakeLibraApi'
 import type { Shelf, Tag } from './types'
+import { MAX_PASSAGES } from './types'
 
 /**
  * `listBooks`/`listTags`/`listShelves` are the first fake logic complex
@@ -1191,5 +1192,69 @@ describe('FakeLibraApi tag writes', () => {
     )
 
     expect(await api.listTags()).toMatchObject([{ editable: false, book_count: 1 }])
+  })
+})
+
+describe('FakeLibraApi librarian settings', () => {
+  function adminApi(options: ConstructorParameters<typeof FakeLibraApi>[0] = {}) {
+    const admin = fakeUser({ is_admin: true })
+    return new FakeLibraApi({ users: [admin], signedInAs: admin, ...options })
+  }
+
+  it('refuses a reader on the settings, but tells every reader the status', async () => {
+    const reader = fakeUser({ is_admin: false })
+    const api = new FakeLibraApi({ users: [reader], signedInAs: reader })
+
+    await expect(api.getSettings()).rejects.toMatchObject({ status: 403 })
+    await expect(api.updateSettings({ librarian_enabled: true })).rejects.toMatchObject({
+      status: 403,
+    })
+    await expect(api.getLibrarianProgress()).rejects.toMatchObject({ status: 403 })
+    await expect(api.retryLibrarian()).rejects.toMatchObject({ status: 403 })
+    expect((await api.getLibrarianStatus()).state).toBe('off')
+  })
+
+  it('never sends the key back, and an empty one removes it', async () => {
+    const api = adminApi()
+
+    const saved = await api.updateSettings({ llm_api_key: 'sk-secret' })
+    expect(saved).toEqual(expect.objectContaining({ llm_api_key_set: true }))
+    expect(JSON.stringify(saved)).not.toContain('sk-secret')
+    expect((await api.updateSettings({ llm_api_key: '' })).llm_api_key_set).toBe(false)
+  })
+
+  it('refuses an empty model or a passage count out of range, and stores nothing then', async () => {
+    const api = adminApi()
+
+    await expect(api.updateSettings({ llm_model: '' })).rejects.toMatchObject({ status: 422 })
+    await expect(api.updateSettings({ librarian_passages: 0 })).rejects.toMatchObject({
+      status: 422,
+    })
+    await expect(
+      api.updateSettings({ librarian_passages: MAX_PASSAGES + 1, librarian_enabled: true })
+    ).rejects.toMatchObject({ status: 422 })
+    expect(await api.getSettings()).toEqual(
+      expect.objectContaining({ llm_model: 'deepseek-v4-pro', librarian_passages: 3 })
+    )
+    expect((await api.getSettings()).librarian_enabled).toBe(false)
+  })
+
+  it('is off, then has no LLM, then says what indexing says, in the server order', async () => {
+    const api = adminApi({
+      books: [fakeBook(), fakeBook()],
+      librarian: { state: 'indexing', indexed: 1 },
+    })
+
+    expect((await api.getLibrarianStatus()).state).toBe('off')
+    await api.updateSettings({ librarian_enabled: true })
+    expect((await api.getLibrarianStatus()).state).toBe('no_llm')
+    await api.updateSettings({ llm_api_key: 'sk-x' })
+    expect(await api.getLibrarianStatus()).toEqual({
+      state: 'indexing',
+      books: 2,
+      indexed: 1,
+      failed: 0,
+      pending: 1,
+    })
   })
 })

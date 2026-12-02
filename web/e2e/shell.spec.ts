@@ -311,7 +311,9 @@ test.describe('the phone layout, in a real browser', () => {
     await expect(drawer).toBeVisible()
     await page.getByRole('button', { name: 'Librarian' }).click()
 
-    const panel = page.getByRole('dialog').filter({ hasText: 'NOT CONNECTED' })
+    const panel = page
+      .getByRole('dialog')
+      .filter({ has: page.getByRole('heading', { name: 'Librarian' }) })
     await expect(panel).toBeVisible()
     // It really does cover everything, which is why the button has to exist.
     const box = await panel.boundingBox()

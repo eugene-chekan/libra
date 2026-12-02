@@ -1,0 +1,64 @@
+/* The look of the maintenance tab, so the admin tabs match. */
+.counts {
+  composes: counts from './AdminMaintenanceScreen.module.css';
+}
+.count {
+  composes: count from './AdminMaintenanceScreen.module.css';
+}
+.countLabel {
+  composes: countLabel from './AdminMaintenanceScreen.module.css';
+}
+.countValue {
+  composes: countValue from './AdminMaintenanceScreen.module.css';
+}
+.section {
+  composes: section from './AdminMaintenanceScreen.module.css';
+}
+.sectionTitle {
+  composes: sectionTitle from './AdminMaintenanceScreen.module.css';
+}
+.hint {
+  composes: hint from './AdminMaintenanceScreen.module.css';
+}
+.line {
+  composes: line from './AdminMaintenanceScreen.module.css';
+}
+.list {
+  composes: list from './AdminMaintenanceScreen.module.css';
+}
+.row {
+  composes: row from './AdminMaintenanceScreen.module.css';
+}
+.name {
+  composes: name from './AdminMaintenanceScreen.module.css';
+}
+.detail {
+  composes: detail from './AdminMaintenanceScreen.module.css';
+}
+.action {
+  composes: action from './AdminMaintenanceScreen.module.css';
+}
+.actionRow {
+  composes: actionRow from './AdminMaintenanceScreen.module.css';
+}
+.input {
+  composes: input from '../users/AddUserRow.module.css';
+  max-width: 320px;
+}
+.number {
+  composes: input from '../users/AddUserRow.module.css';
+  max-width: 96px;
+}
+.label {
+  display: block;
+  margin: 8px 0 4px;
+  font-family: var(--libra-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+.error {
+  composes: failed from './AdminMaintenanceScreen.module.css';
+}
+.succeeded {
+  composes: succeeded from './AdminMaintenanceScreen.module.css';
+}

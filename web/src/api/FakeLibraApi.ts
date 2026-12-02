@@ -1,5 +1,6 @@
 import { checkKindleEmail } from '../widgets/KindleEmailModal'
 import { ApiError } from './errors'
+import { MAX_PASSAGES } from './types'
 import type { LibraApi } from './LibraApi'
 import type {
   Book,
@@ -9,7 +10,13 @@ import type {
   BookStateWrite,
   CurrentUser,
   Health,
+  IndexFailure,
+  InstanceSettings,
+  InstanceSettingsPatch,
   KindleDelivery,
+  LibrarianProgress,
+  LibrarianState,
+  LibrarianStatus,
   MaintenanceReport,
   MissingFile,
   Note,
@@ -173,6 +180,28 @@ interface FakeOptions {
   uploadMetadata?: Partial<FakeBook> | null
   /** What `uploadBook` refuses with, for the errors only real file content can trigger. */
   uploadFailure?: { status: number; detail: string } | null
+  /** The stored instance settings, with the key itself, which the real server never sends back. */
+  settings?: Partial<FakeSettings>
+  /**
+   * How far indexing has come once the librarian is on and has a key. Stated rather than derived:
+   * the fake has no model and no chunks. `off` and `no_llm` come from `settings`, as on the server.
+   */
+  librarian?: Partial<FakeLibrarian>
+}
+
+export interface FakeSettings {
+  librarian_enabled: boolean
+  llm_model: string
+  llm_api_key: string | null
+  librarian_passages: number
+}
+
+export interface FakeLibrarian {
+  state: Exclude<LibrarianState, 'off' | 'no_llm'>
+  indexed: number
+  current_book: string | null
+  model_error: string | null
+  failures: IndexFailure[]
 }
 
 /** The in-memory server. It enforces the real one's rules, including the surprising ones. */
@@ -225,6 +254,11 @@ export class FakeLibraApi implements LibraApi {
   /** Settable mid-test, for the one upload that should fail. */
   uploadFailure: { status: number; detail: string } | null
 
+  /** The stored settings, key included; settable mid-test. */
+  settings: FakeSettings
+  /** How far indexing has come; settable mid-test. */
+  librarian: FakeLibrarian
+
   /** Every call this fake has answered, in order. */
   readonly calls: string[] = []
 
@@ -245,6 +279,8 @@ export class FakeLibraApi implements LibraApi {
     coverFailure = null,
     uploadMetadata = null,
     uploadFailure = null,
+    settings = {},
+    librarian = {},
   }: FakeOptions = {}) {
     this.users = users
     this.signedInId = signedInAs?.id ?? null
@@ -262,12 +298,97 @@ export class FakeLibraApi implements LibraApi {
     this.coverFailure = coverFailure
     this.uploadMetadata = uploadMetadata
     this.uploadFailure = uploadFailure
+    this.settings = {
+      librarian_enabled: false,
+      llm_model: 'deepseek-v4-pro',
+      llm_api_key: null,
+      librarian_passages: 3,
+      ...settings,
+    }
+    this.librarian = {
+      state: 'ready',
+      indexed: books.length,
+      current_book: null,
+      model_error: null,
+      failures: [],
+      ...librarian,
+    }
   }
 
   /** Answers signed out as well as signed in, as the real one does. */
   async health(): Promise<Health> {
     this.calls.push('health')
     return this.healthReport
+  }
+
+  async getSettings(): Promise<InstanceSettings> {
+    this.calls.push('getSettings')
+    this.requireAdmin()
+    return this.publicSettings()
+  }
+
+  /** Checks every field before storing any, as the server does; an empty key removes it. */
+  async updateSettings(patch: InstanceSettingsPatch): Promise<InstanceSettings> {
+    this.calls.push('updateSettings')
+    this.requireAdmin()
+    if (patch.llm_model !== undefined && !patch.llm_model) {
+      throw new ApiError(422, 'refused value for: llm_model')
+    }
+    const passages = patch.librarian_passages
+    if (
+      passages !== undefined &&
+      (!Number.isInteger(passages) || passages < 1 || passages > MAX_PASSAGES)
+    ) {
+      throw new ApiError(422, 'refused value for: librarian_passages')
+    }
+    const { llm_api_key: key, ...rest } = patch
+    Object.assign(this.settings, rest)
+    if (key !== undefined) this.settings.llm_api_key = key || null
+    return this.publicSettings()
+  }
+
+  async getLibrarianProgress(): Promise<LibrarianProgress> {
+    this.calls.push('getLibrarianProgress')
+    this.requireAdmin()
+    return this.progress()
+  }
+
+  async retryLibrarian(): Promise<LibrarianProgress> {
+    this.calls.push('retryLibrarian')
+    this.requireAdmin()
+    return this.progress()
+  }
+
+  async getLibrarianStatus(): Promise<LibrarianStatus> {
+    this.calls.push('getLibrarianStatus')
+    this.requireSession()
+    const { state, books, indexed, failed, pending } = this.progress()
+    return { state, books, indexed, failed, pending }
+  }
+
+  private publicSettings(): InstanceSettings {
+    const { llm_api_key, ...rest } = this.settings
+    return { ...rest, llm_api_key_set: llm_api_key !== null }
+  }
+
+  /** The server's order: off, then no key, then what indexing says. */
+  private progress(): LibrarianProgress {
+    const { state, indexed, failures, current_book, model_error } = this.librarian
+    const books = this.books.length
+    return {
+      state: !this.settings.librarian_enabled
+        ? 'off'
+        : this.settings.llm_api_key === null
+          ? 'no_llm'
+          : state,
+      books,
+      indexed,
+      failed: failures.length,
+      pending: books - indexed - failures.length,
+      current_book,
+      model_error,
+      failures,
+    }
   }
 
   async getMaintenance(): Promise<MaintenanceReport> {

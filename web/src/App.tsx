@@ -14,6 +14,7 @@ import { ReaderScreen } from './reader/ReaderScreen'
 import { createQueryClient } from './queryClient'
 import { routes } from './routes'
 import { AdminLayout } from './screens/AdminLayout'
+import { AdminLibrarianScreen } from './screens/AdminLibrarianScreen'
 import { AdminMaintenanceScreen } from './screens/AdminMaintenanceScreen'
 import { AdminUsersScreen } from './screens/AdminUsersScreen'
 import { BookScreen } from './screens/BookScreen'
@@ -45,6 +46,7 @@ export function AppRoutes() {
               <Route path={routes.admin} element={<Navigate to={routes.adminUsers} replace />} />
               <Route path={routes.adminUsers} element={<AdminUsersScreen />} />
               <Route path={routes.adminMaintenance} element={<AdminMaintenanceScreen />} />
+              <Route path={routes.adminLibrarian} element={<AdminLibrarianScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundScreen />} />

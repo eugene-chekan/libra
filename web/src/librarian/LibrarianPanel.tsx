@@ -3,9 +3,11 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react'
 
 import { useBooks } from '../library/useBooks'
 import { Icon } from '../widgets/Icon'
+import { panelStateText } from './librarianState'
 import { useLibrarian } from './LibrarianProvider'
 import styles from './LibrarianPanel.module.css'
 import { MessageBubble, StreamingBubble } from './MessageBubble'
+import { useLibrarianStatus } from './useLibrarianSettings'
 
 /** The librarian, as a panel over whatever page is open — not its own route. */
 export function LibrarianPanel() {
@@ -48,7 +50,6 @@ export function LibrarianPanel() {
           <Dialog.Content className={styles.content}>
             <div className={styles.header}>
               <Dialog.Title className={styles.title}>Librarian</Dialog.Title>
-              <span className={styles.badge}>NOT CONNECTED</span>
               {/* The only way out that is visible. Clicking outside and Escape both still work,
                   but a phone has no Escape key and this panel covers the whole screen there, so
                   without this the librarian is a room with no door. */}
@@ -56,9 +57,7 @@ export function LibrarianPanel() {
                 <Icon name="x" size={18} />
               </Dialog.Close>
             </div>
-            <div className={styles.stubLine}>
-              The librarian isn't connected yet — replies below are canned examples.
-            </div>
+            <StateLine />
 
             <div className={styles.messages}>
               {loadError ? (
@@ -159,6 +158,18 @@ function EmptyState({
           {text}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** Why the librarian cannot answer fully yet, or nothing once every book is indexed. */
+function StateLine() {
+  const status = useLibrarianStatus()
+  const text = status.data ? panelStateText(status.data) : null
+  if (!text) return null
+  return (
+    <div className={styles.stateLine} role="status">
+      {text}
     </div>
   )
 }
