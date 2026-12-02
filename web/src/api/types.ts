@@ -240,3 +240,50 @@ export interface MaintenanceReport {
   orphan_files: OrphanFile[]
   missing_files: MissingFile[]
 }
+
+/** The instance settings an admin changes, from `GET /api/settings`. The key shows only if set. */
+export interface InstanceSettings {
+  librarian_enabled: boolean
+  llm_model: string
+  llm_api_key_set: boolean
+  librarian_passages: number
+}
+
+/** What `PATCH /api/settings` takes. A field left out stays; `llm_api_key: null` removes the key. */
+export interface InstanceSettingsPatch {
+  librarian_enabled?: boolean
+  llm_model?: string
+  llm_api_key?: string | null
+  librarian_passages?: number
+}
+
+/** The most passages a reply may show; the server refuses more. */
+export const MAX_PASSAGES = 10
+
+/** Where the librarian stands; `ready` means every book is indexed. */
+export type LibrarianState =
+  'off' | 'no_llm' | 'downloading' | 'model_failed' | 'indexing' | 'ready'
+
+/** `GET /api/librarian/status`: what every reader may know. */
+export interface LibrarianStatus {
+  state: LibrarianState
+  books: number
+  indexed: number
+  failed: number
+  pending: number
+}
+
+/** A book the librarian could not index, and why. */
+export interface IndexFailure {
+  book_id: number
+  title: string
+  reason: string
+  failed_at: string
+}
+
+/** `GET /api/settings/librarian`: the status, plus what only an admin sees. */
+export interface LibrarianProgress extends LibrarianStatus {
+  current_book: string | null
+  model_error: string | null
+  failures: IndexFailure[]
+}

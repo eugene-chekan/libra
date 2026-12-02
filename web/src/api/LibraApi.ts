@@ -7,6 +7,10 @@ import type {
   CurrentUser,
   Health,
   KindleDelivery,
+  InstanceSettings,
+  InstanceSettingsPatch,
+  LibrarianProgress,
+  LibrarianStatus,
   MaintenanceReport,
   Note,
   NoteDraft,
@@ -64,6 +68,21 @@ export interface LibraApi {
 
   /** `DELETE /api/maintenance/orphans/{name}`. Admin only; refuses a file a book points at. */
   deleteOrphan(name: string): Promise<void>
+
+  /** `GET /api/settings`. Admin only. */
+  getSettings(): Promise<InstanceSettings>
+
+  /** `PATCH /api/settings`. Admin only; refuses an empty model or a passage count out of range. */
+  updateSettings(patch: InstanceSettingsPatch): Promise<InstanceSettings>
+
+  /** `GET /api/settings/librarian`. Admin only. */
+  getLibrarianProgress(): Promise<LibrarianProgress>
+
+  /** `POST /api/settings/librarian/retry`. Admin only. */
+  retryLibrarian(): Promise<LibrarianProgress>
+
+  /** `GET /api/librarian/status`. Any reader. */
+  getLibrarianStatus(): Promise<LibrarianStatus>
 
   /** `GET /api/books`. */
   listBooks(params?: BookSearchParams): Promise<BookList>

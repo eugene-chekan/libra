@@ -48,7 +48,7 @@
 }
 
 .title {
-  /* Pushes the badge and the close button to the far side, together. */
+  /* Pushes the close button to the far side. */
   margin-right: auto;
   font-family: var(--libra-serif);
   font-size: 19px;
@@ -56,20 +56,8 @@
   color: var(--libra-text);
 }
 
-.badge {
-  font-family: var(--libra-sans);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  color: var(--libra-text-light);
-  background: var(--libra-bg);
-  border: 1.5px dashed var(--libra-border);
-  border-radius: 20px;
-  padding: 3px 10px;
-}
-
-.stubLine {
+/* Why the librarian cannot answer fully yet. */
+.stateLine {
   font-family: var(--libra-sans);
   font-size: 12px;
   color: var(--libra-text-light);

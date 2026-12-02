@@ -9,6 +9,10 @@ import type {
   CurrentUser,
   Health,
   KindleDelivery,
+  InstanceSettings,
+  InstanceSettingsPatch,
+  LibrarianProgress,
+  LibrarianStatus,
   MaintenanceReport,
   Note,
   NoteDraft,
@@ -75,6 +79,26 @@ export class HttpLibraApi implements LibraApi {
     const body = new FormData()
     body.set('file', file)
     return this.request<Book>('/books/upload', { method: 'POST', credentials: 'include', body })
+  }
+
+  async getSettings(): Promise<InstanceSettings> {
+    return this.send<InstanceSettings>('GET', '/settings')
+  }
+
+  async updateSettings(patch: InstanceSettingsPatch): Promise<InstanceSettings> {
+    return this.send<InstanceSettings>('PATCH', '/settings', patch)
+  }
+
+  async getLibrarianProgress(): Promise<LibrarianProgress> {
+    return this.send<LibrarianProgress>('GET', '/settings/librarian')
+  }
+
+  async retryLibrarian(): Promise<LibrarianProgress> {
+    return this.send<LibrarianProgress>('POST', '/settings/librarian/retry')
+  }
+
+  async getLibrarianStatus(): Promise<LibrarianStatus> {
+    return this.send<LibrarianStatus>('GET', '/librarian/status')
   }
 
   async getMaintenance(): Promise<MaintenanceReport> {

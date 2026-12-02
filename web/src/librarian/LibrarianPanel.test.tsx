@@ -6,7 +6,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ApiProvider } from '../api/ApiProvider'
-import { fakeBook, fakeUser, FakeLibraApi } from '../api/FakeLibraApi'
+import {
+  fakeBook,
+  fakeUser,
+  FakeLibraApi,
+  type FakeLibrarian,
+  type FakeSettings,
+} from '../api/FakeLibraApi'
 import type { Conversation } from '../api/types'
 import { createQueryClient } from '../queryClient'
 import { FakeLibrarianService } from './FakeLibrarianService'
@@ -39,15 +45,21 @@ class FailingConversationService extends FakeLibrarianService {
 function renderPanel({
   books = [{ id: 1, title: 'Dune' }],
   service,
+  settings,
+  librarian,
 }: {
   books?: { id: number; title: string }[]
   service?: LibrarianService
+  settings?: Partial<FakeSettings>
+  librarian?: Partial<FakeLibrarian>
 } = {}) {
   const user = fakeUser()
   const api = new FakeLibraApi({
     users: [user],
     signedInAs: user,
     books: books.map((book) => fakeBook(book)),
+    settings,
+    librarian,
   })
   render(
     <MemoryRouter initialEntries={['/library']}>
@@ -70,16 +82,37 @@ function renderPanel({
 }
 
 describe('LibrarianPanel', () => {
-  it('shows the header, the stub badge, and the explanatory line', async () => {
+  it('shows the header, and a line saying why the librarian is not ready', async () => {
     renderPanel()
-    // Lets the background `useBooks()` fetch settle, so it doesn't land — and warn — mid-way
-    // through whichever test runs next.
-    await act(async () => {})
+
     expect(screen.getByRole('heading', { name: 'Librarian' })).toBeInTheDocument()
-    expect(screen.getByText('NOT CONNECTED')).toBeInTheDocument()
     expect(
-      screen.getByText("The librarian isn't connected yet — replies below are canned examples.")
+      await screen.findByText('The librarian is off. An admin can turn it on.')
     ).toBeInTheDocument()
+  })
+
+  it('counts the books ready while the library is being indexed', async () => {
+    renderPanel({
+      books: [
+        { id: 1, title: 'Dune' },
+        { id: 2, title: 'Emma' },
+      ],
+      settings: { librarian_enabled: true, llm_api_key: 'sk-test' },
+      librarian: { state: 'indexing', indexed: 1 },
+    })
+
+    expect(
+      await screen.findByText(
+        'Indexing your library: 1 of 2 books ready. Answers come from those for now.'
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('shows no state line once every book is indexed', async () => {
+    renderPanel({ settings: { librarian_enabled: true, llm_api_key: 'sk-test' } })
+    await act(async () => {})
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   /*

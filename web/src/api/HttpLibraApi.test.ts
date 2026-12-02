@@ -36,6 +36,33 @@ describe('HttpLibraApi', () => {
     return call
   }
 
+  it('reads and patches the settings, and the librarian progress, status and retry', async () => {
+    const settings = {
+      librarian_enabled: true,
+      llm_model: 'm',
+      llm_api_key_set: true,
+      librarian_passages: 4,
+    }
+    // A fresh response for each call: a body can be read only once.
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse(200, settings)))
+    const api = new HttpLibraApi()
+
+    await api.updateSettings({ llm_api_key: null })
+    expect(lastFetchCall()[0]).toBe('/api/settings')
+    expect(lastFetchCall()[1].method).toBe('PATCH')
+    expect(JSON.parse(String(lastFetchCall()[1].body))).toEqual({ llm_api_key: null })
+
+    await api.getLibrarianProgress()
+    expect(lastFetchCall()[0]).toBe('/api/settings/librarian')
+    await api.retryLibrarian()
+    expect(lastFetchCall()).toEqual([
+      '/api/settings/librarian/retry',
+      expect.objectContaining({ method: 'POST' }),
+    ])
+    await api.getLibrarianStatus()
+    expect(lastFetchCall()[0]).toBe('/api/librarian/status')
+  })
+
   it('asks for health outside the /api prefix, which no other call does', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { status: 'ok', version: '0.1.0' }))
 
