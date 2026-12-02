@@ -79,6 +79,9 @@ ENV LIBRA_BUILD=$LIBRA_BUILD
 
 # One JSON object per log line, so `docker compose logs` can be read by a log collector.
 ENV LIBRA_LOG_FORMAT=json
+# The embedding model the librarian downloads on first use (0.21 GB) goes on
+# the data volume, so a new image does not download it again.
+ENV LIBRA_MODEL_CACHE_DIR=/app/data/models
 
 # uvicorn's own lines (start, stop, each request) as JSON on stdout too, with the app's
 # formatter. Its default writes them as plain text, and the start and stop lines to stderr,
