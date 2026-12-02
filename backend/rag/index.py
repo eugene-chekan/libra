@@ -1,14 +1,16 @@
-"""Storing the test books' chunks and their vectors, for search."""
+"""Storing books' chunks and their vectors, for search: the test books and the library."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
-from sqlalchemy import func
+from sqlalchemy import delete, func
 from sqlmodel import Session, col, select
 
-from app import storage
+from app import library, storage
 from app.config import Settings
-from app.models import Book, Chunk, ChunkVector
-from rag.chunking import CHUNKER_VERSION, TextChunk
+from app.epub import InvalidEpubError
+from app.models import Book, Chunk, ChunkVector, IndexFailure
+from rag.chunking import CHUNKER_VERSION, TextChunk, chunk_book
 from rag.corpus import CorpusBook, CorpusError, frozen_chunks
 from rag.embeddings import Embedder, embed_passages, vector_bytes
 
@@ -147,3 +149,79 @@ def index_books(
         if progress:
             progress(f"{book.file}: {len(chunks)} chunks")
     return len(chunked), len(tests) - len(chunked)
+
+
+def indexed_book_ids(session: Session, model_name: str) -> set[int]:
+    """The books whose chunks are stored at this chunker version, with vectors by this model.
+
+    `_store` writes a book whole or not at all, so one vector stands for all of them.
+    """
+    rows = session.exec(
+        select(Chunk.book_id)
+        .join(ChunkVector, col(ChunkVector.chunk_id) == Chunk.id)
+        .where(Chunk.chunker_version == CHUNKER_VERSION, ChunkVector.model == model_name)
+        .distinct()
+    )
+    return set(rows.all())
+
+
+def _failed_book_ids(session: Session) -> set[int]:
+    return set(session.exec(select(IndexFailure.book_id)).all())
+
+
+def books_to_index(session: Session, model_name: str, *, retry_failed: bool = False) -> list[Book]:
+    """The library books not indexed yet, in id order; failed ones only when retried."""
+    skip = indexed_book_ids(session, model_name)
+    if not retry_failed:
+        skip |= _failed_book_ids(session)
+    return [book for book in session.exec(select(Book).order_by(Book.id)) if book.id not in skip]
+
+
+def index_library_book(session: Session, book: Book, settings: Settings, model: Embedder) -> int:
+    """Chunk and embed one library book, or record why it cannot be.
+
+    Chunks left by another chunker version or model are replaced.
+
+    Args:
+        session: Open database session.
+        book: A stored book.
+        settings: Names the model and the library directory.
+        model: The embedding model.
+
+    Returns:
+        How many chunks were stored; 0 when the book failed.
+    """
+    path = storage.resolve(book.file_path, settings.library_dir)
+    try:
+        chunks = chunk_book(path, model.token_count)
+        if not chunks:
+            raise InvalidEpubError("it has no body text to search")
+    except (InvalidEpubError, OSError) as exc:
+        session.merge(IndexFailure(book_id=book.id, reason=str(exc)))
+        session.commit()
+        return 0
+    library.delete_chunks(session, book.id)
+    session.exec(delete(IndexFailure).where(IndexFailure.book_id == book.id))
+    _store(session, book.id, chunks, model, settings.embedding_model)
+    return len(chunks)
+
+
+@dataclass(frozen=True)
+class IndexCounts:
+    """How far the library's indexing has come."""
+
+    books: int
+    indexed: int
+    failed: int
+
+    @property
+    def pending(self) -> int:
+        return self.books - self.indexed - self.failed
+
+
+def index_counts(session: Session, model_name: str) -> IndexCounts:
+    """Count the library's books by index state."""
+    books = set(session.exec(select(Book.id)).all())
+    indexed = indexed_book_ids(session, model_name) & books
+    failed = _failed_book_ids(session) & books
+    return IndexCounts(len(books), len(indexed), len(failed))

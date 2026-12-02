@@ -321,6 +321,20 @@ the database file holds it. Keep backups as safe as the key.
 | `GET` | `/api/settings` | The instance settings (admin) |
 | `PATCH` | `/api/settings` | Change some of them (admin) |
 
+Once the librarian is on and an LLM is set, the library's books are indexed
+for its search. From a shell on the host:
+
+```bash
+cd backend
+uv run python -m app.cli index-library
+uv run python -m app.cli index-library --retry-failed
+```
+
+It indexes every book not indexed yet, one at a time, and downloads the
+embedding model first if it is not on disk. A book that cannot be indexed (no
+text, or a broken file) keeps its reason and is skipped next time, unless
+`--retry-failed` is given.
+
 ### Logs
 
 Written to stdout under the `libra.*` namespace, alongside uvicorn's own
