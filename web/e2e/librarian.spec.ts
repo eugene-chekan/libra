@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+
+import { buildReadableEpub } from './epubFixture'
 
 /**
  * The librarian panel, against a real backend. Every signed-in reader can
@@ -28,7 +30,43 @@ async function ask(page: Page, question: string) {
 // against shared shelf order.
 test.describe.configure({ mode: 'serial' })
 
+/**
+ * Uploads one book, then waits until the librarian has indexed every book. The
+ * first run in CI downloads the embedding model (ci.yml turns the librarian on
+ * and caches the model), so this can take a minute or two.
+ */
+async function readyLibrarian(request: APIRequestContext) {
+  const upload = await request.post('/api/books/upload', {
+    multipart: {
+      file: {
+        name: 'librarian-e2e.epub',
+        mimeType: 'application/epub+zip',
+        buffer: buildReadableEpub({
+          title: 'Librarian E2E',
+          author: 'E2E Author',
+          chapters: ['The Lighthouse', 'The Storm'],
+        }),
+      },
+    },
+  })
+  expect(upload.ok()).toBe(true)
+  await expect
+    .poll(
+      async () => {
+        const response = await request.get('/api/librarian/status')
+        return ((await response.json()) as { state: string }).state
+      },
+      { timeout: 240_000, intervals: [2_000] }
+    )
+    .toBe('ready')
+}
+
 test.describe('librarian panel, in a real browser', () => {
+  test.beforeAll(async ({ request }) => {
+    test.setTimeout(300_000)
+    await readyLibrarian(request)
+  })
+
   test('opens over the library, asks a question, gets a streamed reply with a citation', async ({
     page,
   }) => {
@@ -49,7 +87,9 @@ test.describe('librarian panel, in a real browser', () => {
     // a previous run of this spec — only the newest turn proves this run's
     // round trip.
     await expect(page.getByText('What should I read next?').last()).toBeVisible()
-    await expect(page.getByText(/Searched your library/).last()).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText(/Searched \d+ of \d+ books/).last()).toBeVisible({
+      timeout: 10_000,
+    })
     await expect(page.getByRole('link', { name: /^Cited book/ }).last()).toBeVisible()
   })
 
@@ -59,7 +99,9 @@ test.describe('librarian panel, in a real browser', () => {
     await page.goto('/library')
     await page.getByRole('button', { name: 'Librarian' }).click()
     await ask(page, 'What should I read next?')
-    await expect(page.getByText(/Searched your library/).last()).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText(/Searched \d+ of \d+ books/).last()).toBeVisible({
+      timeout: 10_000,
+    })
 
     const citation = page.getByRole('link', { name: /^Cited book/ }).last()
     const bookTitle = await citation.textContent()

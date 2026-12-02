@@ -182,9 +182,12 @@ export interface ShelfPatch {
 export type MessageRole = 'user' | 'librarian'
 
 /** A book the librarian pointed to in a reply. */
+/** One passage the librarian quotes: the book it is from, its chapter, and its start. */
 export interface Citation {
   book_id: number
   title: string
+  chapter_title?: string | null
+  excerpt?: string
 }
 
 /** One turn in a conversation with the librarian, from `GET /api/conversations/mine`. */
@@ -193,7 +196,8 @@ export interface LibrarianMessage {
   role: MessageRole
   content: string
   created_at: string
-  meta: { citation?: Citation; tool_call?: { summary: string } }
+  /** `citation` is the shape of a reply stored before the list; read it with `citationsOf`. */
+  meta: { citations?: Citation[]; citation?: Citation; tool_call?: { summary: string } }
 }
 
 /** The reader's one implicit conversation with the librarian. */

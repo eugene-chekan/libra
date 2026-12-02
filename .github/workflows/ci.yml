@@ -131,16 +131,29 @@ jobs:
         run: uv sync --all-groups
         working-directory: backend
 
+      # The librarian downloads its embedding model (0.21 GB) on first use. Kept
+      # between runs, keyed by the model's name, so most runs skip the download.
+      - name: Cache the embedding model
+        uses: actions/cache@v4
+        with:
+          path: backend/e2e-scratch/models
+          key: embedding-model-${{ hashFiles('backend/app/config.py') }}
+
       - name: Start a scratch backend for e2e
         working-directory: backend
         env:
           LIBRA_DATABASE_URL: sqlite:///./e2e-scratch/libra.db
           LIBRA_LIBRARY_DIR: ./e2e-scratch/library
+          LIBRA_MODEL_CACHE_DIR: ./e2e-scratch/models
           LIBRA_ADMIN_USERNAME: e2e-admin
           LIBRA_ADMIN_PASSWORD: e2e-password
         run: |
           mkdir -p e2e-scratch/library
           uv run python -m app.cli create-admin --username e2e-admin --if-missing
+          # A ready librarian, so librarian.spec.ts gets real passages. Search never
+          # calls the LLM, so the key is a dummy; it is read from standard input.
+          uv run python -m app.cli settings set librarian_enabled true
+          echo "e2e-not-a-real-key" | uv run python -m app.cli settings set llm_api_key
           nohup uv run uvicorn app.main:app --port 8000 > e2e-scratch/uvicorn.log 2>&1 &
           disown
           for i in $(seq 1 30); do

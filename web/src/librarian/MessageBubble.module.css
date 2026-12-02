@@ -104,3 +104,22 @@
   cursor: pointer;
   padding: 0;
 }
+
+/* One quoted passage: the excerpt, then the book and chapter it is from. */
+.passage {
+  margin: 10px 0 0;
+}
+
+.excerpt {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--libra-accent-lighter);
+  font-style: italic;
+}
+
+.chapter {
+  margin-left: 8px;
+  font-family: var(--libra-sans);
+  font-size: 12px;
+  opacity: 0.75;
+}

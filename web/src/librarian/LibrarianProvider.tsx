@@ -7,7 +7,7 @@ import { useLibrarianService } from './LibrarianServiceContext'
 interface StreamingState {
   toolStatus: LibrarianEvent | null
   text: string
-  citation: Citation | null
+  citations: Citation[]
 }
 
 interface Librarian {
@@ -72,7 +72,7 @@ export function LibrarianProvider({ children }: { children: ReactNode }) {
     setIsSending(true)
     setSendError(null)
     setLastFailedMessage(null)
-    setStreaming({ toolStatus: null, text: '', citation: null })
+    setStreaming({ toolStatus: null, text: '', citations: [] })
 
     void (async () => {
       try {
@@ -83,9 +83,8 @@ export function LibrarianProvider({ children }: { children: ReactNode }) {
           } else if (event.type === 'token') {
             setStreaming((s) => s && { ...s, text: s.text + event.text })
           } else if (event.type === 'citation') {
-            setStreaming(
-              (s) => s && { ...s, citation: { book_id: event.book_id, title: event.title } }
-            )
+            const { type: _type, ...citation } = event
+            setStreaming((s) => s && { ...s, citations: [...s.citations, citation] })
           } else if (event.type === 'done') {
             const conversation = await service.getConversation()
             setMessages(conversation.messages)
