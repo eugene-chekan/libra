@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app import instance_settings
@@ -150,9 +151,17 @@ class Indexer:
             if not _active(session):
                 break
             self._current_book = book.title
+            book_id = book.id
             try:
                 index_library_book(session, book, settings, model)
                 self.books_changed()
+            except IntegrityError:
+                # The book was deleted while it was being embedded; its rows have nothing
+                # to point at, and the next book is unaffected.
+                log.info(
+                    "A book was deleted while it was indexed",
+                    extra={"event": "indexing_skipped", "book_id": book_id},
+                )
             finally:
                 self._current_book = None
             tried += 1

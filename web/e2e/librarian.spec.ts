@@ -31,9 +31,11 @@ async function ask(page: Page, question: string) {
 test.describe.configure({ mode: 'serial' })
 
 /**
- * Uploads one book, then waits until the librarian has indexed every book. The
- * first run in CI downloads the embedding model (ci.yml turns the librarian on
- * and caches the model), so this can take a minute or two.
+ * Uploads one book, then waits until the librarian can search: its model is
+ * loaded and at least one book is indexed. Not until every book is indexed:
+ * other specs upload books at the same time, so that moment may never come.
+ * The first run in CI downloads the embedding model (ci.yml turns the librarian
+ * on and caches the model), so this can take a minute or two.
  */
 async function readyLibrarian(request: APIRequestContext) {
   const upload = await request.post('/api/books/upload', {
@@ -54,11 +56,12 @@ async function readyLibrarian(request: APIRequestContext) {
     .poll(
       async () => {
         const response = await request.get('/api/librarian/status')
-        return ((await response.json()) as { state: string }).state
+        const status = (await response.json()) as { state: string; indexed: number }
+        return ['ready', 'indexing'].includes(status.state) && status.indexed > 0
       },
       { timeout: 240_000, intervals: [2_000] }
     )
-    .toBe('ready')
+    .toBe(true)
 }
 
 test.describe('librarian panel, in a real browser', () => {

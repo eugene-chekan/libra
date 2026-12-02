@@ -67,11 +67,30 @@ def _is_indexed(session: Session, book: CorpusBook, book_id: int, model_name: st
 
 
 def _store(
-    session: Session, book_id: int, chunks: list[TextChunk], model: Embedder, model_name: str
+    session: Session,
+    book_id: int,
+    chunks: list[TextChunk],
+    model: Embedder,
+    model_name: str,
+    before_write: Callable[[], None] | None = None,
 ) -> None:
-    """Write one book's chunks and vectors in one transaction: all of them, or none."""
+    """Embed one book's chunks, then write them and their vectors in one transaction.
+
+    The embedding comes first, before any statement that takes SQLite's write lock, so
+    the slow part never keeps the rest of the app from writing.
+
+    Args:
+        session: Open database session.
+        book_id: The book the chunks belong to.
+        chunks: The book's chunks.
+        model: The embedding model.
+        model_name: Stored with each vector.
+        before_write: Runs in the same transaction, just before the rows are added.
+    """
+    vectors = embed_passages(model, [chunk.text for chunk in chunks])
     try:
-        vectors = embed_passages(model, [chunk.text for chunk in chunks])
+        if before_write is not None:
+            before_write()
         rows = [
             Chunk(
                 book_id=book_id,
@@ -200,9 +219,12 @@ def index_library_book(session: Session, book: Book, settings: Settings, model: 
         session.merge(IndexFailure(book_id=book.id, reason=str(exc)))
         session.commit()
         return 0
-    library.delete_chunks(session, book.id)
-    session.exec(delete(IndexFailure).where(IndexFailure.book_id == book.id))
-    _store(session, book.id, chunks, model, settings.embedding_model)
+
+    def replace_old() -> None:
+        library.delete_chunks(session, book.id)
+        session.exec(delete(IndexFailure).where(IndexFailure.book_id == book.id))
+
+    _store(session, book.id, chunks, model, settings.embedding_model, before_write=replace_old)
     return len(chunks)
 
 

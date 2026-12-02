@@ -1,5 +1,6 @@
 """Indexing library books for the librarian: one book at a time, a failure recorded."""
 
+import sqlite3
 from collections.abc import Generator
 from pathlib import Path
 
@@ -193,3 +194,30 @@ def test_the_command_indexes_every_book_and_retries_failed_ones_on_request(
     assert out.count("dune.epub: 2 chunks") == 1
     assert out.count("Empty: failed") == 2
     assert "1 of 2 books are indexed; 1 failed." in out
+
+
+def test_other_writers_are_not_locked_out_while_a_book_is_embedded(
+    installation: None, tmp_path: Path
+) -> None:
+    """Embedding is slow; the database must stay writable for the rest of the app meanwhile."""
+    settings = get_settings()
+    with Session(get_engine()) as session:
+        book = add(session, settings, chapters_book(tmp_path, "dune.epub", [30]))
+        index_library_book(session, book, settings, FakeEmbedder())  # chunks to replace
+        other = settings.model_copy(update={"embedding_model": "another/model"})
+        writes: list[str] = []
+
+        class WritesMeanwhile(FakeEmbedder):
+            def embed(self, documents, **kwargs):
+                # Another connection, which gives up at once instead of waiting for a lock.
+                url = str(get_engine().url).replace("sqlite:///", "")
+                with sqlite3.connect(url, timeout=0) as other_writer:
+                    other_writer.execute(
+                        "UPDATE book SET title = 'Renamed' WHERE id = ?", (book.id,)
+                    )
+                writes.append("done")
+                return super().embed(documents, **kwargs)
+
+        index_library_book(session, book, other, WritesMeanwhile())
+
+    assert writes == ["done"]
