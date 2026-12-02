@@ -1,7 +1,9 @@
 # Spec: Librarian Search (Phase 2, part 2)
 
-**Status:** Approved 2026-11-30. The author's answers are written in below. Due for the pre-defense demo on
-6 January.
+**Status:** Approved 2026-11-30; the author's answers are written in below.
+Built on `dev` on 2026-12-02, in five steps: the settings (#219, also on
+`main`), indexing (#220, #222), the replies (#223) and the admin page (#224).
+Due for the pre-defense demo on 6 January.
 
 This spec turns the sketch in
 [phase-2-plan.md](phase-2-plan.md#part-2--the-librarian-panel-sketch) into a
