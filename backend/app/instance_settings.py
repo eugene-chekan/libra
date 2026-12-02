@@ -5,6 +5,7 @@ that only the admin Settings tab and the `settings` CLI command change them.
 """
 
 import json
+from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr, ValidationError
 from sqlmodel import Session, select
@@ -16,12 +17,18 @@ LLM_MODEL = "llm_model"
 LLM_API_KEY = "llm_api_key"
 LIBRARIAN_PASSAGES = "librarian_passages"
 MAX_PASSAGES = 10
+LIBRARIAN_METHOD = "librarian_method"
+# The search methods a library can use: the ones that need no LLM descriptors, which
+# only the experiment's books have. Each is a method of `rag.search`.
+LIBRARIAN_METHODS = ("bm25", "dense", "bm25+dense")
 
 DEFAULTS: dict[str, object] = {
     LIBRARIAN_ENABLED: False,
     LLM_MODEL: "deepseek-v4-pro",
     LLM_API_KEY: None,
     LIBRARIAN_PASSAGES: 3,
+    # The experiment's winner: recall@10 0.860 in the main run of 2026-11-27.
+    LIBRARIAN_METHOD: "bm25+dense",
 }
 SECRETS = frozenset({LLM_API_KEY})
 
@@ -37,6 +44,7 @@ class InstanceSettings(BaseModel):
     llm_model: str = Field(min_length=1)
     llm_api_key: SecretStr | None
     librarian_passages: int = Field(ge=1, le=MAX_PASSAGES)
+    librarian_method: Literal[LIBRARIAN_METHODS]
 
     @property
     def llm_connected(self) -> bool:

@@ -2,7 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
 import { messageFor } from '../api/errors'
-import { MAX_PASSAGES, type InstanceSettingsPatch, type LibrarianProgress } from '../api/types'
+import {
+  LIBRARIAN_METHODS,
+  MAX_PASSAGES,
+  type InstanceSettingsPatch,
+  type LibrarianMethod,
+  type LibrarianProgress,
+} from '../api/types'
 import { adminStateText } from '../librarian/librarianState'
 import {
   useInstanceSettings,
@@ -15,6 +21,13 @@ import { ErrorBlock } from '../widgets/ErrorBlock'
 import { Icon } from '../widgets/Icon'
 import { SkeletonDelay, SkeletonRows } from '../widgets/Skeleton'
 import styles from './AdminLibrarianScreen.module.css'
+
+/** What each method does, and how it did in the experiment's main run. */
+const METHOD_TEXT: Record<LibrarianMethod, string> = {
+  'bm25+dense': 'words and meaning together; the best in the experiment (recall@10 0.860).',
+  bm25: 'words only; needs no model, so it also works while the model is not loaded (0.843).',
+  dense: 'meaning only, with the embedding model (0.747).',
+}
 
 /**
  * `/admin/librarian` — turn the librarian on, give it an LLM, choose how many passages a reply
@@ -206,6 +219,31 @@ export function AdminLibrarianScreen() {
         </form>
       </Section>
 
+      <Section
+        title="Search method"
+        hint="How the librarian finds passages. Recall@10 is the share of the experiment's 415 questions (main run, 27 November) whose passage was in the first 10."
+      >
+        <fieldset className={styles.methods}>
+          <legend className={styles.label}>Method</legend>
+          {LIBRARIAN_METHODS.map((method) => (
+            <label key={method} className={styles.method}>
+              <input
+                type="radio"
+                name="librarian-method"
+                value={method}
+                checked={current.librarian_method === method}
+                disabled={update.isPending}
+                onChange={() =>
+                  save('method', { librarian_method: method }, `Now searching with ${method}.`)
+                }
+              />{' '}
+              <strong>{method}</strong> — {METHOD_TEXT[method]}
+            </label>
+          ))}
+        </fieldset>
+        <Said section="method" outcome={outcome} />
+      </Section>
+
       <Indexing
         status={status}
         retrying={retry.isPending}
@@ -275,7 +313,7 @@ function Indexing({
   )
 }
 
-type SectionName = 'enabled' | 'model' | 'key' | 'passages' | 'retry'
+type SectionName = 'enabled' | 'model' | 'key' | 'passages' | 'method' | 'retry'
 
 interface Outcome {
   section: SectionName

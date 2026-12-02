@@ -247,6 +247,7 @@ export interface InstanceSettings {
   llm_model: string
   llm_api_key_set: boolean
   librarian_passages: number
+  librarian_method: LibrarianMethod
 }
 
 /** What `PATCH /api/settings` takes. A field left out stays; `llm_api_key: null` removes the key. */
@@ -255,7 +256,13 @@ export interface InstanceSettingsPatch {
   llm_model?: string
   llm_api_key?: string | null
   librarian_passages?: number
+  librarian_method?: LibrarianMethod
 }
+
+/** The search methods the librarian can use; the server refuses any other. */
+export const LIBRARIAN_METHODS = ['bm25+dense', 'bm25', 'dense'] as const
+
+export type LibrarianMethod = (typeof LIBRARIAN_METHODS)[number]
 
 /** The most passages a reply may show; the server refuses more. */
 export const MAX_PASSAGES = 10

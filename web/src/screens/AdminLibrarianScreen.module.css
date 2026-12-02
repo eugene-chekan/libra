@@ -62,3 +62,14 @@
 .succeeded {
   composes: succeeded from './AdminMaintenanceScreen.module.css';
 }
+.methods {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.method {
+  display: block;
+  margin: 6px 0;
+  font-family: var(--libra-sans);
+  font-size: 13px;
+}

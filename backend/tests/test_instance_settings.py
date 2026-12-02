@@ -16,6 +16,7 @@ from app.db import get_engine, init_db
 from app.instance_settings import (
     DEFAULTS,
     LIBRARIAN_ENABLED,
+    LIBRARIAN_METHOD,
     LIBRARIAN_PASSAGES,
     LLM_API_KEY,
     LLM_MODEL,
@@ -90,6 +91,7 @@ def test_an_admin_reads_the_settings_and_sees_only_whether_the_key_is_set(
         "llm_model": DEFAULTS[LLM_MODEL],
         "llm_api_key_set": False,
         "librarian_passages": DEFAULTS[LIBRARIAN_PASSAGES],
+        "librarian_method": DEFAULTS[LIBRARIAN_METHOD],
     }
 
 
@@ -115,6 +117,7 @@ def test_an_admin_changes_only_what_is_sent_and_the_key_never_comes_back(
             "llm_model": DEFAULTS[LLM_MODEL],
             "llm_api_key_set": True,
             "librarian_passages": DEFAULTS[LIBRARIAN_PASSAGES],
+            "librarian_method": DEFAULTS[LIBRARIAN_METHOD],
         }
     )
     assert API_KEY not in changed.text + read.text

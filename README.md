@@ -299,8 +299,9 @@ enumerated and there is no permissive default.
 ### Instance settings
 
 A few settings live in the database, not in the environment: whether the
-librarian is on, the LLM model name, the LLM API key, and how many passages a
-librarian reply shows (`librarian_passages`, 1 to 10, 3 by default). The first start
+librarian is on, the LLM model name, the LLM API key, how many passages a
+librarian reply shows (`librarian_passages`, 1 to 10, 3 by default), and how
+it searches (`librarian_method`: `bm25+dense` by default, `bm25` or `dense`). The first start
 writes their defaults. After that, an admin changes them on the admin page or
 from a shell on the host:
 

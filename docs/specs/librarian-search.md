@@ -52,6 +52,12 @@ descriptor table and its migration from part 2.
 - So the method is a setting, `librarian_method`, with `bm25+dense` as its
   default. When the model cannot be loaded, search uses `bm25` and the status
   line says so.
+- Built 2026-12-02, at the author's request: an admin sees and changes it on
+  the admin page (Search method) or with `settings set librarian_method`. The
+  choices are `bm25+dense`, `bm25` and `dense`. The descriptor methods are not
+  offered: they need LLM descriptors for every library book. The reply's
+  summary names the method that ran, for example "Searched 12 of 40 books ·
+  bm25+dense".
 
 ### 2. Turning the librarian on
 
