@@ -244,7 +244,8 @@ jobs:
       # failed on a /root path libra may not read.
       - name: Check the server runs as libra, with libra's home
         run: |
-          env=$(docker exec libra sh -c "tr '\\0' '\\n' < /proc/1/environ")
+          # As libra: root in a container may not read another user's environment.
+          env=$(docker exec --user libra libra sh -c "tr '\\0' '\\n' < /proc/1/environ")
           echo "$env" | grep -qx 'HOME=/app' || {
             echo "the server's HOME is not /app:" >&2
             echo "$env" | grep '^HOME=' >&2
