@@ -250,19 +250,24 @@ Kindle email delivery already shipped (#15), verified against a real device.
 Written answers from the librarian, and the librarian agent, come after the
 diploma.
 
-**The experiment branch never merges into `main`.** The experiment's code and
-data live on the long-lived branch `diploma/experiment`. That covers the
-`experiment/` folder (descriptor log, questions, review, runs) and the `rag`
-commands that make them: `pilot-describe`, `describe`, `describe-questions`,
-`import-descriptors`, `draft-questions`, `review`, `evaluate`, `report`,
-`checks`, and the DeepSeek client. Experiment PRs target that branch.
+**Diploma work goes to `dev`; `main` is the product.** Decided 2026-12-02.
+Two long-lived branches, each deployed to its own Railway environment:
 
-- Merging `main` *into* `diploma/experiment` is fine. Do it to bring fixes over.
-- Never merge `diploma/experiment` into `main`, and never suggest it.
-- Code moves to `main` only when the librarian panel (Phase 2, part 2) needs
-  it. Move it in its own small PR from `main`, with its own tests. Do not
-  cherry-pick a whole experiment commit.
-- The descriptor table and its migration (`70d6ab360ab8_descriptors.py`) stay
-  off `main` unless the librarian uses descriptors. On `main`, a migration
-  changes every real installation.
-- Docs still go straight to `main`, including the Phase 2 plan.
+| Branch | Railway environment | What goes there |
+|---|---|---|
+| `dev` | dev | All diploma work: the experiment (Phase 2, part 1: the `experiment/` folder and its `rag` commands) and the librarian with search (part 2). The pre-defense demo runs here. |
+| `main` | production | Only product changes that are not diploma work: fixes and features for the real app. |
+
+- Diploma PRs branch from `dev` and target `dev`. Product PRs branch from
+  `main` and target `main`.
+- Merge `main` *into* `dev` after each product change, so `dev` has every fix.
+- Never merge `dev` into `main` as a whole, and never suggest it. After the
+  diploma, a part of `dev` moves to `main` in its own small PR, with its own
+  tests, only when the product needs it.
+- `dev` and `main` never share a database: `dev` has migrations (the
+  descriptor table, `70d6ab360ab8_descriptors.py`) that `main` does not.
+- A push to `dev` runs CI and publishes the `libra-experimental` image
+  (`.github/workflows/experimental.yml`). Only `main` makes real releases.
+- `diploma/experiment` was the experiment's branch until 2026-12-02. It is
+  merged into `dev` and no longer used.
+- Docs go to `main`, and from there into `dev`.

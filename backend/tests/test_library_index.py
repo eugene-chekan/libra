@@ -10,7 +10,7 @@ from app import instance_settings, library, storage
 from app.cli import index_library_command
 from app.config import Settings, get_settings
 from app.db import get_engine, run_migrations
-from app.models import Book, Chunk, ChunkVector, IndexFailure
+from app.models import Book, Chunk, ChunkVector, Descriptor, IndexFailure
 from rag.chunking import CHUNKER_VERSION
 from rag.index import (
     books_to_index,
@@ -94,6 +94,29 @@ def test_chunks_by_another_model_are_replaced(
     assert index_library_book(session, book, other, FakeEmbedder()) == 1
     assert indexed_book_ids(session, other.embedding_model) == {book.id}
     assert len(session.exec(select(Chunk)).all()) == 1
+
+
+def test_a_book_whose_chunks_have_descriptors_is_indexed_again(
+    session: Session, settings: Settings, tmp_path: Path
+) -> None:
+    book = add(session, settings, chapters_book(tmp_path, "dune.epub", [30]))
+    index_library_book(session, book, settings, FakeEmbedder())
+    [chunk] = session.exec(select(Chunk)).all()
+    session.add(
+        Descriptor(
+            chunk_id=chunk.id,
+            prompt_version="v1",
+            model="m",
+            position=0,
+            text="a desert planet",
+            vector=b"0000",
+        )
+    )
+    session.commit()
+    other = settings.model_copy(update={"embedding_model": "another/model"})
+
+    assert index_library_book(session, book, other, FakeEmbedder()) == 1
+    assert session.exec(select(Descriptor)).all() == []
 
 
 def test_the_counts_add_up(session: Session, settings: Settings, tmp_path: Path) -> None:

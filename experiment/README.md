@@ -1,7 +1,10 @@
 # The retrieval experiment's data
 
 The design is in [docs/specs/phase-2-plan.md](../docs/specs/phase-2-plan.md).
-Everything here goes straight to `main`, like the docs.
+Everything here goes to the branch `dev`, not to `main`.
+
+- `protocol.md` — the experiment protocol v1, frozen on 2026-11-22 by the tag
+  `experiment-protocol-v1`. Any later change is a deviation the report lists.
 
 - `corpus.csv` — the 42 books: 20 fiction and 20 non-fiction test books, and
   2 pilot books for tuning the descriptor prompt (*Mike*, fiction, and
@@ -13,6 +16,8 @@ Everything here goes straight to `main`, like the docs.
   `chunks_sha256`, a hash of the book's chunk texts.
 - `questions/hand.jsonl` — the 40 hand questions, one JSON line for each
   answer. See "Writing the hand questions" below.
+- `pilot/` — the prompt pilot on the 2 pilot books: the questions, the logs
+  of prompt v0 and v1, and `notes.md`, which compares them.
 
 ## The files
 
@@ -63,6 +68,310 @@ books already indexed.
 `rag smoke --hand ../experiment/questions/hand.jsonl` checks that each method
 finds a chunk from its own first 12 words. It is a check of the index, not a
 result. It refuses to run until all 40 hand questions are written.
+
+## The prompt pilot
+
+The descriptor prompt is tried on the 2 pilot books first, never on a test
+book. The command needs a DeepSeek API key in the setting
+`LIBRA_DEEPSEEK_API_KEY`. Put it in `backend/.env`, which git ignores:
+
+    LIBRA_DEEPSEEK_API_KEY=your-key
+
+From `backend/`:
+
+    uv run python -m app.cli rag pilot-describe ../experiment/corpus.csv ../experiment/files --stats ../experiment/corpus-stats.csv --out ../experiment/pilot/descriptors-v1.jsonl --sample 20 --questions ../experiment/pilot/questions.txt
+
+It picks 20 chunks of 100 words or more from each pilot book, always the same
+ones, and asks for 8 descriptors of each. Then it asks for 5 descriptors of
+each line in `questions.txt`. The model sees the chunk text or the question
+and nothing else: no title and no author.
+
+Name the log after the prompt version, as above. `pilot/` holds the logs of
+prompt v0 and v1, and `pilot/notes.md` compares them.
+
+Every answer is written to the log file before the next request. So a stopped
+run loses nothing, and the next run asks only for what the log does not hold.
+An answer of the wrong shape is asked for again, up to 3 requests, and then
+logged with the status `failed`. A refused key or an empty balance stops the
+run at once.
+
+## The full descriptor run
+
+`rag describe` asks DeepSeek for 8 descriptors of every chunk of the 40 test
+books, with the prompt version in `rag/descriptors.py`. It reads the chunks
+from the experiment database, so run `index` first, with the same two
+settings as in "The database" above. Run it only after the protocol is frozen,
+and only off-peak. From `backend/`:
+
+    uv run python -m app.cli rag describe ../experiment/corpus.csv --out ../experiment/descriptors.jsonl
+
+- It sends up to 8 requests at once (`--workers`, from 1 to 8; 8 is the
+  default). DeepSeek has no batch API.
+- Each answer is written to the log as it arrives, so the log is not in
+  chunk order. Each line names its book file and chunk position.
+- A second run asks only for the chunks the log does not hold, failed answers
+  included. So a stopped run goes on where it stopped.
+- A refused key, an empty balance or any other failed request stops the run.
+  No new request starts, and the answers of the requests already running are
+  still logged. Ctrl-C does the same.
+- `--limit N` asks for at most N chunks in this run.
+
+The run writes the log only. `import-descriptors` then loads it into the
+database, with the same two settings:
+
+    uv run python -m app.cli rag import-descriptors ../experiment/corpus.csv --log ../experiment/descriptors.jsonl
+
+- It checks each raw answer again with the current rule, not the `status`
+  the run logged. So an answer that failed the old 2–6 word check, and passes
+  the 1–8 word check of deviation 1, is loaded.
+- It embeds each descriptor with no prefix, and stores 8 rows for each chunk.
+  A chunk with no valid descriptors gets none.
+- It matches every log entry to a stored chunk before it writes anything, and
+  refuses a log that misses a chunk. It writes each book whole or not at all,
+  and a second run skips the books already loaded.
+
+## The question descriptors
+
+`rag describe-questions` asks DeepSeek for 5 descriptors of every kept hand
+question, with the question prompt. It needs no database. It refuses to run
+until all 40 hand questions are written. From `backend/`:
+
+    uv run python -m app.cli rag describe-questions --hand ../experiment/questions/hand.jsonl --out ../experiment/query-descriptors.jsonl
+
+Each line of the log names the question's `id`, such as `hand-002`. Like
+`describe`, it sends up to 8 requests at once (`--workers`) and asks only for
+what the log does not hold yet.
+
+After the review, add `--review ../experiment/questions/review.jsonl`: the
+drafts you kept or edited are described too, with the question you kept. A
+dropped draft is not described.
+
+## Drafting the questions
+
+`rag draft-questions` asks DeepSeek for one question about each of 400 chunks:
+10 from each test book, one from each tenth of the book, never a chunk under
+100 words and never a hand-set chunk. Each book gets 5 factual and 5
+interpretive questions. The chunks, the prompts and the 4-word check are fixed
+in protocol section 7, "The drafting procedure". With the same two settings as
+in "The database", from `backend/`:
+
+    uv run python -m app.cli rag draft-questions ../experiment/corpus.csv --hand ../experiment/questions/hand.jsonl --out ../experiment/questions/drafts.jsonl
+
+- A question that repeats 4 words of its chunk (names left out) is asked for
+  again, with a note that names the copied words: at most 3 requests.
+- Up to 8 requests run at once (`--workers`), and a second run asks only for
+  the drafts the log does not hold. `--limit N` asks for at most N drafts.
+- It refuses to run until all 40 hand questions are written.
+
+## Reviewing the drafts
+
+`rag review` shows each drafted question with its chunk, its kind, its short
+answer and its evidence quote, one at a time. Failed drafts are not shown. With
+the same two settings as in "The database", from `backend/`:
+
+    uv run python -m app.cli rag review ../experiment/corpus.csv --drafts ../experiment/questions/drafts.jsonl --out ../experiment/questions/review.jsonl
+
+Then it asks `k = keep, e = edit, d = drop, q = quit:`.
+
+- `k` keeps the draft as it is.
+- `e` asks for a new question, and refuses one that repeats 4 words of the
+  chunk (names left out). Enter keeps the draft's question. Then it asks for
+  the kind: Enter keeps the draft's. So `e`, Enter, `i` changes only the kind.
+  An edit that changes nothing is saved as a keep.
+- `d` asks why. Type a rule's number, or your own words:
+  1 not answerable from this chunk alone, 2 no real reader would ask it,
+  3 not clear which book it is about, 4 it reuses the chunk's wording,
+  5 the kind is wrong.
+- `q` stops. The next run starts at the first draft not reviewed.
+
+Keep a draft only if all five rules hold (protocol section 7). Each decision
+is saved the moment you finish it. The screen shows how many kept questions
+each genre and kind has so far.
+
+As with `hand.jsonl`, run one session at a time, and edit `review.jsonl` only
+when the command is not running. Commit it to `dev` after each
+session. Do not run `rag evaluate` until the review is done.
+
+## The evaluation
+
+`rag evaluate` ranks every question's source chunk by all six methods of
+protocol section 5. It reads only saved data: the database, the question
+files and the two descriptor logs. It never calls the API. With the same two
+settings as in "The database", from `backend/`:
+
+    uv run python -m app.cli rag evaluate ../experiment/corpus.csv --stats ../experiment/corpus-stats.csv --hand ../experiment/questions/hand.jsonl --drafts ../experiment/questions/drafts.jsonl --review ../experiment/questions/review.jsonl --query-descriptors ../experiment/query-descriptors.jsonl --descriptors ../experiment/descriptors.jsonl --out ../experiment/runs/<run-id>
+
+- It refuses to run until every draft that passed drafting is reviewed.
+- It ranks both sets: the 40 hand questions (set `hand`) and the drafts you
+  kept or edited (set `drafted`).
+- It first checks that the stored chunks match `corpus-stats.csv`.
+- It writes a new folder, and refuses one that exists: `ranks.csv` (the rank
+  of the source chunk for each question and method, empty past 100),
+  `summary.csv` and `summary.md` (recall@5, recall@10 and MRR@10, for each
+  set and genre, and over all of each), and `run.json` (the protocol, prompt and
+  chunker versions, the git commit, and the sha256 of every input file).
+- The statistics and the chart come from `rag report` (below).
+
+**Do not run it on the real questions until the drafted set is reviewed.**
+Whoever has seen which method wins could keep or drop drafts in its favour
+without noticing. This is the same reason the hand questions came first.
+
+## The report
+
+`rag report` reads a run folder's `ranks.csv` and nothing else. It needs the
+`experiment` dependency group (`scipy`, `matplotlib`), which `uv sync
+--all-groups` installs. It is not in the app or the Docker image. From
+`backend/`:
+
+    uv run python -m app.cli rag report ../experiment/runs/<run-id>
+
+It writes into the run folder, and refuses a folder that has a report:
+
+- `tests.csv`: H1 and H2 in each genre, H3, and H4 (protocol sections 9–10).
+  Each has the mean difference in recall@10, a 95% interval and a two-sided
+  p-value; the main family of five also has its Holm-corrected p-value.
+- `recall.csv`: recall@10 of each method, over all questions and in each
+  genre, with a 95% interval.
+- `recall.png`: the same as a chart.
+- `report.md`: both tables in Markdown, and the chart.
+
+The intervals are percentile bootstrap intervals, 10,000 resamples. The
+p-values come from randomisation tests, 10,000 permutations: for H1 and H2 the
+two methods are swapped inside each question, and for H3 and H4 the group
+labels are shuffled. Every test starts from the seed 20261122, so a report
+gives the same numbers every time.
+
+## The checks
+
+`rag checks` writes checks 1, 2 and 4 of protocol section 11 into a run
+folder. Checks 3, 5 and 6 need a person's judgement, so they are not here. It
+reads the run's `ranks.csv`, the question files, the two descriptor logs and
+the source chunks in the database. It never calls the API. With the same two
+settings as in "The database", from `backend/`:
+
+    uv run python -m app.cli rag checks ../experiment/corpus.csv --hand ../experiment/questions/hand.jsonl --review ../experiment/questions/review.jsonl --query-descriptors ../experiment/query-descriptors.jsonl --descriptors ../experiment/descriptors.jsonl --run ../experiment/runs/<run-id>
+
+- It refuses an input file whose sha256 differs from the one in the run's
+  `run.json`. So the checks always describe the questions the run used.
+- `orders.csv` (check 1): each set's methods, from the best recall@10 to the
+  worst. A tie keeps the protocol's order of methods.
+- `overlap.csv` (check 2): for each question, the share of its distinct words
+  that are also in its source chunk. Words are counted as in the 4-word check,
+  in lower case, and a curly apostrophe counts as a straight one. Common words
+  such as "the" count too.
+- `failures.csv` (check 4): for chunks and for questions, by genre, how many
+  answers failed the 2-6 word check when they arrived, and how many still fail
+  the 1-8 word check of deviation 1.
+- `checks.md`: the three tables, and whether both sets order the methods the
+  same way.
+- It refuses a folder that has checks already.
+
+## The checked sample
+
+Check 3 of protocol section 11. The main scores count only the source chunk
+as correct. Another chunk may answer the question too. The checked sample
+measures how much the main scores under-count, and whether the order of the
+methods changes. It has three steps, all from `backend/`. The first two need
+the same two settings as in "The database"; the third needs no database.
+
+**1. The pool** (done once, no judgement):
+
+    uv run python -m app.cli rag judge-pool ../experiment/corpus.csv --hand ../experiment/questions/hand.jsonl --review ../experiment/questions/review.jsonl --query-descriptors ../experiment/query-descriptors.jsonl --descriptors ../experiment/descriptors.jsonl --run ../experiment/runs/2026-11-27-main --out ../experiment/judgements/pool.jsonl
+
+- It picks 50 used questions of both sets at random, with the seed
+  `checked-v1`.
+- For each question and method, it saves the first 5 chunks, ranked as in the
+  run, and marks the source chunk. That is 1,500 lines.
+- It refuses input files whose sha256 differs from the run's `run.json`, and a
+  pool that exists.
+
+**2. The judging** (the author, in sittings):
+
+    uv run python -m app.cli rag judge ../experiment/corpus.csv --pool ../experiment/judgements/pool.jsonl --out ../experiment/judgements/pool-judgements.jsonl
+
+- For each question, it first shows the chunk the question was written on.
+  Press Enter to go on.
+- Then it shows each other chunk that some method found, once. The order is
+  shuffled with a seed per question, and the method is never named, so the
+  judge cannot tell which method found a chunk.
+- Answer `y` if this chunk alone lets a reader answer the question, `n` if it
+  does not, or `q` to stop. A chunk that answers only part of it is `n`.
+- Each answer is saved at once. The next sitting resumes where the last one
+  stopped. It stops if the file changes under it.
+
+The pool of `2026-11-27-main` has 806 found chunks to judge, 9 to 22 for each
+question.
+
+**3. The results** (once every found chunk is judged):
+
+    uv run python -m app.cli rag judge-report --pool ../experiment/judgements/pool.jsonl --judgements ../experiment/judgements/pool-judgements.jsonl --out-dir ../experiment/judgements
+
+- For each method and genre it gives recall@5 twice: with the source chunk
+  only, as in the main scores, and with every chunk judged relevant too. The
+  gap is how much the main scores under-count.
+- It says whether the order of the methods changes.
+- It writes `checked-sample.md` and `checked-sample.csv`, never over earlier
+  ones. It refuses to run while a found chunk is not judged yet.
+
+## The failure review
+
+Check 6 of protocol section 11. `rag failure-review` writes a reading sheet,
+`failure-review.md`, into a run folder. It takes the same files as `rag
+checks`, from `backend/`, with the same two settings as in "The database":
+
+    uv run python -m app.cli rag failure-review ../experiment/corpus.csv --hand ../experiment/questions/hand.jsonl --review ../experiment/questions/review.jsonl --query-descriptors ../experiment/query-descriptors.jsonl --descriptors ../experiment/descriptors.jsonl --run ../experiment/runs/<run-id>
+
+- It picks fiction questions where `descriptors` found the source chunk in the
+  first 10 and `dense` did not, and the other way round. Up to 20 of each, at
+  random with the seed `failures-v1`. When fewer qualify, it takes all.
+- For each question, the sheet shows the question, the rank of every method,
+  the question's descriptors, the source chunk's descriptors, the source chunk
+  itself, and an empty line under **Cause** for the author.
+- The author writes each cause, then groups the causes and describes the
+  groups.
+- It refuses an input file whose sha256 differs from the run's `run.json`, and
+  a sheet that exists.
+
+For `2026-11-27-main` it picks 14 and 20 questions: only 14 fiction questions
+were found by `descriptors` and not by `dense` (deviation 2 of the protocol).
+
+## Descriptor accuracy
+
+Check 5 of protocol section 11: how often a descriptor says something the
+chunk does not support. With the same two settings as in "The database", from
+`backend/`:
+
+    uv run python -m app.cli rag accuracy ../experiment/corpus.csv --descriptors ../experiment/descriptors.jsonl --out ../experiment/judgements/accuracy.jsonl
+
+- It picks 50 chunks of the test books at random, with the seed
+  `accuracy-v1`. Only a chunk whose prompt-v1 answer gives 8 valid descriptors
+  can be picked, so the 7 failed chunks of check 4 are never in it.
+- For each chunk, it shows the text. Press Enter, then answer each of its 8
+  descriptors: `y` if the text says or clearly shows it, `n` if it does not,
+  `q` to stop. That is 400 answers.
+- Each answer is saved at once. The next sitting resumes where the last one
+  stopped. It stops if the file changes under it.
+- At the end of each sitting it prints how many of the marked descriptors are
+  supported, by genre.
+
+With `descriptors.jsonl` as of 2026-11-30, the sample is 27 fiction and 23
+non-fiction chunks, from 30 books.
+
+## The experiment branch and its build
+
+The experiment's code goes to the branch `dev`, not to `main`.
+`main` holds only what stays in libra after the diploma.
+
+A pull request into `dev` runs the same CI as one into `main`.
+Each merge into it publishes an experimental build
+(`.github/workflows/experimental.yml`):
+
+- the Docker image `ghcr.io/eugene-chekan/libra-experimental`, tagged
+  `latest` and `sha-<commit>`. It is a separate package from `libra`.
+- the GitHub pre-release `experimental`, which points at the merged commit.
+  Each merge replaces it. It is never marked as the latest release.
+
+`/health` in that image reports `build: experimental-<commit>`.
 
 ## Browsing the books in libra
 

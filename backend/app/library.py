@@ -26,6 +26,7 @@ from app.models import (
     Chunk,
     ChunkVector,
     Conversation,
+    Descriptor,
     IndexFailure,
     Message,
     Note,
@@ -578,6 +579,16 @@ def set_reading_state(
     return _merge(book, state, book_tag_ids(session, book.id, user))
 
 
+def delete_chunks(session: Session, book_id: int) -> None:
+    """Remove a book's chunks and every row that points at them; the caller commits."""
+    chunk_ids = select(Chunk.id).where(Chunk.book_id == book_id)
+    session.exec(delete(ChunkVector).where(col(ChunkVector.chunk_id).in_(chunk_ids)))
+    session.exec(delete(Descriptor).where(col(Descriptor.chunk_id).in_(chunk_ids)))
+    session.exec(
+        delete(Chunk).where(Chunk.book_id == book_id).execution_options(synchronize_session="fetch")
+    )
+
+
 def delete_book(session: Session, book_id: int, settings: Settings) -> None:
     """Remove a book, everything readers had on it, and then its file.
 
@@ -606,9 +617,7 @@ def delete_book(session: Session, book_id: int, settings: Settings) -> None:
     ):
         for row in session.exec(select(model).where(column == book_id)).all():
             session.delete(row)
-    chunk_ids = select(Chunk.id).where(Chunk.book_id == book_id)
-    session.exec(delete(ChunkVector).where(col(ChunkVector.chunk_id).in_(chunk_ids)))
-    session.exec(delete(Chunk).where(Chunk.book_id == book_id))
+    delete_chunks(session, book_id)
     # SQLite refuses to delete a book that rows still point at.
     session.flush()
 

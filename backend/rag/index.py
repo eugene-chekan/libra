@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from sqlalchemy import delete, func
 from sqlmodel import Session, col, select
 
-from app import storage
+from app import library, storage
 from app.config import Settings
 from app.epub import InvalidEpubError
 from app.models import Book, Chunk, ChunkVector, IndexFailure
@@ -22,6 +22,23 @@ def _stored_book(session: Session, book: CorpusBook) -> Book:
     if stored is None:
         raise CorpusError(f"{book.file}: not in this database; run load-corpus first")
     return stored
+
+
+def indexed_chunks(session: Session, book: CorpusBook) -> list[Chunk]:
+    """A test book's stored chunks at this chunker version, in reading order.
+
+    Raises:
+        CorpusError: The book is not in the database, or it is not indexed.
+    """
+    stored = _stored_book(session, book)
+    chunks = session.exec(
+        select(Chunk)
+        .where(Chunk.book_id == stored.id, Chunk.chunker_version == CHUNKER_VERSION)
+        .order_by(col(Chunk.position))
+    ).all()
+    if not chunks:
+        raise CorpusError(f"{book.file}: not indexed; run index first")
+    return list(chunks)
 
 
 def _is_indexed(session: Session, book: CorpusBook, book_id: int, model_name: str) -> bool:
@@ -183,9 +200,7 @@ def index_library_book(session: Session, book: Book, settings: Settings, model: 
         session.merge(IndexFailure(book_id=book.id, reason=str(exc)))
         session.commit()
         return 0
-    old = select(Chunk.id).where(Chunk.book_id == book.id)
-    session.exec(delete(ChunkVector).where(col(ChunkVector.chunk_id).in_(old)))
-    session.exec(delete(Chunk).where(Chunk.book_id == book.id))
+    library.delete_chunks(session, book.id)
     session.exec(delete(IndexFailure).where(IndexFailure.book_id == book.id))
     _store(session, book.id, chunks, model, settings.embedding_model)
     return len(chunks)

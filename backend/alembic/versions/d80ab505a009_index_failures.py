@@ -1,7 +1,7 @@
 """index failures
 
 Revision ID: d80ab505a009
-Revises: 17e2caa4b444
+Revises: c70575e8cda3
 Create Date: 2026-11-30 18:37:03.928589
 
 """
@@ -20,7 +20,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d80ab505a009"
-down_revision: str | Sequence[str] | None = "17e2caa4b444"
+down_revision: str | Sequence[str] | None = "c70575e8cda3"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
