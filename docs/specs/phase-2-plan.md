@@ -18,8 +18,8 @@ questions and kept 375. 2026-11-27: the main run, 415 questions, is in
 `experiment/runs/2026-11-27-main/`, with `rag report` and `rag checks`
 (checks 1, 2 and 4). Next: check 3, the checked sample (#209).
 
-The files in `experiment/` named in this plan are on the branch
-`diploma/experiment`, not on `main`. See [Which branch](#which-branch).
+The files in `experiment/` named in this plan are on the branch `dev`, not on
+`main`. See [Which branch](#which-branch).
 
 This plan replaces the earlier Phase 2 outline in
 [architecture.md](../architecture.md), which planned a Chroma vector store and
@@ -553,36 +553,33 @@ Ranking reads only saved data, so the same inputs always give the same numbers.
 | `app/config.py` | `deepseek_api_key` (`SecretStr`), `embedding_model`, `model_cache_dir` |
 | `app/cli.py` | A `rag` command group |
 | `backend/rag/` | `chunking`, `corpus`, `embeddings`, `index`, `search`, `metrics`, `smoke`, `questions`, `deepseek`, `descriptors`, `evaluate`, `stats` |
-| `experiment/` (repo root) | Data, not code: `corpus.csv`, `protocol.md`, `descriptors.jsonl`, `query-descriptors.jsonl`, `questions/`, `judgements/`, `runs/`. It lives on the branch `diploma/experiment` (see below). |
+| `experiment/` (repo root) | Data, not code: `corpus.csv`, `protocol.md`, `descriptors.jsonl`, `query-descriptors.jsonl`, `questions/`, `judgements/`, `runs/`. It lives on the branch `dev` (see below). |
 
 `rag` imports from `app`. `app` imports `rag` only in `cli.py` now, and in
 `librarian.py` in part 2.
 
 ### Which branch
 
-Decided 2026-11-30. The experiment is built on the long-lived branch
-`diploma/experiment`, and that branch **never merges into `main`**. `main` is
-the product that people install. The experiment's commands and data are not
-part of it.
+Decided 2026-12-02; it replaces the rule of 2026-11-30. All diploma work, part
+1 and part 2, is built on the long-lived branch `dev`, which deploys to the
+Railway dev environment. `main` is the product that people install, and it
+deploys to production. CLAUDE.md has the full rule.
 
-- **Only on `diploma/experiment`:** the `experiment/` data from the descriptor
-  pilot on (descriptors, drafted questions, review, runs). Also the DeepSeek
-  client, `rag pilot-describe`, `describe`, `describe-questions`,
-  `import-descriptors`, `draft-questions`, `review`, `evaluate`, `report` and
-  `checks`, and the descriptor search methods.
-- **On `main`:** what was there before the branch: the chunker,
-  `load-corpus`, the hand questions, and BM25, dense and RRF search (#163).
-- **Moves to `main` later:** only code that part 2, the librarian panel, needs.
-  It moves in its own small PR from `main`, with its own tests, not as a
-  cherry-picked experiment commit.
-- **The descriptor table** and its migration `70d6ab360ab8_descriptors.py` stay
-  off `main` unless the librarian uses descriptors. In the main run
-  (2026-11-27) descriptors had recall@10 0.415, against 0.860 for
-  `bm25+dense`, so the librarian likely does not use them.
-- `main` is merged *into* `diploma/experiment` to bring fixes over.
-- This plan is a doc, so it belongs on `main`. An experiment PR may still
-  change it on the branch, next to the code it describes. The plan is then
-  copied from the branch to `main` in a docs commit, as on 2026-11-30.
+- **On `dev`:** everything in this plan. The `experiment/` data, the DeepSeek
+  client, every `rag` command, the descriptor search methods and the
+  descriptor table, and the librarian with search
+  ([librarian-search.md](librarian-search.md)).
+- **On `main`:** what was there before the experiment: the chunker,
+  `load-corpus`, the hand questions, BM25, dense and RRF search (#163), and
+  the instance settings (#219). Plus every product fix.
+- **`dev` never merges into `main` as a whole.** `main` is merged into `dev`
+  to bring fixes over. After the diploma, a part of `dev` moves to `main` in
+  its own small PR, with its own tests, when the product needs it.
+- The branch `diploma/experiment` held part 1 until 2026-12-02. It is merged
+  into `dev` and no longer used.
+- This plan is a doc, so it belongs on `main`. A PR into `dev` may still change
+  it, next to the code it describes. It is then copied to `main` in a docs
+  commit.
 
 ### Tables
 
@@ -649,11 +646,14 @@ All are `uv run python -m app.cli rag <command>`:
 | `hand-question <corpus.csv> <folder> --stats <file> --out <file>` | Shows one random chunk of 100+ words per test book. Records the author's question and kind, or a skip with its reason. Resumes where the last session stopped. |
 | `draft-questions <corpus.csv> --hand <file> --out <file> [--workers 8] [--limit N]` | Picks 10 chunks per test book (one per tenth, seed `drafts-v1`, no short or hand-set chunk, 5 factual and 5 interpretive), drafts one question for each, and drafts again with a note while the question repeats 4 words of the chunk (names left out), at most 3 requests. Resumes. Protocol section 7 has the prompts word for word. |
 | `review <corpus.csv> --drafts <file> --out <file>` | Shows each draft that passed drafting with its chunk, answer and evidence; the author keeps, edits (no 4-word copy) or drops it with a reason (a rule's number or own words). Saves each decision at once; resumes; stops if the file changes under it. |
-| `judge-pool` | The 50-question checked sample |
-| `judge-descriptors` | The 50-chunk descriptor accuracy sample |
+| `judge-pool <corpus.csv> --hand <file> --review <file> --query-descriptors <file> --descriptors <file> --run <dir> --out <file>` | The checked sample: 50 used questions of both sets, picked at random with the seed `checked-v1`. Saves the first 5 chunks of every method for each, ranked as in the run (a fused method still fuses the depth-100 lists), and marks the source chunk. Refuses input files whose sha256 differs from the run's `run.json`, and an existing pool. No API. |
+| `judge <corpus.csv> --pool <file> --out <file>` | For each question of the pool: shows the chunk it was written on, then each other found chunk once, shuffled with a seed per question, without the method's name. The author answers y (it answers the question on its own) or n. Saves each answer at once; resumes; stops if the file changes under it. |
+| `judge-report --pool <file> --judgements <file> --out-dir <dir>` | The results of check 3: for each method and genre, recall@5 with the source chunk only and with every chunk judged relevant, the gap between them, and whether the order of methods changes. Refuses while a found chunk is not judged. Writes `checked-sample.md` and `.csv`, never over earlier ones. No API. |
+| `accuracy <corpus.csv> --descriptors <file> --out <file>` | Check 5 of protocol section 11: 50 test-book chunks with valid prompt-v1 descriptors, picked with the seed `accuracy-v1`. Shows each chunk, then asks for each of its 8 descriptors whether the text supports it. Saves each answer at once; resumes; stops if the file changes under it. Prints the share supported, by genre. No API. |
 | `evaluate <corpus.csv> --stats <file> --hand <file> --drafts <file> --review <file> --query-descriptors <file> --descriptors <file> --out <dir>` | Refuses to run until every draft is reviewed. Checks the stored chunks against `corpus-stats.csv`, then ranks every question's source chunk (hand set and drafted set) by all six methods. Writes a new run folder: `ranks.csv`, `summary.csv` and `summary.md` by set and genre, `run.json`. No API. |
 | `report <run-dir>` | From `ranks.csv` alone: H1–H4 with 95% percentile bootstrap intervals and two-sided randomisation p-values (10,000 each, seed 20261122), Holm over the main five; recall@10 per method and genre with intervals; `tests.csv`, `recall.csv`, `recall.png`, `report.md`. Needs the `experiment` dependency group. |
 | `checks <corpus.csv> --hand <file> --review <file> --query-descriptors <file> --descriptors <file> --run <dir>` | Checks 1, 2 and 4 of protocol section 11: each set's order of methods by recall@10, the word overlap of each question with its source chunk, and the chunks and questions without valid descriptors. Refuses input files whose sha256 differs from the run's `run.json`. Writes `checks.md`, `orders.csv`, `overlap.csv`, `failures.csv` into the run folder; never over earlier checks. No API. |
+| `failure-review <corpus.csv> --hand <file> --review <file> --query-descriptors <file> --descriptors <file> --run <dir>` | Check 6 of protocol section 11: fiction questions that `descriptors` found in the first 10 and `dense` did not, and the other way round, up to 20 of each with the seed `failures-v1`. Writes `failure-review.md` into the run folder, with each question, its ranks, both sets of descriptors, the source chunk, and an empty cause for the author. Refuses input files whose sha256 differs from the run's `run.json`, and a sheet that exists. No API. |
 
 ### Dependencies
 
