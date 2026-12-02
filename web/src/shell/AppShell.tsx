@@ -8,6 +8,7 @@ import hidden from '../widgets/visuallyHidden.module.css'
 import { Sidebar } from './Sidebar'
 import { useIsPhone } from './useIsPhone'
 import styles from './AppShell.module.css'
+import { DevBadge } from './DevBadge'
 
 /** Sidebar plus content pane — the frame every screen renders inside. */
 export function AppShell() {
@@ -83,7 +84,10 @@ function PhoneShell() {
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
-        <span className={styles.wordmark}>libra</span>
+        <span className={styles.wordmark}>
+          libra
+          <DevBadge />
+        </span>
       </header>
 
       <main className={styles.pane}>

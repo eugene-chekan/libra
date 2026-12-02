@@ -10,6 +10,7 @@ import { Tooltip } from '../widgets/Tooltip'
 import hidden from '../widgets/visuallyHidden.module.css'
 import { AccountRow } from './AccountRow'
 import { VersionLine } from './VersionLine'
+import { DevBadge } from './DevBadge'
 import { SharedShelvesSection } from './SharedShelvesSection'
 import { ShelvesSection } from './ShelvesSection'
 import { loadCollapsed, saveCollapsed } from './sidebarCollapsed'
@@ -44,6 +45,7 @@ export function Sidebar() {
         {!collapsed && (
           <NavLink to={routes.library} className={styles.logo}>
             libra
+            <DevBadge />
           </NavLink>
         )}
         <button
