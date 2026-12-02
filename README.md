@@ -521,6 +521,23 @@ The image runs the migrations when it starts, so a deploy needs no other step.
 Keep `LIBRA_ADMIN_PASSWORD` in Railway's variables only, never in the
 repository.
 
+#### The dev environment
+
+The diploma work lives on the branch `dev` (see CLAUDE.md). A second Railway
+environment, `dev`, runs it, next to `production`:
+
+1. In the project's environment menu: **New Environment → Duplicate**
+   `production`, named `dev`. It copies the service and its variables. Its
+   volume starts empty: `dev` never shares a database with production,
+   because `dev` has migrations that `main` does not.
+2. In `dev`, the service's **Settings → Source:** branch `dev`.
+3. Set a different `LIBRA_ADMIN_PASSWORD` in the `dev` variables.
+4. **Settings → Networking → Generate domain**, on port `8000`.
+
+A push to `dev` runs CI and publishes the `libra-experimental` image
+(`.github/workflows/experimental.yml`); with **Wait for CI** on, Railway
+deploys it after that. Only `main` makes real releases.
+
 ### Tests and lint
 
 ```bash

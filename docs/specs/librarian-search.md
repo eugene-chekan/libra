@@ -188,8 +188,9 @@ kept per user.
 
 ## Where the code goes
 
-All on `main`. Nothing comes from `diploma/experiment`. `main` already has
-the chunker and BM25, dense and RRF search (#163).
+All on `dev`, which deploys to the Railway dev environment (see CLAUDE.md,
+decided 2026-12-02). The instance settings (#219) are on `main` too. `dev`
+already has the chunker and BM25, dense and RRF search (#163).
 
 | Place | Change |
 |---|---|
