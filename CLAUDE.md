@@ -16,7 +16,7 @@ web client)** is complete: all twelve of its milestones and their follow-up
 issues are closed. It was deliberately reordered ahead of RAG and the agent,
 see `docs/specs/phase-4-plan.md` for why. The client is TypeScript and React.
 
-**Phase 2 is next, and it is a retrieval experiment.** On 2026-09-08 the
+**Phase 2 is the current phase, and it is a retrieval experiment.** On 2026-09-08 the
 supervisor narrowed the diploma: compare BM25, text embeddings and LLM-written
 semantic descriptors for finding the passage that answers a question, on 40
 public-domain books. The user study is out of the diploma, and the librarian
@@ -25,7 +25,8 @@ defense on 9–14 November. Part 2, the librarian panel showing the passages
 search finds, is due for the pre-defense demo on 6 January. See
 `docs/specs/phase-2-plan.md`, `docs/architecture.md` for the full roadmap, and
 `docs/evaluation.md` for how each phase's evaluation methodology is built
-alongside the implementation.
+alongside the implementation. On 2026-12-02, part 2 is built on `dev`, and
+part 1 waits for the author's judgements (checks 3, 5 and 6).
 
 **The version number** is one number, in `backend/pyproject.toml`. The minor
 part moves when a phase completes: `0.1.0` was Phase 1 and `0.2.0` was Phase 4,

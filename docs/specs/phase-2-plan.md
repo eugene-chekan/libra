@@ -16,7 +16,14 @@ protocol is frozen as [experiment/protocol.md](../../experiment/protocol.md),
 tag `experiment-protocol-v1`. 2026-11-25: the author reviewed the 386 drafted
 questions and kept 375. 2026-11-27: the main run, 415 questions, is in
 `experiment/runs/2026-11-27-main/`, with `rag report` and `rag checks`
-(checks 1, 2 and 4). Next: check 3, the checked sample (#209).
+(checks 1, 2 and 4). 2026-11-30: the tools for the other checks are built:
+`rag judge-pool`, `judge` and `judge-report` (check 3), `accuracy` (check 5)
+and `failure-review` (check 6). 2026-12-02: the check 6 sheet is in the run
+folder, for the author to fill in. Next for part 1: the author's judgements for
+checks 3 and 5, and the causes of check 6.
+
+Part 2 is built on `dev` (2026-12-02, #219 to #224), as
+[librarian-search.md](librarian-search.md) describes.
 
 The files in `experiment/` named in this plan are on the branch `dev`, not on
 `main`. See [Which branch](#which-branch).
@@ -722,6 +729,9 @@ The API key never appears in a log line or an error message.
 ---
 
 # Part 2 — the librarian panel (sketch)
+
+Built on `dev` on 2026-12-02; [librarian-search.md](librarian-search.md) says
+what was built. The sketch below is kept as it was planned.
 
 For 15 Nov – 6 Jan. Its own spec, a draft since 2026-11-30, is
 [librarian-search.md](librarian-search.md). Part 1 must leave it
