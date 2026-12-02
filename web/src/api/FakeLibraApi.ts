@@ -1,6 +1,6 @@
 import { checkKindleEmail } from '../widgets/KindleEmailModal'
 import { ApiError } from './errors'
-import { MAX_PASSAGES } from './types'
+import { LIBRARIAN_METHODS, MAX_PASSAGES } from './types'
 import type { LibraApi } from './LibraApi'
 import type {
   Book,
@@ -14,6 +14,7 @@ import type {
   InstanceSettings,
   InstanceSettingsPatch,
   KindleDelivery,
+  LibrarianMethod,
   LibrarianProgress,
   LibrarianState,
   LibrarianStatus,
@@ -194,6 +195,7 @@ export interface FakeSettings {
   llm_model: string
   llm_api_key: string | null
   librarian_passages: number
+  librarian_method: LibrarianMethod
 }
 
 export interface FakeLibrarian {
@@ -303,6 +305,7 @@ export class FakeLibraApi implements LibraApi {
       llm_model: 'deepseek-v4-pro',
       llm_api_key: null,
       librarian_passages: 3,
+      librarian_method: 'bm25+dense',
       ...settings,
     }
     this.librarian = {
@@ -340,6 +343,12 @@ export class FakeLibraApi implements LibraApi {
       (!Number.isInteger(passages) || passages < 1 || passages > MAX_PASSAGES)
     ) {
       throw new ApiError(422, 'refused value for: librarian_passages')
+    }
+    if (
+      patch.librarian_method !== undefined &&
+      !(LIBRARIAN_METHODS as readonly string[]).includes(patch.librarian_method)
+    ) {
+      throw new ApiError(422, 'refused value for: librarian_method')
     }
     const { llm_api_key: key, ...rest } = patch
     Object.assign(this.settings, rest)

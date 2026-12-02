@@ -427,6 +427,7 @@ class SettingsRead(SQLModel):
     llm_model: str
     llm_api_key_set: bool
     librarian_passages: int
+    librarian_method: str
 
 
 class SettingsUpdate(SQLModel):
@@ -439,6 +440,7 @@ class SettingsUpdate(SQLModel):
     llm_model: str | None = None
     llm_api_key: str | None = None
     librarian_passages: int | None = None
+    librarian_method: str | None = None
 
 
 class LibrarianStatus(SQLModel):

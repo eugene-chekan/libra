@@ -8,7 +8,14 @@ from sqlmodel import Session
 
 from app import instance_settings, library
 from app.config import Settings
-from app.instance_settings import LIBRARIAN_ENABLED, LIBRARIAN_PASSAGES, LLM_API_KEY, MAX_PASSAGES
+from app.instance_settings import (
+    LIBRARIAN_ENABLED,
+    LIBRARIAN_METHOD,
+    LIBRARIAN_METHODS,
+    LIBRARIAN_PASSAGES,
+    LLM_API_KEY,
+    MAX_PASSAGES,
+)
 from app.librarian import (
     EXCERPT_CHARACTERS,
     FOUND,
@@ -20,6 +27,7 @@ from app.librarian import (
 from app.models import Book
 from rag.index import index_library_book
 from rag.indexer import INDEXING, MODEL_FAILED, NO_LLM, OFF, Indexer
+from rag.search import TEXT_METHODS
 from tests.corpus_helpers import chapters_book
 from tests.fake_embedder import FakeEmbedder
 
@@ -60,7 +68,7 @@ def test_a_reply_quotes_the_passage_that_holds_the_words(
     chunks = reply(session, settings, "dunec3w5 dunec3w6")
 
     assert [c["type"] for c in chunks[:2]] == ["tool_status", "tool_status"]
-    assert chunks[1]["summary"] == "Searched 1 of 1 books"
+    assert chunks[1]["summary"] == "Searched 1 of 1 books · bm25+dense"
     assert text_of(chunks) == FOUND
     first = citations(chunks)[0]
     assert (first["book_id"], first["title"], first["chapter_title"]) == (
@@ -94,7 +102,7 @@ def test_a_word_search_with_no_match_gets_no_passage(
 
     assert text_of(chunks) == NOTHING_FOUND
     assert citations(chunks) == []
-    assert chunks[1]["summary"].endswith("· words only")
+    assert chunks[1]["summary"].endswith("· bm25 (the model is not loaded)")
 
 
 @pytest.mark.parametrize(
@@ -122,7 +130,7 @@ def test_a_failed_model_still_searches_by_words_the_books_indexed_before(
     chunks = reply(session, settings, "dunec2w4")
 
     assert citations(chunks)[0]["chapter_title"] == "Chapter 2"
-    assert chunks[1]["summary"].endswith("· words only")
+    assert chunks[1]["summary"].endswith("· bm25 (the model is not loaded)")
 
 
 def test_while_indexing_the_reply_searches_the_books_done(
@@ -204,3 +212,40 @@ def test_a_deleted_book_replaced_by_one_with_the_same_chunk_ids_is_not_quoted(
 
     assert list(after.ids) == list(before.ids)
     assert not (after.matrix == before.matrix).all()
+
+
+@pytest.mark.parametrize("method", LIBRARIAN_METHODS)
+def test_the_reply_searches_with_the_method_the_setting_names(
+    session: Session, settings: Settings, ready: Book, method: str
+) -> None:
+    instance_settings.update(session, {LIBRARIAN_METHOD: method})
+
+    chunks = reply(session, settings, "dunec2w4")
+
+    assert chunks[1]["summary"] == f"Searched 1 of 1 books · {method}"
+    assert citations(chunks)
+
+
+def test_word_search_needs_no_model_so_it_never_falls_back(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    quiet_indexer._model = None
+    quiet_indexer._model_error = "RuntimeError: no network"
+    instance_settings.update(session, {LIBRARIAN_METHOD: "bm25"})
+
+    chunks = reply(session, settings, "dunec2w4")
+
+    assert chunks[1]["summary"] == "Searched 1 of 1 books · bm25"
+
+
+def test_every_librarian_method_is_a_search_method_that_needs_no_descriptors() -> None:
+    assert set(LIBRARIAN_METHODS) <= set(TEXT_METHODS)
+
+
+def test_an_admin_sets_the_method_and_an_unknown_one_is_refused(admin_client: TestClient) -> None:
+    assert admin_client.get("/settings").json()["librarian_method"] == "bm25+dense"
+    assert (
+        admin_client.patch("/settings", json={"librarian_method": "descriptors"}).status_code == 422
+    )
+    assert admin_client.patch("/settings", json={"librarian_method": "dense"}).status_code == 200
+    assert admin_client.get("/settings").json()["librarian_method"] == "dense"

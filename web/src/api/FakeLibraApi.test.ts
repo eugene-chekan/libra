@@ -1239,6 +1239,16 @@ describe('FakeLibraApi librarian settings', () => {
     expect((await api.getSettings()).librarian_enabled).toBe(false)
   })
 
+  it('refuses a search method the librarian cannot use, and stores nothing then', async () => {
+    const api = adminApi()
+
+    await expect(
+      api.updateSettings({ librarian_method: 'descriptors' as never })
+    ).rejects.toMatchObject({ status: 422 })
+    expect((await api.getSettings()).librarian_method).toBe('bm25+dense')
+    expect((await api.updateSettings({ librarian_method: 'dense' })).librarian_method).toBe('dense')
+  })
+
   it('is off, then has no LLM, then says what indexing says, in the server order', async () => {
     const api = adminApi({
       books: [fakeBook(), fakeBook()],

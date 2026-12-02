@@ -17,9 +17,7 @@ from app.models import (
 from rag.indexer import DOWNLOADING, INDEXING, MODEL_FAILED, NO_LLM, OFF, READY, indexer
 from rag.search import search
 
-# The experiment's winner (main run 2026-11-27, recall@10 0.860), and what is left
-# when the embedding model is not loaded.
-METHOD = "bm25+dense"
+# What is left when the chosen method needs the embedding model and it is not loaded.
 FALLBACK_METHOD = "bm25"
 EXCERPT_CHARACTERS = 300
 
@@ -49,18 +47,23 @@ def excerpt(text: str, limit: int = EXCERPT_CHARACTERS) -> str:
     return cut + "…"
 
 
-def _passages(session: Session, settings: Settings, question: str, count: int) -> tuple[list, bool]:
-    """The chunks that best answer the question, best first, and whether dense search ran."""
+def _passages(
+    session: Session, settings: Settings, question: str, count: int, chosen: str
+) -> tuple[list, str]:
+    """The chunks that best answer the question, best first, and the method that ran.
+
+    `chosen` falls back to word search when it needs the model and the model is not loaded.
+    """
     model = indexer.model()
     vectors = indexer.vectors(session, settings) if model is not None else None
-    method = METHOD if vectors is not None else FALLBACK_METHOD
+    method = chosen if vectors is not None else FALLBACK_METHOD
     # At the experiment's depth, then cut, so a fused method fuses the same lists it did there.
     ranked = search(session, vectors, model, question, method)[:count]
     rows = session.exec(
         select(Chunk, Book).join(Book, Book.id == Chunk.book_id).where(col(Chunk.id).in_(ranked))
     ).all()
     by_id = {chunk.id: (chunk, book) for chunk, book in rows}
-    return [by_id[chunk_id] for chunk_id in ranked if chunk_id in by_id], vectors is not None
+    return [by_id[chunk_id] for chunk_id in ranked if chunk_id in by_id], method
 
 
 def generate_reply(session: Session, settings: Settings, question: str) -> Iterator[dict]:
@@ -85,11 +88,13 @@ def generate_reply(session: Session, settings: Settings, question: str) -> Itera
             yield {"type": "token", "text": piece}
         return
 
-    count = instance_settings.load(session).librarian_passages
-    found, dense = _passages(session, settings, question, count)
-    summary = f"Searched {current.indexed} of {current.books} books"
-    if not dense:
-        summary += " · words only"
+    stored = instance_settings.load(session)
+    found, method = _passages(
+        session, settings, question, stored.librarian_passages, stored.librarian_method
+    )
+    summary = f"Searched {current.indexed} of {current.books} books · {method}"
+    if method != stored.librarian_method:
+        summary += " (the model is not loaded)"
     yield {"type": "tool_status", "status": "done", "summary": summary}
     for piece in _split(FOUND if found else NOTHING_FOUND):
         yield {"type": "token", "text": piece}

@@ -97,6 +97,18 @@ describe('AdminLibrarianScreen', () => {
     expect(api.settings.librarian_passages).toBe(5)
   })
 
+  it('shows the search method in use, and changes it', async () => {
+    const user = userEvent.setup()
+    const api = renderScreen()
+    expect(await screen.findByRole('radio', { name: /^bm25\+dense/ })).toBeChecked()
+
+    await user.click(screen.getByRole('radio', { name: /^bm25 —/ }))
+
+    expect(await screen.findByText('Now searching with bm25.')).toBeInTheDocument()
+    expect(api.settings.librarian_method).toBe('bm25')
+    expect(screen.getByRole('radio', { name: /^bm25 —/ })).toBeChecked()
+  })
+
   it('shows the indexing progress, each failed book with its reason, and retries', async () => {
     const user = userEvent.setup()
     const dune = fakeBook({ title: 'Dune' })
