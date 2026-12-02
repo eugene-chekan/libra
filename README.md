@@ -320,6 +320,9 @@ the database file holds it. Keep backups as safe as the key.
 |---|---|---|
 | `GET` | `/api/settings` | The instance settings (admin) |
 | `PATCH` | `/api/settings` | Change some of them (admin) |
+| `GET` | `/api/settings/librarian` | The indexing progress: state, counts, the book in hand, the model error, every failed book (admin) |
+| `POST` | `/api/settings/librarian/retry` | Try the model download and the failed books again (admin) |
+| `GET` | `/api/librarian/status` | The librarian's state and counts, for the panel (any reader) |
 
 Once the librarian is on and an LLM is set, the library's books are indexed
 for its search. From a shell on the host:
@@ -330,8 +333,11 @@ uv run python -m app.cli index-library
 uv run python -m app.cli index-library --retry-failed
 ```
 
-It indexes every book not indexed yet, one at a time, and downloads the
-embedding model first if it is not on disk. A book that cannot be indexed (no
+The server does the same by itself, in the background: when an admin turns
+the librarian on, after each upload, and when it starts. The command is for
+doing it by hand, for example to retry a failed book. It indexes every book not
+indexed yet, one at a time, and downloads the embedding model first if it is
+not on disk. A book that cannot be indexed (no
 text, or a broken file) keeps its reason and is skipped next time, unless
 `--retry-failed` is given.
 

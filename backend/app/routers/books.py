@@ -3,7 +3,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app import covers, library
+from app import covers, librarian, library
 from app.auth import current_user, require_admin
 from app.config import Settings, get_settings
 from app.covers_from_url import FetchFailedError, TooLargeError, UnsafeUrlError
@@ -72,6 +72,7 @@ def upload_book(
         book.id,
         extra={"event": "book_uploaded", "book_id": book.id, "by_user_id": user.id},
     )
+    librarian.wake_indexing()
     return library.get_book(session, book.id, user)
 
 

@@ -4,7 +4,15 @@ from collections.abc import Iterator
 
 from sqlmodel import Session, func, select
 
-from app.models import Book
+from app.config import Settings
+from app.models import (
+    Book,
+    IndexFailure,
+    IndexFailureRead,
+    LibrarianProgress,
+    LibrarianStatus,
+)
+from rag.indexer import indexer
 
 # Not something a reader would type by accident — exercises the "book not
 # indexed" reply, the one shape free-text matching cannot produce honestly.
@@ -76,3 +84,48 @@ def generate_reply(session: Session, question: str) -> Iterator[dict]:
 
     if cite:
         yield {"type": "citation", "book_id": book.id, "title": book.title}
+
+
+def wake_indexing(*, retry: bool = False) -> None:
+    """Ask the background indexer to look for work; it does nothing while the librarian is off.
+
+    Args:
+        retry: Also try a model that failed to load, and the books that failed.
+    """
+    indexer.wake(retry=retry)
+
+
+def status(session: Session, settings: Settings) -> LibrarianStatus:
+    """The librarian's state and counts, as a reader sees them."""
+    current = indexer.status(session, settings)
+    return LibrarianStatus(
+        state=current.state,
+        books=current.books,
+        indexed=current.indexed,
+        failed=current.failed,
+        pending=current.pending,
+    )
+
+
+def progress(session: Session, settings: Settings) -> LibrarianProgress:
+    """The full indexing progress, as an admin sees it: the status and every failure."""
+    current = indexer.status(session, settings)
+    failures = session.exec(
+        select(IndexFailure, Book.title)
+        .join(Book, Book.id == IndexFailure.book_id)
+        .order_by(IndexFailure.book_id)
+    ).all()
+    return LibrarianProgress(
+        **status(session, settings).model_dump(),
+        current_book=current.current_book,
+        model_error=current.model_error,
+        failures=[
+            IndexFailureRead(
+                book_id=failure.book_id,
+                title=title,
+                reason=failure.reason,
+                failed_at=failure.failed_at,
+            )
+            for failure, title in failures
+        ],
+    )

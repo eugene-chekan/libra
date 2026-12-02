@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session
 
-from app import instance_settings
+from app import instance_settings, librarian
 from app.auth import require_admin
+from app.config import Settings
+from app.config import get_settings as get_app_settings
 from app.db import get_session
 from app.logging_config import get_logger
-from app.models import SettingsRead, SettingsUpdate, User
+from app.models import LibrarianProgress, SettingsRead, SettingsUpdate, User
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -47,4 +49,31 @@ def update_settings(
         ", ".join(sorted(values)),
         extra={"event": "settings_changed", "keys": sorted(values), "by_user_id": admin.id},
     )
+    librarian.wake_indexing()
     return _read(settings)
+
+
+@router.get("/librarian", response_model=LibrarianProgress)
+def get_librarian_progress(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_app_settings),
+    _: User = Depends(require_admin),
+) -> LibrarianProgress:
+    """The librarian's indexing progress: its state, the counts, and every failed book."""
+    return librarian.progress(session, settings)
+
+
+@router.post("/librarian/retry", response_model=LibrarianProgress)
+def retry_librarian(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_app_settings),
+    admin: User = Depends(require_admin),
+) -> LibrarianProgress:
+    """Try the model download and the failed books again."""
+    librarian.wake_indexing(retry=True)
+    log.info(
+        "%s asked the librarian to retry",
+        admin.username,
+        extra={"event": "librarian_retry", "by_user_id": admin.id},
+    )
+    return librarian.progress(session, settings)
