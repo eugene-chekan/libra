@@ -4,14 +4,18 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from sqlmodel import Session
+from sqlalchemy import func
+from sqlmodel import Session, select
 
 from app import instance_settings
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.logging_config import get_logger
+from app.models import ChunkVector
+from rag.corpus import CorpusError
 from rag.embeddings import Embedder, load_model
 from rag.index import books_to_index, index_counts, index_library_book
+from rag.search import VectorIndex
 
 log = get_logger(__name__)
 
@@ -54,6 +58,8 @@ class Indexer:
         self._model: Embedder | None = None
         self._model_error: str | None = None
         self._current_book: str | None = None
+        self._vectors: tuple[tuple, VectorIndex] | None = None
+        self._generation = 0
         self._retry = False
         self._wake = threading.Event()
         self._start = threading.Lock()
@@ -85,6 +91,30 @@ class Indexer:
     def model(self) -> Embedder | None:
         """The loaded model, or None while it is not loaded."""
         return self._model
+
+    def books_changed(self) -> None:
+        """Note that a book's chunks were stored or deleted, so the vectors are loaded again."""
+        self._generation += 1
+
+    def vectors(self, session: Session, settings: Settings) -> VectorIndex | None:
+        """Every stored chunk vector in memory, for dense search; None when there is none.
+
+        It is loaded again only when the stored vectors change: a book indexed or deleted.
+        """
+        stored = session.exec(
+            select(func.count(), func.max(ChunkVector.chunk_id)).where(
+                ChunkVector.model == settings.embedding_model
+            )
+        ).one()
+        # The generation catches a deleted book replaced by one that reuses its chunk ids;
+        # the counts catch books indexed by another process, such as the CLI.
+        key = (self._generation, *stored)
+        if self._vectors is None or self._vectors[0] != key:
+            try:
+                self._vectors = (key, VectorIndex.load(session, settings.embedding_model))
+            except CorpusError:
+                return None
+        return self._vectors[1]
 
     def _ensure_model(self, settings: Settings, retry: bool) -> Embedder | None:
         if self._model is not None:
@@ -122,6 +152,7 @@ class Indexer:
             self._current_book = book.title
             try:
                 index_library_book(session, book, settings, model)
+                self.books_changed()
             finally:
                 self._current_book = None
             tried += 1

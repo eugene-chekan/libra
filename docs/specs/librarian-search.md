@@ -154,13 +154,21 @@ so the model is already on disk.
 
 ### 5. What a reply holds
 
-**Decision: a list of up to 3 citations.**
+**Decision: a list of citations, as many as an admin sets (author,
+2026-12-02).** The setting `librarian_passages` is 3 by default, and 1 to 10.
 
+- Search ranks at the experiment's depth (100), then keeps the first
+  `librarian_passages`, so `bm25+dense` fuses the same lists the experiment
+  measured.
+- Dense search always returns its nearest passages. So "nothing found" can
+  only come from word search: when the model is not loaded, or no book is
+  indexed.
 - Each citation has `book_id`, `title`, `chapter_title` and `excerpt`.
 - The excerpt is the start of the chunk, cut at a word end, about 300
   characters.
-- A message stored today holds one `citation`. The client reads that as a
-  list of one, so old conversations still show.
+- A reply is stored with `meta["citations"]`, a list. A message stored
+  before holds one `citation`. The client reads that as a list of one, so old
+  conversations still show.
 - The text of the reply is fixed, for example "Here are the passages that
   match your question." When nothing is found, it says so.
 - A citation links to the book's page, as it does today

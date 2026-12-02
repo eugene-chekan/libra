@@ -390,6 +390,7 @@ def delete_book(
         library.delete_book(session, book_id, settings)
     except library.BookNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
+    librarian.books_changed()
     log.info(
         "%s deleted the book %s",
         admin.username,

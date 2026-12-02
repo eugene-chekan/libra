@@ -19,6 +19,7 @@ def _read(settings: instance_settings.InstanceSettings) -> SettingsRead:
         librarian_enabled=settings.librarian_enabled,
         llm_model=settings.llm_model,
         llm_api_key_set=settings.llm_api_key is not None,
+        librarian_passages=settings.librarian_passages,
     )
 
 
