@@ -14,11 +14,14 @@ from app.models import Setting
 LIBRARIAN_ENABLED = "librarian_enabled"
 LLM_MODEL = "llm_model"
 LLM_API_KEY = "llm_api_key"
+LIBRARIAN_PASSAGES = "librarian_passages"
+MAX_PASSAGES = 10
 
 DEFAULTS: dict[str, object] = {
     LIBRARIAN_ENABLED: False,
     LLM_MODEL: "deepseek-v4-pro",
     LLM_API_KEY: None,
+    LIBRARIAN_PASSAGES: 3,
 }
 SECRETS = frozenset({LLM_API_KEY})
 
@@ -33,6 +36,7 @@ class InstanceSettings(BaseModel):
     librarian_enabled: bool
     llm_model: str = Field(min_length=1)
     llm_api_key: SecretStr | None
+    librarian_passages: int = Field(ge=1, le=MAX_PASSAGES)
 
     @property
     def llm_connected(self) -> bool:

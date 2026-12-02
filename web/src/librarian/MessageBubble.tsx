@@ -1,9 +1,14 @@
 import { Link } from 'react-router-dom'
 
-import type { LibrarianMessage } from '../api/types'
+import type { Citation, LibrarianMessage } from '../api/types'
 import { bookPath } from '../routes'
 import { Icon } from '../widgets/Icon'
 import styles from './MessageBubble.module.css'
+
+/** A reply's passages, best first; a reply stored before the list holds one `citation`. */
+export function citationsOf(meta: LibrarianMessage['meta']): Citation[] {
+  return meta.citations ?? (meta.citation ? [meta.citation] : [])
+}
 
 /** One turn in the conversation: the reader's own, or the librarian's. */
 export function MessageBubble({ message }: { message: LibrarianMessage }) {
@@ -18,16 +23,26 @@ export function MessageBubble({ message }: { message: LibrarianMessage }) {
       )}
       <div className={styles.label}>Librarian</div>
       <div className={styles.body}>{message.content}</div>
-      {message.meta.citation && (
-        <Link
-          to={bookPath(message.meta.citation.book_id)}
-          className={styles.citation}
-          aria-label={`Cited book: ${message.meta.citation.title}`}
-        >
-          <Icon name="book-open" size={12} />
-          {message.meta.citation.title}
-        </Link>
-      )}
+      {citationsOf(message.meta).map((citation, index) => (
+        <figure key={index} className={styles.passage}>
+          {citation.excerpt && (
+            <blockquote className={styles.excerpt}>{citation.excerpt}</blockquote>
+          )}
+          <figcaption>
+            <Link
+              to={bookPath(citation.book_id)}
+              className={styles.citation}
+              aria-label={`Cited book: ${citation.title}`}
+            >
+              <Icon name="book-open" size={12} />
+              {citation.title}
+            </Link>
+            {citation.chapter_title && (
+              <span className={styles.chapter}>{citation.chapter_title}</span>
+            )}
+          </figcaption>
+        </figure>
+      ))}
     </div>
   )
 }

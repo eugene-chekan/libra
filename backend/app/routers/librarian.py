@@ -34,9 +34,10 @@ def send_message(
     conversation_id: int,
     message: MessageCreate,
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
     user: User = Depends(current_user),
 ) -> StreamingResponse:
-    """Persist the reader's message, then stream the librarian's canned reply."""
+    """Persist the reader's message, then stream the librarian's reply."""
     if not message.content.strip():
         raise HTTPException(status_code=422, detail="Message must not be empty")
 
@@ -64,11 +65,12 @@ def send_message(
         with Session(session.get_bind()) as stream_session:
             reply_text = ""
             meta: dict = {}
-            for chunk in librarian.generate_reply(stream_session, message.content):
+            for chunk in librarian.generate_reply(stream_session, settings, message.content):
                 if chunk["type"] == "token":
                     reply_text += chunk["text"]
                 elif chunk["type"] == "citation":
-                    meta["citation"] = {"book_id": chunk["book_id"], "title": chunk["title"]}
+                    citation = {key: value for key, value in chunk.items() if key != "type"}
+                    meta.setdefault("citations", []).append(citation)
                 elif chunk["type"] == "tool_status" and chunk["status"] == "done":
                     meta["tool_call"] = {"summary": chunk["summary"]}
                 yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"

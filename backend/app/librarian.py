@@ -1,33 +1,36 @@
-"""Canned librarian replies — Phase 3 swaps this module; the router and client stay the same."""
+"""The librarian: it answers a question with the passages that search finds in the library."""
 
 from collections.abc import Iterator
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, select
 
+from app import instance_settings
 from app.config import Settings
 from app.models import (
     Book,
+    Chunk,
     IndexFailure,
     IndexFailureRead,
     LibrarianProgress,
     LibrarianStatus,
 )
-from rag.indexer import indexer
+from rag.indexer import DOWNLOADING, INDEXING, MODEL_FAILED, NO_LLM, OFF, READY, indexer
+from rag.search import search
 
-# Not something a reader would type by accident — exercises the "book not
-# indexed" reply, the one shape free-text matching cannot produce honestly.
-NOT_INDEXED_TRIGGER = "not-indexed-test"
+# The experiment's winner (main run 2026-11-27, recall@10 0.860), and what is left
+# when the embedding model is not loaded.
+METHOD = "bm25+dense"
+FALLBACK_METHOD = "bm25"
+EXCERPT_CHARACTERS = 300
 
-_NOTHING_FOUND = "I couldn't find anything in your library about that."
-
-
-def _a_book(session: Session) -> Book | None:
-    """The book canned replies point at — first by title, so it's deterministic."""
-    return session.exec(select(Book).order_by(Book.title)).first()
-
-
-def _book_count(session: Session) -> int:
-    return session.exec(select(func.count()).select_from(Book)).one()
+FOUND = "Here are the passages in your library that match your question."
+NOTHING_FOUND = "I couldn't find anything in your library about that."
+NOT_READY = {
+    OFF: "The librarian is off. An admin can turn it on in the settings.",
+    NO_LLM: "The librarian has no LLM set yet. An admin can set one in the settings.",
+    DOWNLOADING: "The librarian is getting ready. Ask again in a few minutes.",
+    MODEL_FAILED: "The librarian could not get ready. An admin can see why in the settings.",
+}
 
 
 def _split(text: str) -> list[str]:
@@ -37,53 +40,67 @@ def _split(text: str) -> list[str]:
     return [" ".join(words[i : i + size]) + " " for i in range(0, len(words), size)]
 
 
-def generate_reply(session: Session, question: str) -> Iterator[dict]:
-    """The canned reply to one question, as chunks to stream in order.
+def excerpt(text: str, limit: int = EXCERPT_CHARACTERS) -> str:
+    """The start of a passage, cut at the end of a word, with "…" when it was cut."""
+    flat = " ".join(text.split())
+    if len(flat) <= limit:
+        return flat
+    cut = flat[:limit].rsplit(" ", 1)[0]
+    return cut + "…"
+
+
+def _passages(session: Session, settings: Settings, question: str, count: int) -> tuple[list, bool]:
+    """The chunks that best answer the question, best first, and whether dense search ran."""
+    model = indexer.model()
+    vectors = indexer.vectors(session, settings) if model is not None else None
+    method = METHOD if vectors is not None else FALLBACK_METHOD
+    # At the experiment's depth, then cut, so a fused method fuses the same lists it did there.
+    ranked = search(session, vectors, model, question, method)[:count]
+    rows = session.exec(
+        select(Chunk, Book).join(Book, Book.id == Chunk.book_id).where(col(Chunk.id).in_(ranked))
+    ).all()
+    by_id = {chunk.id: (chunk, book) for chunk, book in rows}
+    return [by_id[chunk_id] for chunk_id in ranked if chunk_id in by_id], vectors is not None
+
+
+def generate_reply(session: Session, settings: Settings, question: str) -> Iterator[dict]:
+    """The librarian's reply to one question, as chunks to stream in order.
 
     Args:
-        session: Open database session, to find a book to cite.
+        session: Open database session.
+        settings: Names the embedding model.
         question: What the reader typed.
 
     Yields:
-        A "tool_status" searching chunk, a "tool_status" done chunk, one or
-        more "token" chunks, then a "citation" chunk if the reply names a
-        book.
+        A "tool_status" searching chunk, a "tool_status" done chunk, one or more "token"
+        chunks, then one "citation" chunk for each passage found, best first.
     """
-    lowered = question.lower()
-    book = _a_book(session)
-    count = _book_count(session)
-
+    current = indexer.status(session, settings)
     yield {"type": "tool_status", "status": "searching", "label": "Searching your library…"}
-    yield {
-        "type": "tool_status",
-        "status": "done",
-        "summary": f"Searched your library · {count} book{'' if count == 1 else 's'}",
-    }
+    if current.state not in (READY, INDEXING) and not (
+        current.state == MODEL_FAILED and current.indexed
+    ):
+        yield {"type": "tool_status", "status": "done", "summary": "The librarian is not ready"}
+        for piece in _split(NOT_READY[current.state]):
+            yield {"type": "token", "text": piece}
+        return
 
-    if NOT_INDEXED_TRIGGER in lowered:
-        text = "I don't have that book indexed yet, so I can't answer questions about its contents."
-        cite = False
-    elif book is None:
-        text = _NOTHING_FOUND
-        cite = False
-    elif "next" in lowered:
-        text = f"Based on what's in your library, {book.title} looks like a good next read."
-        cite = True
-    elif "theme" in lowered:
-        text = f"{book.title} explores several themes worth pulling on — ask me about any of them."
-        cite = True
-    elif "like" in lowered or "similar" in lowered:
-        text = f"{book.title} is the closest match in your library to what you described."
-        cite = True
-    else:
-        text = _NOTHING_FOUND
-        cite = False
-
-    for piece in _split(text):
+    count = instance_settings.load(session).librarian_passages
+    found, dense = _passages(session, settings, question, count)
+    summary = f"Searched {current.indexed} of {current.books} books"
+    if not dense:
+        summary += " · words only"
+    yield {"type": "tool_status", "status": "done", "summary": summary}
+    for piece in _split(FOUND if found else NOTHING_FOUND):
         yield {"type": "token", "text": piece}
-
-    if cite:
-        yield {"type": "citation", "book_id": book.id, "title": book.title}
+    for chunk, book in found:
+        yield {
+            "type": "citation",
+            "book_id": book.id,
+            "title": book.title,
+            "chapter_title": chunk.chapter_title,
+            "excerpt": excerpt(chunk.text),
+        }
 
 
 def wake_indexing(*, retry: bool = False) -> None:
@@ -129,3 +146,8 @@ def progress(session: Session, settings: Settings) -> LibrarianProgress:
             for failure, title in failures
         ],
     )
+
+
+def books_changed() -> None:
+    """Note that a book was deleted, so search loads the vectors again."""
+    indexer.books_changed()

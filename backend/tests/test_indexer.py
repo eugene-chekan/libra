@@ -262,3 +262,23 @@ def test_the_server_does_not_load_the_model_runtime_at_start() -> None:
     )
 
     assert result.stdout.strip().splitlines()[-1] == "False"
+
+
+def test_a_book_deleted_while_it_is_embedded_is_skipped_and_the_rest_indexed(
+    session: Session, settings: Settings, tmp_path: Path
+) -> None:
+    first, second = add_books(session, settings, tmp_path, 2)
+    instance_settings.update(session, READY_SETTINGS)
+    deleted: list[int] = []
+
+    class DeletesTheFirst(FakeEmbedder):
+        def embed(self, documents, **kwargs):
+            if not deleted:
+                library.delete_book(session, first.id, settings)
+                deleted.append(first.id)
+            return super().embed(documents, **kwargs)
+
+    indexer = Indexer(lambda _: DeletesTheFirst(), background=False)
+
+    assert indexer.run_once(session, settings) == 2
+    assert indexed_book_ids(session, settings.embedding_model) == {second.id}

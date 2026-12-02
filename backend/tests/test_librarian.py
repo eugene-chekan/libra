@@ -1,105 +1,206 @@
-"""The canned librarian — Phase 3 swaps this module; the router and the
-client that call it do not change.
-"""
+"""The librarian's reply: the passages search finds, as many as the setting asks for."""
 
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from app.librarian import NOT_INDEXED_TRIGGER, generate_reply
+from app import instance_settings, library
+from app.config import Settings
+from app.instance_settings import LIBRARIAN_ENABLED, LIBRARIAN_PASSAGES, LLM_API_KEY, MAX_PASSAGES
+from app.librarian import (
+    EXCERPT_CHARACTERS,
+    FOUND,
+    NOT_READY,
+    NOTHING_FOUND,
+    excerpt,
+    generate_reply,
+)
 from app.models import Book
+from rag.index import index_library_book
+from rag.indexer import INDEXING, MODEL_FAILED, NO_LLM, OFF, Indexer
+from tests.corpus_helpers import chapters_book
+from tests.fake_embedder import FakeEmbedder
+
+READY_SETTINGS = {LIBRARIAN_ENABLED: True, LLM_API_KEY: "sk-test"}
 
 
-def _add_book(session: Session, title: str = "Dune") -> Book:
-    book = Book(title=title, author="Frank Herbert", format="epub", file_path=f"{title}.epub")
-    session.add(book)
-    session.commit()
-    session.refresh(book)
+def add(session: Session, settings: Settings, path: Path) -> Book:
+    with path.open("rb") as source:
+        return library.add_book_from_file(session, source, path.name, settings, uploaded_by=None)
+
+
+@pytest.fixture(name="ready")
+def ready_fixture(
+    session: Session, settings: Settings, tmp_path: Path, quiet_indexer: Indexer
+) -> Book:
+    """A ready librarian over one indexed book of five chapters, one chunk each."""
+    book = add(session, settings, chapters_book(tmp_path, "dune.epub", [30, 30, 30, 30, 30]))
+    instance_settings.update(session, READY_SETTINGS)
+    quiet_indexer.run_once(session, settings)
     return book
 
 
-def _drain(session: Session, question: str) -> list[dict]:
-    return list(generate_reply(session, question))
+def reply(session: Session, settings: Settings, question: str) -> list[dict]:
+    return list(generate_reply(session, settings, question))
 
 
-def test_opens_with_a_tool_status_pair(session: Session) -> None:
-    _add_book(session)
-    chunks = _drain(session, "What should I read next?")
-
-    assert chunks[0] == {
-        "type": "tool_status",
-        "status": "searching",
-        "label": "Searching your library…",
-    }
-    assert chunks[1] == {
-        "type": "tool_status",
-        "status": "done",
-        "summary": "Searched your library · 1 book",
-    }
+def text_of(chunks: list[dict]) -> str:
+    return "".join(c["text"] for c in chunks if c["type"] == "token").strip()
 
 
-def test_recommends_the_one_book_in_the_library_for_what_to_read_next(session: Session) -> None:
-    book = _add_book(session, "Dune")
-
-    chunks = _drain(session, "What should I read next?")
-
-    text = "".join(c["text"] for c in chunks if c["type"] == "token")
-    assert "Dune" in text
-    citation = next(c for c in chunks if c["type"] == "citation")
-    assert citation == {"type": "citation", "book_id": book.id, "title": "Dune"}
+def citations(chunks: list[dict]) -> list[dict]:
+    return [c for c in chunks if c["type"] == "citation"]
 
 
-def test_picks_the_first_book_by_title_when_several_exist(session: Session) -> None:
-    _add_book(session, "Neuromancer")
-    first = _add_book(session, "Dune")
+def test_a_reply_quotes_the_passage_that_holds_the_words(
+    session: Session, settings: Settings, ready: Book
+) -> None:
+    chunks = reply(session, settings, "dunec3w5 dunec3w6")
 
-    chunks = _drain(session, "next?")
-
-    citation = next(c for c in chunks if c["type"] == "citation")
-    assert citation["book_id"] == first.id
-    done = next(c for c in chunks if c["type"] == "tool_status" and c["status"] == "done")
-    assert done["summary"] == "Searched your library · 2 books"
-
-
-def test_answers_a_themes_question_citing_the_book(session: Session) -> None:
-    book = _add_book(session, "Dune")
-
-    chunks = _drain(session, "What are the main themes in Dune?")
-
-    citation = next(c for c in chunks if c["type"] == "citation")
-    assert citation["book_id"] == book.id
+    assert [c["type"] for c in chunks[:2]] == ["tool_status", "tool_status"]
+    assert chunks[1]["summary"] == "Searched 1 of 1 books"
+    assert text_of(chunks) == FOUND
+    first = citations(chunks)[0]
+    assert (first["book_id"], first["title"], first["chapter_title"]) == (
+        ready.id,
+        "dune.epub",
+        "Chapter 3",
+    )
+    assert first["excerpt"].startswith("dunec3w0 dunec3w1")
 
 
-def test_answers_a_similarity_question_citing_the_book(session: Session) -> None:
-    book = _add_book(session, "Dune")
+def test_a_reply_has_as_many_passages_as_the_setting_asks(
+    session: Session, settings: Settings, ready: Book
+) -> None:
+    assert len(citations(reply(session, settings, "dunec1w1"))) == 3
 
-    chunks = _drain(session, "Find me something like Dune.")
+    instance_settings.update(session, {LIBRARIAN_PASSAGES: 2})
+    assert len(citations(reply(session, settings, "dunec1w1"))) == 2
 
-    citation = next(c for c in chunks if c["type"] == "citation")
-    assert citation["book_id"] == book.id
-
-
-def test_an_empty_library_gets_the_nothing_found_reply_with_no_citation(session: Session) -> None:
-    chunks = _drain(session, "What should I read next?")
-
-    text = "".join(c["text"] for c in chunks if c["type"] == "token")
-    assert text.strip() == "I couldn't find anything in your library about that."
-    assert not any(c["type"] == "citation" for c in chunks)
+    instance_settings.update(session, {LIBRARIAN_PASSAGES: MAX_PASSAGES})
+    assert len(citations(reply(session, settings, "dunec1w1"))) == 5
 
 
-def test_an_unmatched_question_gets_the_nothing_found_reply(session: Session) -> None:
-    _add_book(session)
+def test_a_word_search_with_no_match_gets_no_passage(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    """Dense search always returns its nearest passages, so only words can find nothing."""
+    quiet_indexer._model = None
+    quiet_indexer._model_error = "RuntimeError: no network"
 
-    chunks = _drain(session, "What's the capital of France?")
+    chunks = reply(session, settings, "zebra")
 
-    text = "".join(c["text"] for c in chunks if c["type"] == "token")
-    assert text.strip() == "I couldn't find anything in your library about that."
-    assert not any(c["type"] == "citation" for c in chunks)
+    assert text_of(chunks) == NOTHING_FOUND
+    assert citations(chunks) == []
+    assert chunks[1]["summary"].endswith("· words only")
 
 
-def test_the_not_indexed_trigger_names_no_citation(session: Session) -> None:
-    _add_book(session)
+@pytest.mark.parametrize(
+    ("changes", "state"),
+    [({}, OFF), ({LIBRARIAN_ENABLED: True}, NO_LLM)],
+)
+def test_a_librarian_that_is_not_ready_says_why_and_quotes_nothing(
+    session: Session, settings: Settings, changes: dict, state: str
+) -> None:
+    instance_settings.update(session, changes)
 
-    chunks = _drain(session, f"Tell me about {NOT_INDEXED_TRIGGER}")
+    chunks = reply(session, settings, "anything")
 
-    text = "".join(c["text"] for c in chunks if c["type"] == "token")
-    assert "indexed" in text
-    assert not any(c["type"] == "citation" for c in chunks)
+    assert text_of(chunks) == NOT_READY[state]
+    assert citations(chunks) == []
+
+
+def test_a_failed_model_still_searches_by_words_the_books_indexed_before(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    quiet_indexer._model = None
+    quiet_indexer._model_error = "RuntimeError: no network"
+    assert quiet_indexer.status(session, settings).state == MODEL_FAILED
+
+    chunks = reply(session, settings, "dunec2w4")
+
+    assert citations(chunks)[0]["chapter_title"] == "Chapter 2"
+    assert chunks[1]["summary"].endswith("· words only")
+
+
+def test_while_indexing_the_reply_searches_the_books_done(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer, tmp_path: Path
+) -> None:
+    add(session, settings, chapters_book(tmp_path, "emma.epub", [30]))
+    assert quiet_indexer.status(session, settings).state == INDEXING
+
+    chunks = reply(session, settings, "dunec1w1")
+
+    assert chunks[1]["summary"].startswith("Searched 1 of 2 books")
+    assert citations(chunks)
+
+
+def test_a_deleted_book_is_not_quoted_after_its_vectors_are_dropped(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    assert citations(reply(session, settings, "dunec1w1"))
+
+    library.delete_book(session, ready.id, settings)
+    quiet_indexer.books_changed()
+
+    assert citations(reply(session, settings, "dunec1w1")) == []
+
+
+def test_an_excerpt_is_cut_at_a_word_end() -> None:
+    words = " ".join(f"word{n}" for n in range(200))
+
+    cut = excerpt(words)
+
+    assert len(cut) <= EXCERPT_CHARACTERS + 1
+    assert cut.endswith("…")
+    assert cut[:-1].split(" ")[-1] in words.split(" ")
+    assert excerpt("short   text") == "short text"
+
+
+def test_the_stored_reply_keeps_every_citation(
+    client: TestClient, session: Session, settings: Settings, ready: Book
+) -> None:
+    conversation = client.get("/conversations/mine").json()
+
+    client.post(f"/conversations/{conversation['id']}/messages", json={"content": "dunec4w2"})
+
+    reply_message = client.get("/conversations/mine").json()["messages"][-1]
+    stored = reply_message["meta"]["citations"]
+    assert len(stored) == 3
+    assert set(stored[0]) == {"book_id", "title", "chapter_title", "excerpt"}
+    assert stored[0]["chapter_title"] == "Chapter 4"
+
+
+def test_an_admin_sets_the_number_of_passages_within_its_range(
+    admin_client: TestClient,
+) -> None:
+    assert admin_client.get("/settings").json()["librarian_passages"] == 3
+    assert admin_client.patch("/settings", json={"librarian_passages": 5}).status_code == 200
+    assert admin_client.patch("/settings", json={"librarian_passages": 0}).status_code == 422
+    assert (
+        admin_client.patch("/settings", json={"librarian_passages": MAX_PASSAGES + 1}).status_code
+        == 422
+    )
+    assert admin_client.get("/settings").json()["librarian_passages"] == 5
+
+
+def test_a_deleted_book_replaced_by_one_with_the_same_chunk_ids_is_not_quoted(
+    admin_client: TestClient,
+    session: Session,
+    settings: Settings,
+    ready: Book,
+    quiet_indexer: Indexer,
+    tmp_path: Path,
+) -> None:
+    """The case the delete hook exists for: the counts alone look the same afterwards."""
+    before = quiet_indexer.vectors(session, settings)
+    assert admin_client.delete(f"/books/{ready.id}").status_code == 204
+    other = add(session, settings, chapters_book(tmp_path, "emma.epub", [30, 30, 30, 30, 30]))
+    index_library_book(session, other, settings, FakeEmbedder())  # as the CLI would
+
+    after = quiet_indexer.vectors(session, settings)
+
+    assert list(after.ids) == list(before.ids)
+    assert not (after.matrix == before.matrix).all()

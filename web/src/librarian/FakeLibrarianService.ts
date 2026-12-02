@@ -89,7 +89,7 @@ export class FakeLibrarianService implements LibrarianService {
       role: 'librarian',
       content: text,
       created_at: new Date(0).toISOString(),
-      meta: { ...(citation ? { citation } : {}), tool_call: { summary } },
+      meta: { ...(citation ? { citations: [citation] } : {}), tool_call: { summary } },
     }
     this.messages.push(reply)
     yield { type: 'done', message_id: reply.id }
