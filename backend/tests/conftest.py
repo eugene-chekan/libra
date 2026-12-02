@@ -7,12 +7,15 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
+from app import librarian
 from app.auth import current_user, hash_password
 from app.config import Settings, get_settings
 from app.db import get_engine, get_session
 from app.mailer import get_mailer
 from app.main import create_app
 from app.models import User
+from rag.indexer import Indexer
+from tests.fake_embedder import FakeEmbedder
 
 # Known plaintext for the seeded accounts, so tests that exercise the real
 # login path have something to send.
@@ -44,6 +47,14 @@ def isolate_real_settings(tmp_path_factory: pytest.TempPathFactory) -> Generator
     del os.environ["LIBRA_WEB_DIR"]
     get_settings.cache_clear()
     get_engine.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def quiet_indexer(monkeypatch: pytest.MonkeyPatch) -> Indexer:
+    """A fresh indexer for each test: it starts no thread and loads the fake model."""
+    fresh = Indexer(lambda _: FakeEmbedder(), background=False)
+    monkeypatch.setattr(librarian, "indexer", fresh)
+    return fresh
 
 
 @pytest.fixture(name="library_dir")

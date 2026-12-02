@@ -1,11 +1,13 @@
 """The embedding model the experiment uses, through fastembed."""
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
-from fastembed import TextEmbedding
 
 from app.config import Settings
+
+if TYPE_CHECKING:
+    from fastembed import TextEmbedding
 
 # The model card's instruction for a question searching passages. fastembed adds
 # no prefix for this model, so the code adds it; chunks and descriptors get none.
@@ -22,12 +24,17 @@ class Embedder(Protocol):
     def token_count(self, text: str) -> int: ...
 
 
-def load_model(settings: Settings) -> TextEmbedding:
+def load_model(settings: Settings) -> "TextEmbedding":
     """Load the embedding model, downloading it into the model cache on first use.
+
+    fastembed is imported here, not at the top: it loads onnxruntime, which the
+    server must not load before the librarian needs it.
 
     Args:
         settings: Names the model and the cache directory.
     """
+    from fastembed import TextEmbedding
+
     return TextEmbedding(
         model_name=settings.embedding_model, cache_dir=str(settings.model_cache_dir)
     )

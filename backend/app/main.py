@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
+from app import librarian as library_librarian
 from app.config import get_settings
 from app.db import init_db
 from app.logging_config import configure_logging, get_logger
@@ -43,6 +44,8 @@ mimetypes.add_type("font/woff2", ".woff2")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    # Picks up where indexing stopped when the server last stopped.
+    library_librarian.wake_indexing()
     yield
 
 
@@ -109,6 +112,7 @@ def create_app() -> FastAPI:
     api.include_router(books.router)
     api.include_router(notes.router)
     api.include_router(librarian.router)
+    api.include_router(librarian.status_router)
     api.include_router(maintenance.router)
     api.include_router(admin_settings.router)
     app.include_router(api)

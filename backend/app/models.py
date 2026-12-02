@@ -439,6 +439,31 @@ class SettingsUpdate(SQLModel):
     llm_api_key: str | None = None
 
 
+class LibrarianStatus(SQLModel):
+    """What a reader sees: the librarian's state, and how much of the library it can search."""
+
+    state: str
+    books: int
+    indexed: int
+    failed: int
+    pending: int
+
+
+class IndexFailureRead(SQLModel):
+    book_id: int
+    title: str
+    reason: str
+    failed_at: datetime
+
+
+class LibrarianProgress(LibrarianStatus):
+    """What an admin sees: the status, the book being indexed, and every failure."""
+
+    current_book: str | None
+    model_error: str | None
+    failures: list[IndexFailureRead]
+
+
 class UserCreate(SQLModel):
     username: str
     password: str

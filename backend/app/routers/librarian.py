@@ -7,11 +7,13 @@ from sqlmodel import Session
 
 from app import librarian, library
 from app.auth import current_user
+from app.config import Settings, get_settings
 from app.db import get_session
 from app.logging_config import get_logger
-from app.models import ConversationRead, MessageCreate, User
+from app.models import ConversationRead, LibrarianStatus, MessageCreate, User
 
 router = APIRouter(prefix="/conversations", tags=["librarian"])
+status_router = APIRouter(prefix="/librarian", tags=["librarian"])
 
 log = get_logger(__name__)
 
@@ -76,3 +78,13 @@ def send_message(
             yield f"data: {json.dumps(done, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+@status_router.get("/status", response_model=LibrarianStatus)
+def get_status(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    _: User = Depends(current_user),
+) -> LibrarianStatus:
+    """Whether the librarian can search, and how much of the library it can search."""
+    return librarian.status(session, settings)
