@@ -282,3 +282,25 @@ def test_a_book_deleted_while_it_is_embedded_is_skipped_and_the_rest_indexed(
 
     assert indexer.run_once(session, settings) == 2
     assert indexed_book_ids(session, settings.embedding_model) == {second.id}
+
+
+def test_a_failed_model_names_the_reason_fastembed_logged(
+    session: Session, settings: Settings, tmp_path: Path
+) -> None:
+    """fastembed raises one exception that names no reason; the reason is in its log."""
+    from loguru import logger
+
+    add_books(session, settings, tmp_path, 1)
+    instance_settings.update(session, READY_SETTINGS)
+
+    def fails_like_fastembed(_: Settings) -> FakeEmbedder:
+        logger.error("Could not download model from HuggingFace: [Errno 13] Permission denied")
+        raise ValueError("Could not load model BAAI/bge-base-en-v1.5 from any source.")
+
+    indexer = Indexer(fails_like_fastembed, background=False)
+    indexer.run_once(session, settings)
+
+    assert indexer.status(session, settings).model_error == (
+        "ValueError: Could not load model BAAI/bge-base-en-v1.5 from any source. "
+        "(Could not download model from HuggingFace: [Errno 13] Permission denied)"
+    )

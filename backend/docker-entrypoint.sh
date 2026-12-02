@@ -28,6 +28,12 @@ if [ "$(id -u)" = "0" ]; then
     # Every file, not only the folder: a new volume takes the folder's owner
     # from the image, while the files in it keep the owner that wrote them.
     find "$DATA_DIR" ! -user libra -exec chown libra:libra {} +
+    # setpriv changes the user but not the environment, so HOME would stay
+    # /root, which libra may not read. Libraries keep files under HOME: the
+    # HuggingFace library failed the model download on "Permission denied:
+    # /root/.cache/huggingface/token", and onnxruntime warned on stderr.
+    HOME="$(getent passwd libra | cut -d: -f6)"
+    export HOME
     create_first_admin setpriv --reuid=libra --regid=libra --init-groups
     exec setpriv --reuid=libra --regid=libra --init-groups "$@"
 fi

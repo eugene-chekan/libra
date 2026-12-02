@@ -4,6 +4,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from loguru import logger
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -122,16 +123,24 @@ class Indexer:
             return self._model
         if self._model_error is not None and not retry:
             return None
+        reasons: list[str] = []
+        # fastembed logs why each source failed through loguru, then raises one exception
+        # that names no reason; the first logged reason is what the admin needs to see.
+        sink = logger.add(lambda message: reasons.append(message.record["message"]), level="ERROR")
         try:
             self._model = self.load(settings)
             self._model_error = None
         except Exception as exc:
             self._model_error = f"{type(exc).__name__}: {exc}"
+            if reasons:
+                self._model_error += f" ({reasons[0]})"
             log.warning(
                 "The embedding model could not be loaded: %s",
                 self._model_error,
                 extra={"event": "model_failed"},
             )
+        finally:
+            logger.remove(sink)
         return self._model
 
     def run_once(self, session: Session, settings: Settings) -> int:

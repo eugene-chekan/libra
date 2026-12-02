@@ -21,6 +21,8 @@ dependencies = [
     # The vectors and the search maths; fastembed also needs it.
     "numpy>=2.0",
     "openai>=3.31.0",
+    # fastembed logs why a model download failed through loguru; the indexer reads it.
+    "loguru>=0.7",
 ]
 
 [dependency-groups]
