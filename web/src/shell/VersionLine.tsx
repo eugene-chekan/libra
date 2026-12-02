@@ -1,7 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-
-import { useApi } from '../api/ApiProvider'
-import { queryKeys } from '../queryKeys'
+import { useHealth } from './useHealth'
 import styles from './VersionLine.module.css'
 
 /**
@@ -12,14 +9,7 @@ import styles from './VersionLine.module.css'
  * artifact — one thing to name, and the server is the half that knows the name.
  */
 export function VersionLine() {
-  const api = useApi()
-  const health = useQuery({
-    queryKey: queryKeys.health,
-    queryFn: () => api.health(),
-    // A running server cannot change its version under the page, so asking a
-    // second time is asking for an answer already on screen.
-    staleTime: Infinity,
-  })
+  const health = useHealth()
 
   // Nothing at all until it arrives, and nothing if it never does. "Version
   // unknown" is a line the reader can do nothing with, and a server that

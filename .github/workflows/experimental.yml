@@ -87,8 +87,9 @@ jobs:
             type=raw,value=latest
             type=raw,value=sha-${{ steps.read.outputs.short }}
 
-      # /health reports the version from pyproject.toml, which an experiment
-      # build shares with main; the build label is what tells them apart.
+      # /health reports the version from pyproject.toml: on dev a development
+      # version such as 0.3.0.dev0, which the client marks with a DEV badge. The
+      # build label adds the commit.
       - name: Build, and push unless this is a dry run
         uses: docker/build-push-action@v7
         with:

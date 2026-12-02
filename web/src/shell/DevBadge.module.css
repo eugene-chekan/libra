@@ -1,0 +1,13 @@
+/* Loud on purpose: on a development build, nobody should mistake it for the real library. */
+.badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-family: var(--libra-sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--libra-card);
+  background: var(--libra-accent);
+  border-radius: 4px;
+  vertical-align: middle;
+}

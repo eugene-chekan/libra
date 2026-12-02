@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from packaging.version import Version
 
 from app.config import Settings, get_settings
 from app.main import create_app
@@ -15,8 +16,8 @@ def test_health_check(client: TestClient) -> None:
 
 def test_the_version_is_the_installed_one_rather_than_a_string_typed_here() -> None:
     """Whatever `pyproject.toml` says, read back from the installed package."""
-    assert VERSION.count(".") == 2
-    assert VERSION[0].isdigit()
+    # Three numbers, and on `dev` a development part after them, such as 0.3.0.dev0.
+    assert len(Version(VERSION).release) == 3
 
 
 # `/health` touches neither the database nor the session, so it needs none of
