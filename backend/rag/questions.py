@@ -8,9 +8,11 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
+from typing import Protocol
 
 from rag.chunking import CHUNKER_VERSION, SHORT_CHUNK_WORDS, TextChunk
 from rag.corpus import CorpusBook, CorpusError, frozen_chunks
+from rag.sittings import ask_until
 
 HAND_SEED = "hand-2026-10-19"
 HAND_SET_SIZE = 40
@@ -21,6 +23,39 @@ REASON_PROMPT = "Why skip? "
 KIND_PROMPT = "Kind (f = factual, i = interpretive): "
 _KIND_KEYS = {kind[0]: kind for kind in QUESTION_KINDS}
 _ID = re.compile(r"hand-(\d{3,})")
+
+# A question the experiment uses: a kept hand question, or a draft the review kept or edited.
+USED_STATUSES = ("kept", "edited")
+
+
+class QuestionRecord(Protocol):
+    """What the descriptors and the evaluation read of a hand or a reviewed question."""
+
+    @property
+    def id(self) -> str: ...
+    @property
+    def status(self) -> str: ...
+    @property
+    def genre(self) -> str: ...
+    @property
+    def book_sha256(self) -> str: ...
+    @property
+    def position(self) -> int: ...
+    @property
+    def chunker_version(self) -> int: ...
+    @property
+    def question(self) -> str | None: ...
+    @property
+    def kind(self) -> str | None: ...
+
+
+def used_questions(records: list[QuestionRecord]) -> list[QuestionRecord]:
+    """The records the experiment asks: kept or edited, with a question and a kind."""
+    return [
+        record
+        for record in records
+        if record.status in USED_STATUSES and record.question is not None and record.kind
+    ]
 
 
 @dataclass(frozen=True)
@@ -108,13 +143,6 @@ def next_task(books: list[CorpusBook], records: list[HandRecord]) -> tuple[Corpu
         if not any(record.status == "kept" for record in own):
             return book, len(own)
     return None
-
-
-def _ask_until(ask: Callable[[str], str], prompt: str, accept: Callable[[str], bool]) -> str:
-    while True:
-        answer = ask(prompt).strip()
-        if accept(answer):
-            return answer
 
 
 def _screen(book: CorpusBook, chunk: TextChunk, records: list[HandRecord]) -> str:
@@ -228,15 +256,15 @@ def run_session(
         chunk = pick_chunk(book, chunks_by_file[book.file], attempt)
         show(_screen(book, chunk, records))
 
-        question = _ask_until(ask, QUESTION_PROMPT, bool)
+        question = ask_until(ask, QUESTION_PROMPT, bool)
         command = question.lower()
         if command == "q":
             return kept
         if command == "s":
             status, question, kind = "skipped", None, None
-            reason = _ask_until(ask, REASON_PROMPT, bool)
+            reason = ask_until(ask, REASON_PROMPT, bool)
         else:
-            key = _ask_until(ask, KIND_PROMPT, lambda answer: answer.lower() in _KIND_KEYS)
+            key = ask_until(ask, KIND_PROMPT, lambda answer: answer.lower() in _KIND_KEYS)
             status, kind, reason = "kept", _KIND_KEYS[key.lower()], None
 
         record = HandRecord(
