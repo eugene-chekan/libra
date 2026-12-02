@@ -239,6 +239,23 @@ jobs:
 
       # A host such as Railway files every plain line on stderr as an error. The
       # server's lines, uvicorn's included, go to stdout as JSON.
+      # The entrypoint drops from root to libra. The server must get libra's own
+      # HOME, not /root: libraries keep files under it, and the model download
+      # failed on a /root path libra may not read.
+      - name: Check the server runs as libra, with libra's home
+        run: |
+          # As libra: root in a container may not read another user's environment.
+          env=$(docker exec --user libra libra sh -c "tr '\\0' '\\n' < /proc/1/environ")
+          echo "$env" | grep -qx 'HOME=/app' || {
+            echo "the server's HOME is not /app:" >&2
+            echo "$env" | grep '^HOME=' >&2
+            exit 1
+          }
+          [ "$(docker exec libra stat -c %U /proc/1)" = libra ] || {
+            echo "the server does not run as libra" >&2
+            exit 1
+          }
+
       - name: Check the logs are JSON on stdout
         run: |
           stderr=$(docker logs libra 2>&1 >/dev/null)
