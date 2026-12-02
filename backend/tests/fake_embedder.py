@@ -18,9 +18,11 @@ class FakeEmbedder:
         self.fail_on_call = fail_on_call
         self.calls = 0
         self.embedded: list[str] = []
+        self.batch_sizes: list[object] = []
 
     def embed(self, documents: Iterable[str], **kwargs: object) -> Iterator[np.ndarray]:
         self.calls += 1
+        self.batch_sizes.append(kwargs.get("batch_size"))
         if self.calls == self.fail_on_call:
             raise RuntimeError("the fake model failed")
         for text in documents:
