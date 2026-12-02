@@ -14,12 +14,15 @@ if TYPE_CHECKING:
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 # How every vector is stored: float32, little-endian.
 _STORED = np.dtype("<f4")
+# How many texts the model embeds at once. fastembed's default of 256 made indexing use
+# about 12 GB on 450-token passages; 4 uses under 1 GB and is no slower.
+EMBED_BATCH = 4
 
 
 class Embedder(Protocol):
     """What the experiment needs from a model: fastembed's `TextEmbedding`, or a fake."""
 
-    def embed(self, documents: list[str]) -> object: ...
+    def embed(self, documents: list[str], batch_size: int) -> object: ...
 
     def token_count(self, text: str) -> int: ...
 
@@ -42,7 +45,9 @@ def load_model(settings: Settings) -> "TextEmbedding":
 
 def embed_passages(model: Embedder, texts: list[str]) -> np.ndarray:
     """Embed texts as they are, one unit-length float32 row each."""
-    vectors = np.array(list(model.embed(texts)), dtype=np.float32).reshape(len(texts), -1)
+    vectors = np.array(list(model.embed(texts, batch_size=EMBED_BATCH)), dtype=np.float32).reshape(
+        len(texts), -1
+    )
     # The model already returns unit vectors; the protocol must not depend on that.
     return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 

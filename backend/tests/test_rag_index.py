@@ -16,6 +16,7 @@ from app.models import Book, Chunk, ChunkVector
 from rag.chunking import CHUNKER_VERSION
 from rag.corpus import CorpusBook, CorpusError, book_stats, load_corpus, write_stats
 from rag.embeddings import (
+    EMBED_BATCH,
     QUERY_PREFIX,
     embed_passages,
     embed_query,
@@ -76,6 +77,17 @@ def test_vectors_are_float32_unit_length() -> None:
     assert vectors.shape == (2, 8)
     assert np.linalg.norm(vectors, axis=1) == pytest.approx([1.0, 1.0], abs=1e-6)
     assert np.linalg.norm(embed_query(FakeEmbedder(dim=8), "q")) == pytest.approx(1.0, abs=1e-6)
+
+
+def test_the_model_embeds_a_few_texts_at_a_time() -> None:
+    """fastembed's default batch made indexing use about 12 GB, past the host's limit."""
+    model = FakeEmbedder()
+
+    embed_passages(model, ["one", "two"])
+    embed_query(model, "q")
+
+    assert model.batch_sizes == [EMBED_BATCH, EMBED_BATCH]
+    assert EMBED_BATCH <= 16
 
 
 def test_vector_bytes_round_trip() -> None:
