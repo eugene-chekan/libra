@@ -1,5 +1,7 @@
 """The background indexer: it works only while the librarian is ready, and reports its state."""
 
+import subprocess
+import sys
 import threading
 from collections.abc import Generator
 from pathlib import Path
@@ -248,3 +250,15 @@ def test_the_server_start_wakes_the_indexer(quiet_indexer: Indexer) -> None:
         pass
 
     assert quiet_indexer.wakes == 1
+
+
+def test_the_server_does_not_load_the_model_runtime_at_start() -> None:
+    """onnxruntime writes to stderr when it loads, and the image's log must stay clean."""
+    result = subprocess.run(
+        [sys.executable, "-c", "import sys, app.main; print('onnxruntime' in sys.modules)"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert result.stdout.strip().splitlines()[-1] == "False"
