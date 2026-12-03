@@ -154,6 +154,13 @@ line. The patch moves at all because the build id below is there only when
 something set it. An instance started without it reports no build, and then
 the version is the only way to tell code with the fixes from code without them.
 
+**On `dev`, the version is a development version: `0.3.0.devN`.** The
+`.devN` part is a PEP 440 development release, and the client shows a DEV
+badge for it. N moves by one after each feat or fix PR that merges into `dev`,
+in its own small PR, for the same reason as the patch above: two open PRs
+never edit the same line. The version tells one dev deploy from the next.
+`release.yml` runs only on `main`, so a dev version never makes a release.
+
 **Merging the version PR publishes a release.**
 `.github/workflows/release.yml` runs on every push to `main`. It reads the
 version from `backend/pyproject.toml` and looks for the tag `v<version>`.
