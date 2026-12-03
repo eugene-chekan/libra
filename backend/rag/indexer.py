@@ -1,7 +1,11 @@
 """Indexing the library in the background, while the librarian is on and an LLM is set."""
 
+import ctypes
+import gc
 import threading
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 
 from loguru import logger
@@ -28,6 +32,12 @@ MODEL_FAILED = "model_failed"
 INDEXING = "indexing"
 READY = "ready"
 
+# The model is unloaded after this long unused: it holds about 0.6 GB, and the librarian is
+# used now and then. Loading it again takes about a second.
+IDLE_SECONDS = 300
+# How often the worker looks for an idle model.
+IDLE_CHECK_SECONDS = 60
+
 
 @dataclass(frozen=True)
 class Status:
@@ -43,22 +53,32 @@ class Status:
 
 
 class Indexer:
-    """One worker per server process: it loads the model once, then indexes book by book."""
+    """One worker per server process: it indexes book by book, and unloads the idle model."""
 
     def __init__(
-        self, load: Callable[[Settings], Embedder] = load_model, *, background: bool = True
+        self,
+        load: Callable[[Settings], Embedder] = load_model,
+        *,
+        background: bool = True,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         """Make an indexer.
 
         Args:
             load: Loads the embedding model; the tests pass a fake.
             background: False only in tests: `wake` then counts the call and starts no thread.
+            clock: Seconds, for the idle time; the tests pass one they can move.
         """
         self.load = load
         self.background = background
+        self.clock = clock
         self.wakes = 0
         self._model: Embedder | None = None
         self._model_error: str | None = None
+        self._loaded_once = False
+        self._users = 0
+        self._last_used = 0.0
+        self._model_lock = threading.Lock()
         self._current_book: str | None = None
         self._vectors: tuple[tuple, VectorIndex] | None = None
         self._generation = 0
@@ -82,17 +102,58 @@ class Indexer:
 
     def _loop(self) -> None:
         while True:
-            self._wake.wait()
-            self._wake.clear()
+            woken = self._wake.wait(timeout=IDLE_CHECK_SECONDS)
             try:
-                with Session(get_engine()) as session:
-                    self.run_once(session, get_settings())
+                if woken:
+                    self._wake.clear()
+                    with Session(get_engine()) as session:
+                        self.run_once(session, get_settings())
+                self.unload_if_idle()
             except Exception:
                 log.exception("Indexing stopped", extra={"event": "indexing_failed"})
 
-    def model(self) -> Embedder | None:
-        """The loaded model, or None while it is not loaded."""
-        return self._model
+    @contextmanager
+    def using_model(self, settings: Settings, *, retry: bool = False) -> Iterator[Embedder | None]:
+        """The model, loaded if it is not, and kept loaded until the block ends.
+
+        Args:
+            settings: Names the model and the cache directory.
+            retry: Load it again even if it failed before.
+
+        Yields:
+            The model, or None when it cannot be loaded.
+        """
+        with self._model_lock:
+            model = self._ensure_model(settings, retry)
+            if model is not None:
+                self._users += 1
+        try:
+            yield model
+        finally:
+            if model is not None:
+                with self._model_lock:
+                    self._users -= 1
+                    self._last_used = self.clock()
+
+    def unload_if_idle(self) -> bool:
+        """Unload the model and the vectors when nothing has used them for IDLE_SECONDS.
+
+        Returns:
+            Whether they were unloaded.
+        """
+        with self._model_lock:
+            if self._model is None or self._users or self.clock() - self._last_used < IDLE_SECONDS:
+                return False
+            self._model = None
+            self._vectors = None
+        gc.collect()
+        _release_freed_memory()
+        log.info("Unloaded the idle embedding model", extra={"event": "model_unloaded"})
+        return True
+
+    def model_loaded(self) -> bool:
+        """Whether the model is in memory now."""
+        return self._model is not None
 
     def books_changed(self) -> None:
         """Note that a book's chunks were stored or deleted, so the vectors are loaded again."""
@@ -130,6 +191,8 @@ class Indexer:
         try:
             self._model = self.load(settings)
             self._model_error = None
+            self._loaded_once = True
+            self._last_used = self.clock()
         except Exception as exc:
             self._model_error = f"{type(exc).__name__}: {exc}"
             if reasons:
@@ -152,28 +215,32 @@ class Indexer:
         retry, self._retry = self._retry, False
         if not _active(session):
             return 0
-        model = self._ensure_model(settings, retry)
-        if model is None:
+        todo = books_to_index(session, settings.embedding_model, retry_failed=retry)
+        # With nothing to index, the model is loaded only to find out whether it can be.
+        if not todo and self._loaded_once and self._model_error is None:
             return 0
         tried = 0
-        for book in books_to_index(session, settings.embedding_model, retry_failed=retry):
-            if not _active(session):
-                break
-            self._current_book = book.title
-            book_id = book.id
-            try:
-                index_library_book(session, book, settings, model)
-                self.books_changed()
-            except IntegrityError:
-                # The book was deleted while it was being embedded; its rows have nothing
-                # to point at, and the next book is unaffected.
-                log.info(
-                    "A book was deleted while it was indexed",
-                    extra={"event": "indexing_skipped", "book_id": book_id},
-                )
-            finally:
-                self._current_book = None
-            tried += 1
+        with self.using_model(settings, retry=retry) as model:
+            if model is None:
+                return 0
+            for book in todo:
+                if not _active(session):
+                    break
+                self._current_book = book.title
+                book_id = book.id
+                try:
+                    index_library_book(session, book, settings, model)
+                    self.books_changed()
+                except IntegrityError:
+                    # The book was deleted while it was being embedded; its rows have nothing
+                    # to point at, and the next book is unaffected.
+                    log.info(
+                        "A book was deleted while it was indexed",
+                        extra={"event": "indexing_skipped", "book_id": book_id},
+                    )
+                finally:
+                    self._current_book = None
+                tried += 1
         return tried
 
     def status(self, session: Session, settings: Settings) -> Status:
@@ -186,7 +253,7 @@ class Indexer:
             state = NO_LLM
         elif self._model_error is not None:
             state = MODEL_FAILED
-        elif self._model is None:
+        elif not self._loaded_once:
             state = DOWNLOADING
         elif counts.pending:
             state = INDEXING
@@ -201,6 +268,16 @@ class Indexer:
             current_book=self._current_book,
             model_error=self._model_error,
         )
+
+
+def _release_freed_memory() -> None:
+    """Hand the memory freed by the model back to the system.
+
+    glibc keeps freed memory for later use, so the process stays at about 0.6 GB without
+    this. Other C libraries, such as on macOS, have no such call, and nothing is done.
+    """
+    with suppress(OSError, AttributeError):
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
 
 
 def _active(session: Session) -> bool:

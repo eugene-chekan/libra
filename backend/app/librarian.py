@@ -54,11 +54,11 @@ def _passages(
 
     `chosen` falls back to word search when it needs the model and the model is not loaded.
     """
-    model = indexer.model()
-    vectors = indexer.vectors(session, settings) if model is not None else None
-    method = chosen if vectors is not None else FALLBACK_METHOD
-    # At the experiment's depth, then cut, so a fused method fuses the same lists it did there.
-    ranked = search(session, vectors, model, question, method)[:count]
+    with indexer.using_model(settings) as model:
+        vectors = indexer.vectors(session, settings) if model is not None else None
+        method = chosen if vectors is not None else FALLBACK_METHOD
+        # At the experiment's depth, then cut, so a fused method fuses the same lists it did.
+        ranked = search(session, vectors, model, question, method)[:count]
     rows = session.exec(
         select(Chunk, Book).join(Book, Book.id == Chunk.book_id).where(col(Chunk.id).in_(ranked))
     ).all()
