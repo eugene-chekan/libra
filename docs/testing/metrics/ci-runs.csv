@@ -1,0 +1,330 @@
+run,created,conclusion,event,branch,title
+47219818736,2026-12-03T22:40:26Z,success,pull_request,claude/epic-cerf-wxrppk,chore: version 0.3.0.dev2 on dev
+47212036304,2026-12-03T21:56:31Z,success,pull_request,feat/containerization,"feat: containers for the review: compose at the root, limits, and measured docs"
+47202424974,2026-12-03T21:02:51Z,success,pull_request,chore/merge-main-dev-version-rule,chore: merge main into dev (the dev version rule)
+47202354470,2026-12-03T21:02:27Z,success,push,main,docs: the dev version moves after each merge into dev
+47201909160,2026-12-03T21:00:03Z,success,pull_request,chore/version-0.3.0.dev1,chore: version 0.3.0.dev1 on dev
+47199807228,2026-12-03T20:48:09Z,success,pull_request,feat/unload-idle-model,feat: unload the embedding model after 5 minutes unused
+46996440449,2026-12-02T23:38:24Z,success,pull_request,fix/embed-batch,"fix: embed 4 texts at a time, so indexing fits in memory"
+46989921653,2026-12-02T22:56:32Z,success,pull_request,feat/librarian-method,feat: choose the librarian's search method in the settings
+46985883767,2026-12-02T22:31:45Z,success,pull_request,fix/model-download-on-railway,"fix: give the server libra's own HOME, so the model can download"
+46985449136,2026-12-02T22:29:15Z,success,push,main,docs: part 2 of Phase 2 is built on dev (#225)
+46984776529,2026-12-02T22:25:16Z,success,pull_request,fix/model-download-on-railway,"fix: give the server libra's own HOME, so the model can download"
+46984366072,2026-12-02T22:22:53Z,failure,pull_request,fix/model-download-on-railway,"fix: give the server libra's own HOME, so the model can download"
+46982401513,2026-12-02T22:11:36Z,success,pull_request,feat/dev-build-label,"feat: dev has a development version, and the app shows a DEV badge"
+46981125353,2026-12-02T22:04:22Z,success,pull_request,docs/part-2-status,docs: part 2 of Phase 2 is built on dev
+46979646540,2026-12-02T21:55:58Z,success,pull_request,feat/librarian-admin-ui,"feat: the admin Librarian tab, and the state line in the panel"
+46971880565,2026-12-02T21:12:53Z,success,pull_request,feat/librarian-passages,feat: the librarian answers with the passages search finds
+46969599989,2026-12-02T21:00:29Z,failure,pull_request,feat/librarian-passages,feat: the librarian answers with the passages search finds
+46968336669,2026-12-02T20:53:28Z,failure,pull_request,feat/librarian-passages,feat: the librarian answers with the passages search finds
+46964680867,2026-12-02T20:33:40Z,success,pull_request,feat/background-indexing,"feat: index the library in the background, and report the progress"
+46964260068,2026-12-02T20:31:24Z,failure,pull_request,feat/background-indexing,"feat: index the library in the background, and report the progress"
+46964192386,2026-12-02T20:31:03Z,failure,pull_request,feat/background-indexing,"feat: index the library in the background, and report the progress"
+46962736081,2026-12-02T20:23:17Z,success,push,main,docs: diploma work goes to dev; main is the product (#221)
+46961995235,2026-12-02T20:19:20Z,success,pull_request,docs/dev-branch-rule,docs: diploma work goes to dev; main is the product
+46961894143,2026-12-02T20:18:48Z,success,pull_request,feat/library-indexing,"feat: index library books for the librarian, one at a time"
+46961891944,2026-12-02T20:18:47Z,success,pull_request,feat/library-indexing,"feat: index library books for the librarian, one at a time"
+46486901665,2026-11-30T18:40:37Z,success,pull_request,feat/library-indexing,"feat: index library books for the librarian, one at a time"
+46486109070,2026-11-30T18:36:16Z,success,push,main,"feat: instance settings in the database, for the librarian (#219)"
+46447498518,2026-11-30T15:11:53Z,success,pull_request,feat/librarian-settings,"feat: instance settings in the database, for the librarian"
+46446429660,2026-11-30T15:06:23Z,success,push,main,docs: librarian settings live in the database only (#218)
+46444719062,2026-11-30T14:57:26Z,success,pull_request,docs/librarian-settings,docs: librarian settings live in the database only
+46442808700,2026-11-30T14:47:03Z,success,push,main,"docs: the spec for librarian search (Phase 2, part 2) (#215)"
+46442241580,2026-11-30T14:44:01Z,success,pull_request,docs/librarian-search,"docs: draft the spec for librarian search (Phase 2, part 2)"
+46441187814,2026-11-30T14:38:18Z,success,pull_request,docs/librarian-search,"docs: draft the spec for librarian search (Phase 2, part 2)"
+46441167319,2026-11-30T14:38:12Z,success,pull_request,docs/librarian-search,"docs: draft the spec for librarian search (Phase 2, part 2)"
+46439870776,2026-11-30T14:31:15Z,success,pull_request,feat/checked-results,"feat: rag judge-report, the results of the checked sample (check 3)"
+46438559211,2026-11-30T14:24:15Z,success,pull_request,feat/checked-results,"feat: rag judge-report, the results of the checked sample (check 3)"
+46437851174,2026-11-30T14:20:25Z,success,pull_request,feat/descriptor-accuracy,"feat: rag accuracy, the descriptor accuracy check (check 5)"
+46437312742,2026-11-30T14:17:30Z,success,pull_request,feat/descriptor-accuracy,"feat: rag accuracy, the descriptor accuracy check (check 5)"
+46436207623,2026-11-30T14:11:32Z,success,pull_request,docs/librarian-search,"docs: draft the spec for librarian search (Phase 2, part 2)"
+46436074128,2026-11-30T14:10:47Z,success,push,main,docs: bring the Phase 2 plan on main up to date with the experiment (…
+46436063413,2026-11-30T14:10:44Z,success,push,main,"fix: refuse a doctype in any encoding, not only in UTF-8 (#212)"
+46435979692,2026-11-30T14:10:17Z,success,pull_request,feat/failure-review,"feat: rag failure-review, the reading sheet for check 6"
+46433217986,2026-11-30T13:54:41Z,success,pull_request,docs/librarian-search,"docs: draft the spec for librarian search (Phase 2, part 2)"
+46433007606,2026-11-30T13:53:27Z,success,pull_request,feat/failure-review,"feat: rag failure-review, the reading sheet for check 6"
+46431984998,2026-11-30T13:47:29Z,success,pull_request,docs/phase-2-plan-sync,docs: bring the Phase 2 plan on main up to date with the experiment
+46431766974,2026-11-30T13:46:14Z,success,pull_request,fix/utf16-entity-guard,"fix: refuse a doctype in any encoding, not only in UTF-8"
+46428663531,2026-11-30T13:27:56Z,success,push,main,docs: the experiment branch never merges into main (#211)
+46427991827,2026-11-30T13:23:59Z,success,pull_request,claude/epic-cerf-wxrppk,docs: the experiment branch never merges into main
+46078398964,2026-11-27T22:43:58Z,success,pull_request,feat/checked-sample,"feat: rag judge-pool and rag judge, the checked sample"
+46071107447,2026-11-27T21:33:47Z,success,pull_request,feat/run-checks,"feat: rag checks, checks 1, 2 and 4 of the protocol for a run"
+46068404621,2026-11-27T21:09:17Z,success,pull_request,fix/report-chart-legend,fix: rag report puts the chart legend below the axis
+45698463206,2026-11-25T20:48:30Z,success,push,main,fix: keep the tests away from a client build in app/web/ (#204)
+45697704081,2026-11-25T20:43:38Z,success,pull_request,claude/epic-cerf-wxrppk,fix: keep the tests away from a client build in app/web/
+45696627560,2026-11-25T20:36:51Z,success,pull_request,claude/epic-cerf-wxrppk,fix: keep the tests away from a client build in app/web/
+45696338348,2026-11-25T20:35:01Z,success,pull_request,feat/report,"feat: rag report, the statistics and chart of a run"
+45696243987,2026-11-25T20:34:24Z,success,push,main,chore: move the version to 0.2.7 for the fixes after 0.2.6 (#203)
+45695284487,2026-11-25T20:28:25Z,success,pull_request,claude/blissful-thompson-e8ifjn,chore: move the version to 0.2.7 for the fixes after 0.2.6
+45694544553,2026-11-25T20:23:45Z,success,push,main,fix: turn past a title page that hides its text off the page (#202)
+45693049979,2026-11-25T20:14:35Z,success,pull_request,claude/blissful-thompson-e8ifjn,fix: turn past a title page that hides its text off the page
+45691355147,2026-11-25T20:04:14Z,success,pull_request,feat/drafted-set,feat: describe-questions and evaluate read the reviewed drafts
+45511423051,2026-11-24T23:36:36Z,success,push,main,chore: move the version to 0.2.6 for the fixes after 0.2.5 (#197)
+45510989235,2026-11-24T23:33:36Z,success,push,main,fix: write every log line as JSON on stdout in the image (#195)
+45510736447,2026-11-24T23:31:51Z,success,pull_request,chore/version-0.2.6,chore: move the version to 0.2.6 for the fixes after 0.2.5
+45510178095,2026-11-24T23:27:51Z,success,pull_request,fix/logs-on-stdout,fix: write every log line as JSON on stdout in the image
+45503543297,2026-11-24T22:43:14Z,success,push,main,"chore: let the image make its first admin, and document Railway (#193)"
+45503451237,2026-11-24T22:42:38Z,success,push,main,"fix: JSON errors, structured logs, server checks, and the librarian l…"
+45501358366,2026-11-24T22:29:08Z,success,pull_request,chore/railway-deploy,"chore: let the image make its first admin, and document Railway"
+45494304133,2026-11-24T21:45:35Z,success,pull_request,fix/backend-rubric,"fix: JSON errors, structured logs, server checks, and the librarian layer"
+45487207250,2026-11-24T21:03:46Z,success,push,main,"fix: log failed requests, catch crashes, and check the Kindle address…"
+45483744165,2026-11-24T20:43:26Z,success,pull_request,fix/client-errors,"fix: log failed requests, catch crashes, and check the Kindle address"
+45239965528,2026-11-23T18:35:13Z,success,pull_request,feat/review,"feat: rag review, the author's review of the drafted questions"
+45060247272,2026-11-22T19:21:02Z,success,pull_request,feat/review,"feat: rag review, the author's review of the drafted questions"
+45057876900,2026-11-22T18:56:21Z,success,pull_request,feat/draft-questions,"feat: rag draft-questions, and the drafting procedure in the protocol"
+45053656439,2026-11-22T18:11:34Z,success,pull_request,feat/evaluate,feat: the descriptor methods and rag evaluate
+45049373345,2026-11-22T17:25:32Z,success,pull_request,feat/describe-questions,"feat: rag describe-questions, and descriptors for the 40 hand questions"
+45047940122,2026-11-22T17:10:29Z,success,pull_request,feat/import-descriptors,"feat: rag import-descriptors, the descriptor log into the database"
+45046149310,2026-11-22T16:51:27Z,success,pull_request,feat/accept-1-8-words,fix: accept descriptors of 1 to 8 words (protocol deviation 1)
+45034662151,2026-11-22T14:46:47Z,success,pull_request,feat/describe-run,"feat: rag describe, the full descriptor run with up to 8 requests at once"
+45032473855,2026-11-22T14:22:29Z,success,pull_request,feat/prompt-v1,"feat: descriptor prompt v1, and the v1 pilot"
+44175964333,2026-11-17T21:04:35Z,success,pull_request,feat/deepseek-pilot,feat: a DeepSeek client and the descriptor prompt pilot
+44172810645,2026-11-17T20:46:22Z,success,pull_request,chore/experimental-release,ci: run CI for diploma/experiment and publish an experimental build
+43955675587,2026-11-16T21:00:54Z,success,pull_request,feat/deepseek-pilot,feat: a DeepSeek client and the descriptor prompt pilot
+43949826628,2026-11-16T20:26:38Z,success,push,main,docs: the 40 hand questions are written
+43621679098,2026-11-14T17:32:42Z,success,push,main,feat: index the test books for BM25 and dense search (#163)
+43621289204,2026-11-14T17:28:27Z,success,pull_request,feat/search-index,feat: index the test books for BM25 and dense search
+43620466563,2026-11-14T17:19:24Z,success,push,main,fix: let the database guard its own links and value ranges (#166)
+43620458920,2026-11-14T17:19:20Z,success,push,main,"fix: run the server in the Docker image as its own user, not root (#167)"
+43620452052,2026-11-14T17:19:16Z,success,push,main,fix: put back the environment run.ps1 changes when it ends (#165)
+43613747838,2026-11-14T16:06:10Z,success,pull_request,fix/docker-non-root,"fix: run the server in the Docker image as its own user, not root"
+43613000201,2026-11-14T15:58:09Z,success,pull_request,fix/db-integrity,fix: let the database guard its own links and value ranges
+43286137329,2026-11-12T19:03:04Z,success,pull_request,fix/run-ps1-env-leak,fix: put back the environment run.ps1 changes when it ends
+43282214147,2026-11-12T18:40:04Z,success,push,main,chore: a script that serves libra on the experiment database
+42702202305,2026-11-09T21:24:29Z,success,push,main,docs: correct the descriptor cost in the Phase 2 plan
+42413032787,2026-11-07T20:51:13Z,success,push,main,data: fix a typo in hand-003
+42398915828,2026-11-07T17:58:28Z,success,push,main,data: hand questions (20 of 40)
+39470314650,2026-10-20T17:55:47Z,success,push,main,data: the first hand questions (2 of 40)
+39121377050,2026-10-18T10:58:53Z,success,pull_request,feat/search-index,feat: index the test books for BM25 and dense search
+39117725609,2026-10-18T10:03:04Z,success,push,main,feat: a command for writing the hand questions (#161)
+38960252339,2026-10-16T20:10:03Z,success,pull_request,feat/hand-questions,feat: a command for writing the hand questions
+38937715166,2026-10-16T17:11:04Z,success,push,main,CI
+38936127680,2026-10-16T16:58:48Z,success,push,main,docs: add the experiment corpus and freeze the chunker at version 1
+38935437440,2026-10-16T16:53:24Z,success,push,main,"feat: read the spine, chunk books, and load the experiment corpus (#159)"
+38301589909,2026-10-12T20:02:15Z,success,pull_request,feat/phase-2-chunker,"feat: read the spine, chunk books, and load the experiment corpus"
+38156919998,2026-10-11T16:47:28Z,success,push,main,docs: align the Phase 2 plan with the topic application
+38154606491,2026-10-11T16:14:12Z,success,push,main,chore: move the version to 0.2.5 for the fixes after 0.2.4 (#156)
+38154416437,2026-10-11T16:11:28Z,success,pull_request,chore/version-0.2.5,chore: move the version to 0.2.5 for the fixes after 0.2.4
+38154211883,2026-10-11T16:08:34Z,success,push,main,fix: store naive datetimes explicitly so newer SQLModel works (#154)
+38153671180,2026-10-11T16:00:48Z,success,pull_request,fix/models-naive-datetimes,fix: store naive datetimes explicitly so newer SQLModel works
+38152566856,2026-10-11T15:44:49Z,success,push,main,fix: install the run scripts' libraries from uv.lock (#153)
+38151862522,2026-10-11T15:34:47Z,success,push,main,docs: fix a broken PowerShell path in the README
+38151275878,2026-10-11T15:26:26Z,success,pull_request,fix/run-scripts-install-from-the-lockfile,fix: install the run scripts' libraries from uv.lock
+36623007565,2026-09-29T19:58:27Z,success,push,main,feat: publish the Docker image to GHCR when the version is bumped (#150)
+36621824643,2026-09-29T19:48:17Z,success,pull_request,claude/gracious-ramanujan-5npxo5,feat: publish the Docker image to GHCR when the version is bumped
+36620591312,2026-09-29T19:37:46Z,success,pull_request,claude/gracious-ramanujan-5npxo5,feat: publish the Docker image to GHCR when the version is bumped
+34849962619,2026-09-14T13:33:23Z,success,push,main,chore: move the version to 0.2.4 for the fix after 0.2.3 (#149)
+34849717610,2026-09-14T13:30:58Z,success,pull_request,chore/version-0.2.4,chore: move the version to 0.2.4 for the fix after 0.2.3
+34849456912,2026-09-14T13:28:27Z,success,push,main,fix: save edited fields when Done closes the Add Book dialog (#147)
+34849065155,2026-09-14T13:24:39Z,success,pull_request,fix/add-book-done-saves,fix: save edited fields when Done closes the Add Book dialog
+34845317291,2026-09-14T12:46:56Z,success,push,main,chore: move the version to 0.2.3 for the fixes after 0.2.2 (#145)
+34844919400,2026-09-14T12:42:44Z,success,pull_request,chore/version-0.2.3,chore: move the version to 0.2.3 for the fixes after 0.2.2
+34844492882,2026-09-14T12:38:06Z,success,push,main,fix: stop reading a file's build date as the book's year (#143)
+34844247479,2026-09-14T12:35:30Z,success,pull_request,claude/trusting-fermi-rlexv4,fix: stop reading a file's build date as the book's year
+34842391520,2026-09-14T12:15:00Z,success,push,main,fix: show a book's description with its formatting (#142)
+34841393356,2026-09-14T12:04:01Z,success,pull_request,fix/description-formatting,fix: show a book's description with its formatting
+34772235338,2026-09-13T17:39:10Z,success,push,main,docs: plan Phase 2 as a retrieval experiment
+34639369855,2026-09-11T19:32:15Z,success,push,main,chore: move the version to 0.2.2 for the fix after 0.2.1 (#140)
+34639166730,2026-09-11T19:30:04Z,success,pull_request,chore/version-0.2.2,chore: move the version to 0.2.2 for the fix after 0.2.1
+34638959474,2026-09-11T19:27:42Z,success,push,main,fix: offer a way back after following a link inside a book (#138)
+34638289864,2026-09-11T19:20:21Z,success,pull_request,fix/reader-back-after-link,fix: offer a way back after following a link inside a book
+34635069075,2026-09-11T18:45:21Z,success,push,main,chore: move the version to 0.2.1 for the fixes after Phase 4 (#136)
+34634862416,2026-09-11T18:43:09Z,success,pull_request,chore/version-0.2.1,chore: move the version to 0.2.1 for the fixes after Phase 4
+34634534476,2026-09-11T18:39:45Z,success,push,main,"test: find the deleted book by its title, not its reused id (#134)"
+34634528732,2026-09-11T18:39:41Z,success,push,main,"fix: keep a refused save open, and other review findings (#132)"
+34631616639,2026-09-11T18:08:32Z,success,pull_request,fix/book-delete-e2e-race,"test: find the deleted book by its title, not its reused id"
+34630224985,2026-09-11T17:53:33Z,success,pull_request,fix/phase-4-review-findings,"fix: keep a refused save open, and other review findings"
+34612059676,2026-09-11T14:45:41Z,success,push,main,chore: close Phase 4 at version 0.2.0 (#130)
+34611858064,2026-09-11T14:43:45Z,success,pull_request,chore/phase-4-complete,chore: close Phase 4 at version 0.2.0
+34611447921,2026-09-11T14:39:41Z,success,push,main,fix: keep the maintenance report working while an upload runs (#128)
+34611442732,2026-09-11T14:39:37Z,success,push,main,fix: show a replaced cover without a page reload (#126)
+34610944098,2026-09-11T14:34:35Z,success,pull_request,fix/maintenance-vanishing-file,fix: keep the maintenance report working while an upload runs
+34609283242,2026-09-11T14:17:52Z,success,pull_request,fix/cover-refresh-live,fix: show a replaced cover without a page reload
+34605464426,2026-09-11T13:38:27Z,success,push,main,feat: make the reader work on a phone (#125)
+34604109915,2026-09-11T13:24:19Z,success,pull_request,feat/phone-reader,feat: make the reader work on a phone
+34602022866,2026-09-11T13:01:47Z,success,pull_request,feat/phone-reader,feat: make the reader work on a phone
+34223239939,2026-09-08T11:55:24Z,success,push,main,docs: design the reader on a phone
+34221977788,2026-09-08T11:40:59Z,success,push,main,"feat: set or replace a book's cover, from a file or a link (#123)"
+34220593195,2026-09-08T11:25:17Z,success,pull_request,feat/book-covers,"feat: set or replace a book's cover, from a file or a link"
+34132207325,2026-09-07T14:18:08Z,success,push,main,docs: settle when a cover write commits
+34130876425,2026-09-07T14:03:55Z,success,push,main,docs: design setting a book's cover
+34125522837,2026-09-07T13:06:32Z,success,push,main,test: stop the maintenance count racing the specs that create books (…
+34124235600,2026-09-07T12:52:19Z,success,pull_request,fix/maintenance-count-race,test: stop the maintenance count racing the specs that create books
+34122999888,2026-09-07T12:38:51Z,success,push,main,fix: fold tag and shelf names in every alphabet (#120)
+34121819487,2026-09-07T12:25:51Z,success,pull_request,fix/unicode-case-folding-names,fix: fold tag and shelf names in every alphabet
+34113133581,2026-09-07T10:45:50Z,success,push,main,fix: say which Manage Shelves the shelves e2e means (#119)
+34107806783,2026-09-07T09:45:27Z,success,pull_request,fix/shelves-e2e-ambiguous-locator,fix: say which Manage Shelves the shelves e2e means
+34107142398,2026-09-07T09:38:18Z,failure,push,main,docs: correct the phase status in CLAUDE.md
+34103063526,2026-09-07T08:54:10Z,success,push,main,test: give the maintenance e2e room for a slow report under load (#118)
+34102588767,2026-09-07T08:48:48Z,success,pull_request,fix/maintenance-e2e-timeout,test: give the maintenance e2e room for a slow report under load
+34100368335,2026-09-07T08:23:52Z,success,push,main,fix: pluralise the library header's book count (#116)
+34099785579,2026-09-07T08:17:08Z,success,pull_request,fix/library-count-pluralization,fix: pluralise the library header's book count
+34099314826,2026-09-07T08:11:55Z,failure,push,main,feat: a database maintenance tab on the admin page (#115)
+34045424937,2026-09-06T16:26:06Z,success,pull_request,feat/maintenance-tab,feat: a database maintenance tab on the admin page
+34033505679,2026-09-06T12:34:27Z,success,pull_request,feat/maintenance-tab,feat: a database maintenance tab on the admin page
+34032859189,2026-09-06T12:21:30Z,success,pull_request,feat/maintenance-tab,feat: a database maintenance tab on the admin page
+34031837661,2026-09-06T12:00:30Z,success,push,main,feat: make the web client work on a phone (#114)
+34031515935,2026-09-06T11:53:19Z,success,pull_request,feat/phone-layout,feat: make the web client work on a phone
+34030081097,2026-09-06T11:22:52Z,success,pull_request,feat/phone-layout,feat: make the web client work on a phone
+33977268091,2026-09-05T16:14:59Z,success,pull_request,feat/phone-layout,feat: make the web client work on a phone
+33976387607,2026-09-05T15:57:58Z,success,pull_request,feat/phone-layout,feat: make the web client work on a phone
+33975624080,2026-09-05T15:42:35Z,success,push,main,docs: design the phone layout
+33964711908,2026-09-05T11:57:44Z,success,push,main,feat: let the sidebar collapse to icons (#108)
+33964321311,2026-09-05T11:48:41Z,success,pull_request,feat/collapsible-sidebar,feat: let the sidebar collapse to icons
+33962837046,2026-09-05T11:15:23Z,success,push,main,fix: draw the Librarian row like the rows it sits with (#107)
+33962597241,2026-09-05T11:10:09Z,success,pull_request,fix/librarian-nav-row,fix: draw the Librarian row like the rows it sits with
+33962211094,2026-09-05T11:01:43Z,success,push,main,chore: let a running instance say which build it is (#105)
+33961689853,2026-09-05T10:49:43Z,success,pull_request,chore/report-the-version,chore: let a running instance say which build it is
+33923351133,2026-09-04T21:56:32Z,success,push,main,"fix: ignore case in every alphabet when searching, not only English (…"
+33922363129,2026-09-04T21:43:04Z,success,pull_request,fix/unicode-search,"fix: ignore case in every alphabet when searching, not only English"
+33921250006,2026-09-04T21:28:22Z,success,push,main,chore: pin the XML parser epubjs pulls in (#102)
+33919358723,2026-09-04T21:04:28Z,success,pull_request,chore/pin-xmldom,chore: pin the XML parser epubjs pulls in
+33916907453,2026-09-04T20:34:31Z,success,push,main,feat: let an admin delete a book (#100)
+33915854333,2026-09-04T20:21:56Z,success,pull_request,feat/delete-book,feat: let an admin delete a book
+33912787836,2026-09-04T19:45:27Z,success,push,main,feat: name the book when a cover is hovered (#96)
+33893007634,2026-09-04T16:03:39Z,success,pull_request,feat/cover-tooltip,feat: name the book when a cover is hovered
+33891475464,2026-09-04T15:47:14Z,success,push,main,fix: keep the Shelves page inside the window (#94)
+33888279712,2026-09-04T15:13:53Z,success,pull_request,fix/shelves-page-scroll,fix: keep the Shelves page inside the window
+33885819943,2026-09-04T14:48:05Z,success,push,main,feat: the in-browser EPUB reader (#91)
+33885137133,2026-09-04T14:40:54Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33883825089,2026-09-04T14:27:22Z,failure,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33865677517,2026-09-04T10:57:41Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33861671831,2026-09-04T10:07:06Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33860817822,2026-09-04T09:56:39Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33804966488,2026-09-03T20:54:25Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33788674504,2026-09-03T18:07:57Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33784516640,2026-09-03T17:25:56Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33748247021,2026-09-03T11:10:34Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33746406043,2026-09-03T10:49:53Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33745932022,2026-09-03T10:44:30Z,failure,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33745554585,2026-09-03T10:40:16Z,failure,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33745206853,2026-09-03T10:36:22Z,failure,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33741254476,2026-09-03T09:52:40Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33667207335,2026-09-02T18:26:28Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33641904707,2026-09-02T14:25:02Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33637362622,2026-09-02T13:42:21Z,success,pull_request,feat/reader-screen,feat: the in-browser EPUB reader
+33617801112,2026-09-02T10:07:21Z,success,push,main,fix: leave rating and progress alone when they are not sent (#90)
+33617264230,2026-09-02T10:01:19Z,success,pull_request,fix/state-partial-write,fix: leave rating and progress alone when they are not sent
+33615345397,2026-09-02T09:39:51Z,success,push,main,docs: cite issue #89 for the rating-reset workaround
+33615187354,2026-09-02T09:38:06Z,success,push,main,docs: design the reader screen
+33611794020,2026-09-02T09:00:53Z,success,push,main,"docs: drop milestone 11, the reader needs no new endpoints"
+33563642357,2026-09-01T21:55:25Z,success,push,main,chore: ignore the superpowers plan directory
+33563510515,2026-09-01T21:53:51Z,success,push,main,fix: refuse an admin clearing their own admin status (#88)
+33563131305,2026-09-01T21:49:29Z,success,pull_request,fix/admin-self-demotion,fix: refuse an admin clearing their own admin status
+33561810831,2026-09-01T21:34:31Z,success,push,main,docs: mark milestone 10 done and document the librarian endpoints
+33561413228,2026-09-01T21:30:12Z,success,push,main,feat: librarian panel — canned chat over a real SSE stream (#87)
+33559842014,2026-09-01T21:13:12Z,success,pull_request,feat/librarian-panel,feat: librarian panel — canned chat over a real SSE stream
+33123538092,2026-08-27T22:42:06Z,success,push,main,"chore: gitignore .superpowers/ (SDD ledgers, brainstorming mockups)"
+33119653340,2026-08-27T21:46:12Z,success,push,main,"docs: mark milestone 9 done, correct the admin-page spec"
+33119420136,2026-08-27T21:43:04Z,success,push,main,feat: user administration (/admin page) (#86)
+33118191471,2026-08-27T21:27:01Z,success,pull_request,feat/admin-page,feat: user administration (/admin page)
+33012967195,2026-08-26T20:56:58Z,success,push,main,"docs: spec the admin page, superseding the Manage Users modal"
+33010427349,2026-08-26T20:26:39Z,success,push,main,feat: add book — upload-first (#30) (#82)
+33008862801,2026-08-26T20:08:21Z,success,pull_request,feat/add-book-upload,feat: add book — upload-first
+33004138793,2026-08-26T19:14:56Z,success,push,main,fix: deleting the active tag filter can leave the URL stuck (#81)
+33003464958,2026-08-26T19:07:25Z,success,pull_request,fix/tag-delete-clears-filter-race,fix: deleting the active tag filter can leave the URL stuck
+33001817092,2026-08-26T18:49:31Z,failure,push,main,docs: remove the Flutter/Dart migration chronicle
+32906081529,2026-08-25T22:25:33Z,failure,push,main,docs: trim CLAUDE.md to point at docs/ instead of restating it
+32905295660,2026-08-25T22:15:52Z,success,push,main,"chore: one-line docstrings, and the parameters instead (#79)"
+32905183471,2026-08-25T22:14:32Z,success,pull_request,chore/fewer-comments,"chore: one-line docstrings, and the parameters instead"
+32904898892,2026-08-25T22:11:06Z,failure,push,main,"feat: shared tags, and putting a tag on a book (#77)"
+32900424675,2026-08-25T21:19:54Z,success,pull_request,feat/shared-tag-checkbox,"feat: shared tags, and putting a tag on a book"
+32778323915,2026-08-24T21:13:31Z,success,push,main,"refactor: one modal shell, instead of four that had drifted (#74)"
+32776073704,2026-08-24T20:49:29Z,success,pull_request,refactor/modal-shell,"refactor: one modal shell, instead of four that had drifted"
+32774142575,2026-08-24T20:29:04Z,success,push,main,feat: tag manager in the TypeScript client (#73)
+32773546884,2026-08-24T20:22:49Z,success,pull_request,feat/tag-manager,feat: tag manager in the TypeScript client
+32771310622,2026-08-24T19:59:20Z,success,push,main,test: cover cancelling an edit in the shelf manager (#72)
+32771176653,2026-08-24T19:57:53Z,success,pull_request,test/shelf-editor-cancel,test: cover cancelling an edit in the shelf manager
+32770763388,2026-08-24T19:53:36Z,success,push,main,fix: a tag name with a space could never be searched for (#71)
+32770623602,2026-08-24T19:52:09Z,success,pull_request,fix/tag-names-without-spaces,fix: a tag name with a space could never be searched for
+32770416508,2026-08-24T19:49:59Z,success,push,main,feat: shelves page and shelf manager in the TypeScript client (#69)
+32769889950,2026-08-24T19:44:26Z,success,pull_request,fix/tag-names-without-spaces,fix: a tag name with a space could never be searched for
+32764857776,2026-08-24T18:52:20Z,success,pull_request,feat/shelves-page,feat: shelves page and shelf manager in the TypeScript client
+32664427124,2026-08-23T20:26:44Z,success,push,main,test: cover saving a Kindle address (#67)
+32664347462,2026-08-23T20:25:10Z,success,pull_request,test/kindle-address-save,test: cover saving a Kindle address
+32664218117,2026-08-23T20:22:36Z,failure,pull_request,test/kindle-address-save,test: cover saving a Kindle address
+32663977994,2026-08-23T20:17:54Z,success,push,main,feat: book detail in the TypeScript client (#66)
+32663177406,2026-08-23T20:02:51Z,success,pull_request,feat/book-detail,feat: book detail in the TypeScript client
+32661197900,2026-08-23T19:25:42Z,success,push,main,docs: track the TypeScript rewrite in the milestone table
+32606562434,2026-08-22T23:56:35Z,success,push,main,"feat: library grid, search, and filters in the TypeScript client (#64)"
+32606217319,2026-08-22T23:48:51Z,success,pull_request,feat/library-grid,"feat: library grid, search, and filters in the TypeScript client"
+32604117036,2026-08-22T23:02:19Z,success,push,main,feat: API client and auth in the TypeScript client (#62)
+32603937047,2026-08-22T22:58:29Z,success,pull_request,feat/client-auth,feat: API client and auth in the TypeScript client
+32599518830,2026-08-22T21:24:56Z,success,pull_request,feat/client-auth,feat: API client and auth in the TypeScript client
+32534445018,2026-08-21T22:48:02Z,success,push,main,feat: a PowerShell runner beside run.sh (#60)
+32533736514,2026-08-21T22:37:39Z,success,pull_request,feat/powershell-runner,feat: a PowerShell runner beside run.sh
+32533206172,2026-08-21T22:30:01Z,success,push,main,feat: scaffold the TypeScript client (#58)
+32532499984,2026-08-21T22:19:49Z,success,pull_request,feat/web-scaffold,feat: scaffold the TypeScript client
+32530439196,2026-08-21T21:51:39Z,success,push,main,chore: move the API under /api (#56)
+32529702355,2026-08-21T21:41:51Z,success,pull_request,chore/api-prefix,chore: move the API under /api
+32528801048,2026-08-21T21:30:15Z,success,push,main,chore: remove the Flutter client (#54)
+32527107777,2026-08-21T21:09:04Z,success,pull_request,chore/remove-flutter-client,chore: remove the Flutter client
+32526354872,2026-08-21T20:59:53Z,success,push,main,docs: move the web client from Flutter to TypeScript
+31633728118,2026-08-12T19:39:33Z,success,pull_request,fix/local-canvaskit,"fix: serve the renderer from the instance, not from Google"
+31632734918,2026-08-12T19:27:26Z,success,push,main,docs: write down the style rules the last review had to rediscover
+31632453170,2026-08-12T19:24:00Z,success,push,main,"fix: keep the search caret alive, and drop a stale placeholder (#48)"
+31627139374,2026-08-12T18:20:27Z,success,pull_request,fix/client-review-findings,"fix: keep the search caret alive, and drop a stale placeholder"
+31531843744,2026-08-11T20:13:43Z,success,push,main,chore: give testing its own instance (#46)
+31531565302,2026-08-11T20:10:23Z,success,pull_request,chore/scratch-profile,chore: give testing its own instance
+31531328740,2026-08-11T20:07:30Z,success,push,main,feat: shelves page and shelf manager (#44)
+31529751374,2026-08-11T19:49:00Z,success,pull_request,feat/shelves-page,feat: shelves page and shelf manager
+31528594323,2026-08-11T19:35:10Z,success,push,main,feat: book detail (#43)
+31527652361,2026-08-11T19:23:59Z,success,pull_request,feat/book-detail,feat: book detail
+31524904252,2026-08-11T18:51:37Z,success,push,main,feat: one script that builds and serves the whole app (#42)
+31524081569,2026-08-11T18:42:02Z,success,pull_request,feat/single-origin-run,feat: one script that builds and serves the whole app
+31522868357,2026-08-11T18:28:09Z,success,pull_request,feat/single-origin-run,feat: one script that builds and serves the whole app
+31335805785,2026-08-09T21:02:43Z,success,push,main,"feat: library grid, search, and filters (#40)"
+31335436456,2026-08-09T20:54:08Z,success,pull_request,feat/library-grid,"feat: library grid, search, and filters"
+31334056138,2026-08-09T20:21:41Z,success,push,main,"feat: API client, login, and session handling (#39)"
+31333573449,2026-08-09T20:10:28Z,success,pull_request,feat/api-client-auth,"feat: API client, login, and session handling"
+31332055762,2026-08-09T19:35:39Z,success,push,main,feat: the Flutter client scaffold (#38)
+31331428045,2026-08-09T19:21:27Z,success,pull_request,chore/flutter-scaffold,feat: the Flutter client scaffold
+31328908814,2026-08-09T18:23:32Z,success,push,main,feat: delete a user and everything private to them (#37)
+31328548016,2026-08-09T18:15:10Z,success,pull_request,feat/delete-user,feat: delete a user and everything private to them
+31328257208,2026-08-09T18:08:28Z,success,push,main,docs: record the in-browser reader decision
+31328121832,2026-08-09T18:05:14Z,success,push,main,feat: download the stored EPUB (#34)
+31327919902,2026-08-09T18:00:52Z,success,pull_request,feat/book-file-download,feat: download the stored EPUB
+31327146863,2026-08-09T17:43:20Z,success,pull_request,feat/book-file-download,feat: download the stored EPUB
+31326700831,2026-08-09T17:33:13Z,success,push,main,feat: notes and highlights endpoints (#33)
+31326333238,2026-08-09T17:24:59Z,success,pull_request,feat/notes-endpoints,feat: notes and highlights endpoints
+31325638969,2026-08-09T17:08:58Z,success,push,main,docs: link the Phase 4 milestones to their issues
+31325433546,2026-08-09T17:04:03Z,success,push,main,chore: stop tracking .claude/settings.local.json
+31325221728,2026-08-09T16:59:27Z,success,push,main,docs: close the six design gaps blocking the client
+31320674256,2026-08-09T15:16:34Z,success,push,main,docs: settle the Phase 4 open questions and break it into milestones
+31319115581,2026-08-09T14:41:42Z,success,push,main,"docs: plan Phase 4, and move it ahead of the RAG and agent phases"
+31318431618,2026-08-09T14:26:09Z,success,push,main,feat: cover art extracted from the EPUB and served safely (#20)
+31318163333,2026-08-09T14:19:57Z,success,pull_request,feat/cover-art,feat: cover art extraction and serving
+31317548043,2026-08-09T14:05:50Z,success,push,main,feat: search and filtering on GET /books (#19)
+31278546166,2026-08-08T21:07:15Z,success,pull_request,feat/search,feat: search and filtering on GET /books
+31278152538,2026-08-08T20:57:33Z,success,push,main,feat: tags — global (admin-curated) and personal (per-reader) (#18)
+31277963427,2026-08-08T20:52:49Z,success,pull_request,feat/tags,feat: tags — global (admin-curated) and personal (per-reader)
+31277447011,2026-08-08T20:40:08Z,success,push,main,chore: swap httpx for httpx2 to silence the testclient deprecation (#17)
+31277424092,2026-08-08T20:39:35Z,success,push,main,"feat: shelves — owned, ordered, private by default (#16)"
+31277416076,2026-08-08T20:39:19Z,success,pull_request,chore/httpx2,chore: swap httpx for httpx2 to silence the testclient deprecation
+31276945675,2026-08-08T20:27:25Z,success,pull_request,feat/shelves,"feat: shelves — owned, ordered, private by default"
+31276201760,2026-08-08T20:09:11Z,success,push,main,docs: bring the specs back in line with what has shipped
+31276082359,2026-08-08T20:06:14Z,success,push,main,"docs: PRs open on completion, and keep their descriptions short"
+31276002423,2026-08-08T20:04:21Z,success,push,main,feat: send books to a Kindle over SMTP (#15)
+31275722740,2026-08-08T19:57:48Z,success,pull_request,feat/kindle-delivery,feat: send books to a Kindle over SMTP
+31274640675,2026-08-08T19:31:35Z,success,push,main,docs: correct the spec's inert validation before #7 inherits it
+31274565443,2026-08-08T19:29:52Z,success,push,main,feat: per-user reading state and shared catalog fields (#14)
+31274361569,2026-08-08T19:24:45Z,success,pull_request,feat/reading-state,feat: per-user reading state and shared catalog fields
+31040353192,2026-08-05T19:38:26Z,success,push,main,feat: log the places the app deliberately stays quiet (#13)
+31039775149,2026-08-05T19:31:04Z,success,push,main,docs: decide where library logic lives before Phase 3 needs it
+31037293880,2026-08-05T18:59:03Z,success,pull_request,feat/application-logging,feat: log the places the app deliberately stays quiet
+31036348618,2026-08-05T18:46:50Z,success,push,main,feat: multi-user auth with password login and sessions (#12)
+30954349872,2026-08-04T21:55:27Z,success,pull_request,feat/multi-user-auth,feat: multi-user auth with password login and sessions
+30946648637,2026-08-04T20:10:35Z,success,push,main,style: format files that predate the pre-commit hooks
+30858526249,2026-08-03T22:24:31Z,success,push,main,chore: add Alembic and baseline the current schema (#11)
+30858242720,2026-08-03T22:20:03Z,success,pull_request,chore/alembic-migrations,chore: add Alembic and baseline the current schema
+30857471268,2026-08-03T22:07:55Z,success,pull_request,chore/alembic-migrations,chore: add Alembic and baseline the current schema
+30856135957,2026-08-03T21:48:03Z,success,push,main,docs: remove the design handoff bundle from the tree
+30495827997,2026-07-29T22:21:14Z,success,push,main,docs: add CLAUDE.md for future Claude Code sessions
+30495311104,2026-07-29T22:12:52Z,success,push,main,chore: add pre-commit hooks mirroring CI checks (#2)
+30495263535,2026-07-29T22:12:05Z,success,pull_request,chore/pre-commit-hooks,chore: add pre-commit hooks mirroring CI checks
+30495187379,2026-07-29T22:10:50Z,success,push,main,feat: add EPUB upload with automatic metadata extraction (#1)
+30494916817,2026-07-29T22:06:30Z,success,pull_request,chore/pre-commit-hooks,chore: add pre-commit hooks mirroring CI checks
+30494901960,2026-07-29T22:06:17Z,success,pull_request,feat/epub-upload-metadata,feat: EPUB upload with automatic metadata extraction
+30491887879,2026-07-29T21:19:01Z,success,push,main,"fix: pin setup-uv to v9.0.0, v9 rolling tag doesn't exist"
+30491548604,2026-07-29T21:13:46Z,failure,push,main,chore: bump checkout and setup-uv actions to clear Node 20 deprecatio…
+30490732316,2026-07-29T21:01:25Z,success,push,main,"Initial project setup with backend structure, including FastAPI appli…"
