@@ -16,7 +16,7 @@ web client)** is complete: all twelve of its milestones and their follow-up
 issues are closed. It was deliberately reordered ahead of RAG and the agent,
 see `docs/specs/phase-4-plan.md` for why. The client is TypeScript and React.
 
-**Phase 2 is next, and it is a retrieval experiment.** On 2026-09-08 the
+**Phase 2 is the current phase, and it is a retrieval experiment.** On 2026-09-08 the
 supervisor narrowed the diploma: compare BM25, text embeddings and LLM-written
 semantic descriptors for finding the passage that answers a question, on 40
 public-domain books. The user study is out of the diploma, and the librarian
@@ -26,7 +26,8 @@ report by about 30 November. Part 2, the librarian panel showing the passages
 search finds, is due for the pre-defense demo on 6 January. See
 `docs/specs/phase-2-plan.md`, `docs/architecture.md` for the full roadmap, and
 `docs/evaluation.md` for how each phase's evaluation methodology is built
-alongside the implementation.
+alongside the implementation. On 2026-12-02, part 2 is built on `dev`, and
+part 1 waits for the author's judgements (checks 3, 5 and 6).
 
 **The version number** is one number, in `backend/pyproject.toml`. The minor
 part moves when a phase completes: `0.1.0` was Phase 1 and `0.2.0` was Phase 4,
@@ -34,6 +35,11 @@ and the next phase to finish makes it `0.3.0`. The patch part moves once for
 each group of fixes merged after that, in its own small PR: `0.2.1` is the
 first group after Phase 4. A fix PR never changes the version itself. See
 "Version numbers" in `docs/architecture.md`.
+
+**On `dev`, the version is `0.3.0.devN`.** After each feat or fix PR merges
+into `dev`, open a small PR into `dev` that moves N by one: `0.3.0.dev1`, then
+`0.3.0.dev2`. A feat or fix PR never changes the version itself. The DEV badge
+shows this number, so each deploy to the dev environment can be told apart.
 
 **Merging the version PR publishes a release.** `.github/workflows/release.yml`
 sees a version with no tag, pushes the Docker image to GHCR, and creates the tag
@@ -245,11 +251,30 @@ argument away from the happy path.
 
 **Phase boundaries**: `rag/` is where Phase 2 goes; `agent/` stays an empty
 placeholder until after the diploma — don't build ahead of the current phase's
-scope. The experiment's data (book list, protocol, questions, descriptor log,
-runs) lives in `experiment/` at the repo root and, like docs, goes straight to
-`main`. Calibre-backed
-format conversion is the one remaining *Phase 1* item, and it is deferred to
+scope. Calibre-backed format conversion is the one remaining *Phase 1* item, and it is deferred to
 after Phase 2 — see [`docs/specs/format-conversion.md`](docs/specs/format-conversion.md).
 Kindle email delivery already shipped (#15), verified against a real device.
 Written answers from the librarian, and the librarian agent, come after the
 diploma.
+
+**Diploma work goes to `dev`; `main` is the product.** Decided 2026-12-02.
+Two long-lived branches, each deployed to its own Railway environment:
+
+| Branch | Railway environment | What goes there |
+|---|---|---|
+| `dev` | dev | All diploma work: the experiment (Phase 2, part 1: the `experiment/` folder and its `rag` commands) and the librarian with search (part 2). The pre-defense demo runs here. |
+| `main` | production | Only product changes that are not diploma work: fixes and features for the real app. |
+
+- Diploma PRs branch from `dev` and target `dev`. Product PRs branch from
+  `main` and target `main`.
+- Merge `main` *into* `dev` after each product change, so `dev` has every fix.
+- Never merge `dev` into `main` as a whole, and never suggest it. After the
+  diploma, a part of `dev` moves to `main` in its own small PR, with its own
+  tests, only when the product needs it.
+- `dev` and `main` never share a database: `dev` has migrations (the
+  descriptor table, `70d6ab360ab8_descriptors.py`) that `main` does not.
+- A push to `dev` runs CI and publishes the `libra-experimental` image
+  (`.github/workflows/experimental.yml`). Only `main` makes real releases.
+- `diploma/experiment` was the experiment's branch until 2026-12-02. It is
+  merged into `dev` and no longer used.
+- Docs go to `main`, and from there into `dev`.

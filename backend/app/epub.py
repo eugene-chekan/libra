@@ -8,6 +8,7 @@ import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from xml.parsers import expat
 
 CONTAINER_PATH = "META-INF/container.xml"
 MIMETYPE_PATH = "mimetype"
@@ -117,12 +118,33 @@ def _read_member(archive: zipfile.ZipFile, name: str) -> bytes:
 
 def _parse_xml(data: bytes, what: str) -> ET.Element:
     """Parse XML from an untrusted archive."""
-    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
-        raise InvalidEpubError(f"{what} contains a doctype or entity declaration")
-
+    _refuse_declarations(data, what)
     try:
         return ET.fromstring(data)
     except ET.ParseError as exc:
+        raise InvalidEpubError(f"{what} is not well-formed XML: {exc}") from exc
+
+
+def _refuse_declarations(data: bytes, what: str) -> None:
+    """Raise if `data` declares a doctype or an entity, in any encoding.
+
+    Args:
+        data: The raw member, in whatever encoding it declares.
+        what: The member's name, for the error message.
+
+    Raises:
+        InvalidEpubError: A declaration was found, or the XML is not well-formed.
+    """
+
+    def refuse(*_: object) -> None:
+        raise InvalidEpubError(f"{what} contains a doctype or entity declaration")
+
+    parser = expat.ParserCreate()
+    # An entity can only be declared inside a doctype, so this catches both.
+    parser.StartDoctypeDeclHandler = refuse
+    try:
+        parser.Parse(data, True)
+    except expat.ExpatError as exc:
         raise InvalidEpubError(f"{what} is not well-formed XML: {exc}") from exc
 
 

@@ -154,6 +154,13 @@ line. The patch moves at all because the build id below is there only when
 something set it. An instance started without it reports no build, and then
 the version is the only way to tell code with the fixes from code without them.
 
+**On `dev`, the version is a development version: `0.3.0.devN`.** The
+`.devN` part is a PEP 440 development release, and the client shows a DEV
+badge for it. N moves by one after each feat or fix PR that merges into `dev`,
+in its own small PR, for the same reason as the patch above: two open PRs
+never edit the same line. The version tells one dev deploy from the next.
+`release.yml` runs only on `main`, so a dev version never makes a release.
+
 **Merging the version PR publishes a release.**
 `.github/workflows/release.yml` runs on every push to `main`. It reads the
 version from `backend/pyproject.toml` and looks for the tag `v<version>`.
@@ -186,7 +193,7 @@ the package to public in its settings on GitHub. This happens once.
 same value as a build argument. So the version answers "which phase, and which
 group of fixes", and the build answers "which exact code".
 
-`GET /health` reports both — `{"status": "ok", "version": "0.2.5", "build":
+`GET /health` reports both — `{"status": "ok", "version": "0.2.7", "build":
 "44f0320"}` — omitting `build` entirely when nobody set one. It is
 unauthenticated, like the rest of `/health`: on a self-hosted instance being
 able to ask what is running is the point. The client shows the same line under
@@ -284,9 +291,11 @@ revision `ede8e57ae05c` clears the years already stored this way, and only
 those that still match the date the file gave.
 
 **Untrusted XML**: `ElementTree` expands internal DTD entities, so a doctype
-or entity declaration in `container.xml` or the OPF is rejected outright.
-Neither file uses one in practice, which closes off billion-laughs style
-expansion without adding a third-party parser. Zip member reads are also
+or entity declaration in `container.xml`, the OPF, or a chapter is rejected
+outright. Neither file uses one in practice, which closes off billion-laughs
+style expansion without adding a third-party parser. The check is a first pass
+with `pyexpat`, not a byte search, so it works in any encoding the document
+declares, UTF-16 included (#158). Zip member reads are also
 size-capped against a member that claims to be small and expands hugely.
 
 **The description is untrusted too.** `dc:description` is stored exactly as the
