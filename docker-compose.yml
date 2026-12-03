@@ -1,0 +1,49 @@
+# libra in Docker: one service. The server and the web client are one image,
+# so there is one container. See docs/containers.md for each setting.
+#
+#   cp .env.example .env        # then edit .env; it is never committed
+#   docker compose up --build   # build from this checkout and start
+#   docker compose up -d        # or pull the published image and start
+name: libra
+
+services:
+  libra:
+    # `up` pulls this when it is not on the machine yet; `up --build` builds it
+    # from this checkout. On dev the published image is libra-experimental.
+    image: ghcr.io/eugene-chekan/libra-experimental:${LIBRA_IMAGE_TAG:-latest}
+    build:
+      # The repository root, not backend/: the image builds the client from web/.
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        # The short commit, for /health. Empty unless the shell sets it:
+        # LIBRA_BUILD=$(git rev-parse --short HEAD) docker compose build
+        LIBRA_BUILD: ${LIBRA_BUILD:-}
+    ports:
+      - "${LIBRA_PORT:-8000}:8000"
+    volumes:
+      # The database, the books and the embedding model, kept across restarts
+      # and new images.
+      - libra_data:/app/data
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LIBRA_DATABASE_URL: sqlite:////app/data/libra.db
+      # The books live on the same volume as the database, so a new container
+      # never has rows that point at files it does not have.
+      LIBRA_LIBRARY_DIR: /app/data/library
+    # The health check comes from the image (HEALTHCHECK in backend/Dockerfile).
+    restart: unless-stopped
+    deploy:
+      resources:
+        # Measured in docs/containers.md: about 150 MB idle, about 0.8 GB while
+        # the librarian's model is loaded.
+        limits:
+          memory: ${LIBRA_MEMORY_LIMIT:-2g}
+          cpus: "${LIBRA_CPU_LIMIT:-2}"
+        reservations:
+          memory: 256m
+
+volumes:
+  libra_data:

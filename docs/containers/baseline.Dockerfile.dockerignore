@@ -1,0 +1,6 @@
+# The baseline's own ignore file (BuildKit reads <Dockerfile>.dockerignore):
+# only what any first Dockerfile leaves out.
+.git
+**/node_modules
+**/.venv
+.env

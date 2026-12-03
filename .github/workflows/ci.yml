@@ -178,6 +178,14 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
 
+      # docker-compose.yml and .env.example in the repository root: the file
+      # must parse, with and without a .env made from the example.
+      - name: Check docker-compose.yml
+        run: |
+          docker compose config --quiet
+          cp .env.example .env
+          docker compose config --quiet
+
       # The context is the repository root because the image builds the client
       # from web/. See the top of backend/Dockerfile.
       - name: Build the image

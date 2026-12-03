@@ -180,8 +180,9 @@ libra/
 │   ├── evaluation.md
 │   └── specs/             # per-feature design docs and the Phase 1 plan
 ├── scripts/
-│   ├── run.sh             # build both halves and serve them on one origin
-│   └── docker-compose.yml
+│   └── run.sh             # build both halves and serve them on one origin
+├── docker-compose.yml     # the one container; see docs/containers.md
+├── .env.example           # the variables compose and the server read
 └── .github/workflows/
     ├── ci.yml
     └── release.yml    # image to GHCR + GitHub Release on a version bump
@@ -468,50 +469,86 @@ is the last thing libra can observe.
 ### Running with Docker
 
 The image holds the API and the web client, so it works like `scripts/run.sh`:
-one port, one address.
+one port, one address. Everything about the image and the container (what is
+in them, the variables, the architecture, what the machine needs, and the
+measured numbers) is in [`docs/containers.md`](docs/containers.md).
+
+The diploma build is on the `dev` branch, and these steps are for it. You need
+Docker Engine with Compose 2.24 or newer.
 
 ```bash
-docker compose -f scripts/docker-compose.yml up --build
+git clone https://github.com/eugene-chekan/libra.git
+cd libra
+git checkout dev
+cp .env.example .env
 ```
 
-`--build` builds the image from this checkout. Open `http://localhost:8000`. The
-database and the books live in the `libra_data` volume, so they survive
-restarts and rebuilds.
+Open `.env` and set `LIBRA_ADMIN_PASSWORD`: the first start then creates the
+admin `admin` with that password. `.env` is in `.gitignore`, so the password
+never reaches the repository. Then build the image from this checkout and
+start it in the background:
+
+```bash
+docker compose up --build -d
+```
+
+Open `http://localhost:8000` and sign in. Check that the container is running.
+After about 30 s, the first health check has run and it shows `(healthy)`:
+
+```bash
+docker compose ps
+```
+
+```bash
+curl http://localhost:8000/health
+```
+
+The second command answers `{"status":"ok","version":"0.3.0.dev1",...}`.
+
+- **Logs:** `docker compose logs -f`, one JSON object per line.
+- **Stop:** `docker compose down`. The database, the books and the model stay
+  in the `libra_data` volume. `docker compose down -v` deletes the volume too.
+- **No admin yet?** Leave `LIBRA_ADMIN_PASSWORD` empty and create one by hand.
+  It asks for the password:
+
+  ```bash
+  docker compose exec libra python -m app.cli create-admin --username yourname
+  ```
+
+- **The librarian:** an admin turns it on, and sets the LLM API key, on the
+  Librarian page of the admin panel. The first time, the server downloads its
+  model (0.21 GB) from Hugging Face into the volume.
+- **The published image instead of a build:** `docker compose up -d` without
+  `--build` pulls `ghcr.io/eugene-chekan/libra-experimental` (tag
+  `LIBRA_IMAGE_TAG`, default `latest`). It is built for `linux/amd64` and
+  `linux/arm64` on every merge into `dev`. Releases from `main` are
+  `ghcr.io/eugene-chekan/libra`, and how they are made is in
+  [`docs/architecture.md`](docs/architecture.md#version-numbers).
 
 The server in the container runs as the user `libra`, not as `root`. Each time
 the container starts, it first makes `libra` the owner of every file in the
 volume. So a volume from an older release, which `root` wrote, keeps working
 with no extra step.
 
-**Create the first account.** Unlike `run.sh`, the image does not make one
-unless you ask. Run this once. It asks for a password:
+#### Where each requirement is
 
-```bash
-docker compose -f scripts/docker-compose.yml exec backend python -m app.cli create-admin --username yourname
-```
-
-Or set `LIBRA_ADMIN_PASSWORD` (and, if you like, `LIBRA_ADMIN_USERNAME`, which
-is `admin` by default) for the container. Its first start then makes that admin.
-Once any account exists, the variable does nothing. This is for a host where you
-cannot run a command inside the container, such as Railway.
-
-**Run a published release instead of building.** Each release is pushed to
-`ghcr.io/eugene-chekan/libra` for `linux/amd64` and `linux/arm64`, so a
-Raspberry Pi or a NAS can run it. The tags are `0.2.4` (exactly that release),
-`0.2` (the newest patch of it) and `latest`. Compose pulls the image when it is
-not on the machine yet:
-
-```bash
-LIBRA_VERSION=0.2.4 docker compose -f scripts/docker-compose.yml up -d
-```
-
-Pin a version rather than using `latest`. To upgrade, back up the volume, change
-`LIBRA_VERSION`, then run `docker compose -f scripts/docker-compose.yml pull`
-and `up -d` again. The app applies migrations when it starts, and an older image
-may not run on a newer database, so keep the backup until the new one works.
-
-How a release is made is in
-[`docs/architecture.md`](docs/architecture.md#version-numbers).
+| Requirement | Where it is | How to check |
+|---|---|---|
+| A Dockerfile for each service | [`backend/Dockerfile`](backend/Dockerfile). libra is one service; [why](docs/containers.md#one-service) | `docker build -f backend/Dockerfile -t libra .` |
+| `.dockerignore` | [`.dockerignore`](.dockerignore) | The build context is small: the first build line `transferring context` shows a few MB |
+| `docker-compose.yml` | [`docker-compose.yml`](docker-compose.yml) | `docker compose config` prints it with the values filled in |
+| `.env.example` | [`.env.example`](.env.example) | `cp .env.example .env` then `docker compose config --quiet` prints nothing |
+| No keys or passwords in the repository | `.gitignore` has `.env`; every secret in `.env.example` is empty; the LLM key is stored in the database | `git ls-files \| grep '^\.env'` lists only `.env.example` |
+| Each image: purpose, base and why, size, optimizations | [docs/containers.md, The image](docs/containers.md#the-image) | `docker compose images` shows the size |
+| Each container: role, ports, volumes, variables, health check, limits | [docs/containers.md, The container](docs/containers.md#the-container) | `docker inspect libra-libra-1` |
+| Health check | `HEALTHCHECK` in [`backend/Dockerfile`](backend/Dockerfile) | `docker compose ps` shows `(healthy)` after about 30 s |
+| Limits | `deploy.resources` in [`docker-compose.yml`](docker-compose.yml) | `docker stats libra-libra-1` shows the memory limit (2 GiB) |
+| Not running as root | [`backend/docker-entrypoint.sh`](backend/docker-entrypoint.sh) | `docker compose exec libra stat -c %U /proc/1` prints `libra` |
+| List of environment variables | [docs/containers.md, Environment variables](docs/containers.md#environment-variables) | Compare with [`.env.example`](.env.example) |
+| Architecture scheme | [docs/containers.md, Architecture](docs/containers.md#architecture) | GitHub draws the diagrams |
+| Minimum RAM and CPU | [docs/containers.md, Requirements](docs/containers.md#requirements) | `docker stats` while the librarian indexes |
+| Metrics: build time, sizes before and after, cold start | [docs/containers.md, Metrics](docs/containers.md#metrics) | `scripts/container-metrics.sh --baseline` measures them again |
+| The image is checked on every pull request | The `docker` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | The job's steps on any pull request |
 
 ### Deploying to Railway
 

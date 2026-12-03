@@ -124,9 +124,10 @@ uv run ruff check --fix .          # lint, autofixing what's fixable
 uv run ruff format .               # format
 ```
 
-Docker: `docker compose -f scripts/docker-compose.yml up --build` (from repo root).
+Docker: `docker compose up --build` (from repo root; `docker-compose.yml` and
+`.env.example` are there, and `docs/containers.md` describes them).
 The image builds the client too, and it has no admin account until you run
-`exec backend python -m app.cli create-admin --username <name>` (see the README).
+`docker compose exec libra python -m app.cli create-admin --username <name>` (see the README).
 
 ### Client
 

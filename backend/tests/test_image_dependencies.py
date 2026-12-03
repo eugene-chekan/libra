@@ -1,0 +1,16 @@
+"""The server runs on the main dependencies alone, as the Docker image installs them."""
+
+import subprocess
+import sys
+
+
+def test_the_server_does_not_import_the_experiment_s_deepseek_client() -> None:
+    """openai is in the experiment group, which the image leaves out."""
+    result = subprocess.run(
+        [sys.executable, "-c", "import sys, app.main; print('openai' in sys.modules)"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert result.stdout.strip().splitlines()[-1] == "False"
