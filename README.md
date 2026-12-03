@@ -503,7 +503,8 @@ docker compose ps
 curl http://localhost:8000/health
 ```
 
-The second command answers `{"status":"ok","version":"0.3.0.dev1",...}`.
+The second command answers `{"status":"ok","version":"0.3.0.dev…",...}`,
+with the version in `backend/pyproject.toml`.
 
 - **Logs:** `docker compose logs -f`, one JSON object per line.
 - **Stop:** `docker compose down`. The database, the books and the model stay
