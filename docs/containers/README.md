@@ -11,6 +11,7 @@ and where each requirement of the containerization review is met.
 | The Docker files | on the branch [`dev`](https://github.com/eugene-chekan/libra/tree/dev): [`backend/Dockerfile`](https://github.com/eugene-chekan/libra/blob/dev/backend/Dockerfile), [`.dockerignore`](https://github.com/eugene-chekan/libra/blob/dev/.dockerignore), [`docker-compose.yml`](https://github.com/eugene-chekan/libra/blob/dev/docker-compose.yml), [`.env.example`](https://github.com/eugene-chekan/libra/blob/dev/.env.example) |
 | The full description | [`docs/containers.md`](https://github.com/eugene-chekan/libra/blob/dev/docs/containers.md) on `dev`: the image, the container, every variable, the diagrams, the requirements and the metrics |
 | The published image | `ghcr.io/eugene-chekan/libra-experimental`, built on every merge into `dev`, for `linux/amd64` and `linux/arm64` |
+| Deployed copy | Railway has two environments. `dev` runs the diploma build: Railway builds `backend/Dockerfile` from the branch `dev` after its CI passes, so it uses the files this page describes. `production` runs release 0.2.6 from `main` |
 | This page | the folder `docs/containers/` on the branch `docs/diploma` |
 
 **Why `dev`, not `main`.** `main` is the released product. The diploma work,
@@ -162,5 +163,3 @@ Every number, with how it was measured, is in
 - **This work is not released.** It is on `dev`. It reaches `main`, and the
   release image `ghcr.io/eugene-chekan/libra`, when the diploma's Phase 2
   ends and makes release 0.3.0.
-- **The deployed demo on Railway runs `main`.** The Docker files it uses are
-  the older ones of release 0.2.6.
