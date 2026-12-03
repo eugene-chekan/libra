@@ -57,6 +57,10 @@ To run it yourself, there are three ways.
 
 You need Docker and Git.
 
+These steps run release 0.2.6 from `main`. The diploma branch `dev` moves the
+compose file to the root and names the service `libra`; its steps are in the
+[containerization block](../containers/README.md).
+
 ```bash
 git clone https://github.com/eugene-chekan/libra.git
 ```
