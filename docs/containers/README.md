@@ -11,7 +11,7 @@ and where each requirement of the containerization review is met.
 | The Docker files | on the branch [`dev`](https://github.com/eugene-chekan/libra/tree/dev): [`backend/Dockerfile`](https://github.com/eugene-chekan/libra/blob/dev/backend/Dockerfile), [`.dockerignore`](https://github.com/eugene-chekan/libra/blob/dev/.dockerignore), [`docker-compose.yml`](https://github.com/eugene-chekan/libra/blob/dev/docker-compose.yml), [`.env.example`](https://github.com/eugene-chekan/libra/blob/dev/.env.example) |
 | The full description | [`docs/containers.md`](https://github.com/eugene-chekan/libra/blob/dev/docs/containers.md) on `dev`: the image, the container, every variable, the diagrams, the requirements and the metrics |
 | The published image | `ghcr.io/eugene-chekan/libra-experimental`, built on every merge into `dev`, for `linux/amd64` and `linux/arm64` |
-| Deployed copy | Railway has two environments. `dev` runs the diploma build: Railway builds `backend/Dockerfile` from the branch `dev` after its CI passes, so it uses the files this page describes. `production` runs release 0.2.6 from `main` |
+| Deployed copy | **[https://libra-dev.up.railway.app](https://libra-dev.up.railway.app)**, the health check at [/health](https://libra-dev.up.railway.app/health). Railway has two environments. `dev`, at this address, runs the diploma build: Railway builds `backend/Dockerfile` from the branch `dev` after its CI passes, so it uses the files this page describes. `production` runs release 0.2.6 from `main` |
 | This page | the folder `docs/containers/` on the branch `docs/diploma` |
 
 **Why `dev`, not `main`.** `main` is the released product. The diploma work,
