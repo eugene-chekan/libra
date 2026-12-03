@@ -160,6 +160,28 @@ fails, the admin panel shows the reason and a button to try again.
 For the demo on 6 January, the librarian should be turned on before the demo,
 so the model is already on disk.
 
+**The model is in memory only while it is used (2026-12-03).** The loaded model
+holds about 0.6 GB, and on Railway memory is paid for even while nobody asks
+anything. So the server unloads the model, and the passage vectors, after 5
+minutes unused (`IDLE_SECONDS` in `rag/indexer.py`). Then it asks the C library
+to give the freed memory back to the system (`malloc_trim`). Without that step
+the process stays at about 0.6 GB.
+
+Measured with the real model on 3 books:
+
+| | Process memory | Time |
+|---|---|---|
+| Model loaded, after indexing | 739 MB | |
+| Model unloaded | 143 MB | |
+| First question after the unload | 730 MB | 0.67 s |
+| Next question | 730 MB | 0.07 s |
+
+The model loads again for the next question, or when a new book waits to be
+indexed. The librarian stays `ready` while the model is unloaded: the state
+`downloading` means that the model has not loaded once since the server
+started. At start, the server loads the model once to check that it works,
+and unloads it 5 minutes later.
+
 ### 5. What a reply holds
 
 **Decision: a list of citations, as many as an admin sets (author,
@@ -221,9 +243,11 @@ already has the chunker and BM25, dense and RRF search (#163).
 
 ## Things to watch
 
-- **The vector index lives in memory.** `VectorIndex` loads every vector once.
-  A book indexed later must reach it: reload the index after each book is
-  indexed, or load it for each search. Measure before choosing.
+- **The vector index lives in memory.** `VectorIndex` loads every vector once,
+  and loads them again after a book is indexed or deleted. It is dropped with
+  the model when the model is unloaded (decision 4).
+- **Embed a few passages at a time.** fastembed's default batch of 256 made
+  indexing use about 12 GB. `EMBED_BATCH` is 4, and indexing uses under 1 GB.
 - **One process indexes at a time.** Two uploads at once must not index the
   same book twice. The unique key on `(book_id, chunker_version, position)`
   already refuses a second copy of a chunk.

@@ -26,7 +26,7 @@ from app.librarian import (
 )
 from app.models import Book
 from rag.index import index_library_book
-from rag.indexer import INDEXING, MODEL_FAILED, NO_LLM, OFF, Indexer
+from rag.indexer import IDLE_SECONDS, INDEXING, MODEL_FAILED, NO_LLM, OFF, Indexer
 from rag.search import TEXT_METHODS
 from tests.corpus_helpers import chapters_book
 from tests.fake_embedder import FakeEmbedder
@@ -249,3 +249,16 @@ def test_an_admin_sets_the_method_and_an_unknown_one_is_refused(admin_client: Te
     )
     assert admin_client.patch("/settings", json={"librarian_method": "dense"}).status_code == 200
     assert admin_client.get("/settings").json()["librarian_method"] == "dense"
+
+
+def test_a_question_after_the_model_was_unloaded_loads_it_and_searches_by_meaning(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    quiet_indexer._last_used -= IDLE_SECONDS
+    assert quiet_indexer.unload_if_idle()
+
+    chunks = reply(session, settings, "dunec2w4")
+
+    assert chunks[1]["summary"] == "Searched 1 of 1 books · bm25+dense"
+    assert citations(chunks)
+    assert quiet_indexer.model_loaded()

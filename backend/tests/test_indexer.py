@@ -15,9 +15,11 @@ from app.config import Settings, get_settings
 from app.db import get_engine, run_migrations
 from app.instance_settings import LIBRARIAN_ENABLED, LLM_API_KEY
 from app.models import Book, IndexFailure
+from rag import indexer as indexer_module
 from rag.index import indexed_book_ids
 from rag.indexer import (
     DOWNLOADING,
+    IDLE_SECONDS,
     INDEXING,
     MODEL_FAILED,
     NO_LLM,
@@ -304,3 +306,93 @@ def test_a_failed_model_names_the_reason_fastembed_logged(
         "ValueError: Could not load model BAAI/bge-base-en-v1.5 from any source. "
         "(Could not download model from HuggingFace: [Errno 13] Permission denied)"
     )
+
+
+class Clock:
+    """Seconds that move only when a test moves them."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@pytest.fixture(name="idle")
+def idle_fixture(
+    session: Session, settings: Settings, tmp_path: Path
+) -> tuple[Indexer, Clock, Loads]:
+    """An indexer that has indexed one book, with a clock the test moves."""
+    add_books(session, settings, tmp_path, 1)
+    instance_settings.update(session, READY_SETTINGS)
+    clock, loads = Clock(), Loads()
+    indexer = Indexer(loads, background=False, clock=clock)
+    indexer.run_once(session, settings)
+    return indexer, clock, loads
+
+
+def test_an_idle_model_and_its_vectors_are_unloaded_and_the_librarian_stays_ready(
+    session: Session, settings: Settings, idle: tuple[Indexer, Clock, Loads]
+) -> None:
+    indexer, clock, _ = idle
+    indexer.vectors(session, settings)
+
+    clock.now += IDLE_SECONDS - 1
+    assert not indexer.unload_if_idle()
+    clock.now += 1
+    assert indexer.unload_if_idle()
+
+    assert not indexer.model_loaded()
+    assert indexer._vectors is None
+    assert indexer.status(session, settings).state == READY
+
+
+def test_a_model_in_use_is_not_unloaded_and_its_idle_time_starts_after_the_use(
+    settings: Settings, idle: tuple[Indexer, Clock, Loads]
+) -> None:
+    indexer, clock, _ = idle
+
+    with indexer.using_model(settings):
+        clock.now += IDLE_SECONDS * 2
+        assert not indexer.unload_if_idle()
+
+    assert not indexer.unload_if_idle()
+    clock.now += IDLE_SECONDS
+    assert indexer.unload_if_idle()
+
+
+def test_an_unloaded_model_is_loaded_again_when_it_is_needed(
+    session: Session, settings: Settings, idle: tuple[Indexer, Clock, Loads], tmp_path: Path
+) -> None:
+    indexer, clock, loads = idle
+    clock.now += IDLE_SECONDS
+    indexer.unload_if_idle()
+
+    assert indexer.run_once(session, settings) == 0
+    assert loads.calls == 1
+
+    add(session, settings, chapters_book(tmp_path, "new.epub", [30]))
+    assert indexer.run_once(session, settings) == 1
+    assert loads.calls == 2
+    assert indexer.model_loaded()
+
+
+def test_the_worker_thread_unloads_the_idle_model(
+    installation: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(indexer_module, "IDLE_SECONDS", 0)
+    monkeypatch.setattr(indexer_module, "IDLE_CHECK_SECONDS", 0.05)
+    settings = get_settings()
+    with Session(get_engine()) as session:
+        add_books(session, settings, tmp_path, 1)
+        instance_settings.update(session, READY_SETTINGS)
+    indexer = Indexer(Loads())
+
+    indexer.wake()
+
+    for _ in range(200):
+        if indexer._loaded_once and not indexer.model_loaded():
+            break
+        threading.Event().wait(0.05)
+    assert indexer._loaded_once
+    assert not indexer.model_loaded()
