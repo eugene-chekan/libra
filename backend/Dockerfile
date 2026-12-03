@@ -4,7 +4,7 @@
 #
 #   docker build -f backend/Dockerfile .
 #
-# scripts/docker-compose.yml does this for you.
+# docker-compose.yml, in the repository root, does this for you.
 #
 # Four stages. The image gets the same wheel that scripts/run.sh builds, so a
 # file missing from the wheel fails here as well.
@@ -37,7 +37,10 @@ RUN uv build --wheel --out-dir /dist
 
 # 3. The virtual environment, on the target CPU, because some dependencies ship
 #    compiled code. Versions come from uv.lock. That layer comes before the
-#    wheel, so a code change does not reinstall the dependencies.
+#    wheel, so a code change does not reinstall the dependencies. The app goes
+#    into /opt/app, not into the environment: then a code change makes a new
+#    layer of about 2 MB, not a new copy of the 280 MB environment, and a
+#    server that updates downloads only that.
 FROM python:${PYTHON_VERSION}-slim AS venv
 ARG UV_VERSION
 RUN pip install --no-cache-dir uv==${UV_VERSION}
@@ -49,18 +52,20 @@ WORKDIR /src
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY --from=wheel /dist /dist
-RUN uv pip install --python /opt/venv/bin/python --no-deps /dist/*.whl
+RUN uv pip install --python /opt/venv/bin/python --no-deps --target /opt/app /dist/*.whl
 
 # 4. What runs. No uv, no Node and no source tree.
 FROM python:${PYTHON_VERSION}-slim
 COPY --from=venv /opt/venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
+COPY --from=venv /opt/app /opt/app
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH=/opt/app
 WORKDIR /app
 
 # The server does not run as root. It runs as this user, so a fault in the
 # server cannot change the image or anything else that root owns. The number
 # is fixed, so that the owner of the data is the same in every build.
-# /app/data is where scripts/docker-compose.yml puts the data volume. A new
+# /app/data is where docker-compose.yml puts the data volume. A new
 # volume starts as a copy of this folder, and so belongs to `libra` at once.
 RUN useradd --system --uid 1000 --user-group --home-dir /app --shell /usr/sbin/nologin libra     && mkdir /app/data     && chown libra:libra /app /app/data
 

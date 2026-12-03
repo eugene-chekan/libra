@@ -13,6 +13,9 @@ docs
 **/.pytest_cache
 **/.ruff_cache
 
+# The local .env holds passwords: it is not sent to the build at all.
+.env
+
 # Data, never part of an image.
 **/*.db
 **/*.sqlite3

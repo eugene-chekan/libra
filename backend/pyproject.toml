@@ -20,7 +20,6 @@ dependencies = [
     "fastembed>=0.9.0",
     # The vectors and the search maths; fastembed also needs it.
     "numpy>=2.0",
-    "openai>=3.31.0",
     # fastembed logs why a model download failed through loguru; the indexer reads it.
     "loguru>=0.7",
 ]
@@ -37,6 +36,9 @@ dev = [
 ]
 experiment = [
     "matplotlib>=3.11.2",
+    # The DeepSeek client. Only the experiment's commands call DeepSeek, so the
+    # Docker image, which installs no extra group, leaves it out (29 MB).
+    "openai>=3.31.0",
     "scipy>=1.18.1",
 ]
 
