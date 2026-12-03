@@ -35,6 +35,11 @@ each group of fixes merged after that, in its own small PR: `0.2.1` is the
 first group after Phase 4. A fix PR never changes the version itself. See
 "Version numbers" in `docs/architecture.md`.
 
+**On `dev`, the version is `0.3.0.devN`.** After each feat or fix PR merges
+into `dev`, open a small PR into `dev` that moves N by one: `0.3.0.dev1`, then
+`0.3.0.dev2`. A feat or fix PR never changes the version itself. The DEV badge
+shows this number, so each deploy to the dev environment can be told apart.
+
 **Merging the version PR publishes a release.** `.github/workflows/release.yml`
 sees a version with no tag, pushes the Docker image to GHCR, and creates the tag
 and the GitHub Release. So change the version only when you mean to release.
