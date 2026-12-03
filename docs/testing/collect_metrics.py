@@ -53,7 +53,7 @@ def git(*args: str) -> str:
 
 def when(stamp: str) -> datetime:
     """Parse a GitHub timestamp."""
-    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    return datetime.fromisoformat(stamp)
 
 
 def fetch_ci() -> None:
@@ -66,14 +66,14 @@ def fetch_ci() -> None:
             break
         page += 1
     with open(OUT / "ci-runs.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["run", "created", "conclusion", "event", "branch", "title"])
         for r in runs:
             w.writerow(
                 [r["id"], r["created_at"], r["conclusion"], r["event"], r["head_branch"], r["display_title"]]
             )
     with open(OUT / "ci-jobs.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["run", "job", "conclusion", "seconds"])
         for r in runs:
             for j in gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=50")["jobs"]:
@@ -87,7 +87,10 @@ def count_tests(commit: str) -> tuple[int, int, int]:
 
     def grep(pattern: str, *paths: str) -> int:
         out = subprocess.run(
-            ["git", "grep", "-h", "-E", pattern, commit, "--", *paths], capture_output=True, text=True
+            ["git", "grep", "-h", "-E", pattern, commit, "--", *paths],
+            check=False,
+            capture_output=True,
+            text=True,
         ).stdout
         return len(out.splitlines())
 
@@ -101,7 +104,7 @@ def count_tests(commit: str) -> tuple[int, int, int]:
 def fetch_trend() -> None:
     """Write the number of tests on the dev branch at each date of TREND_DATES."""
     with open(OUT / "test-trend.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["date", "commit", "pytest", "vitest", "playwright"])
         for day in TREND_DATES:
             commit = git("rev-list", "-1", "--first-parent", f"--before={day}", BRANCH).strip()
@@ -165,7 +168,7 @@ def draw() -> None:
     fig.savefig(OUT / "test-trend.png", dpi=150)
 
     with open(OUT / "ci-monthly.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["month", "runs", "failed", "pass_rate", *[f"{j}_median_s" for j in JOBS]])
         for m, p, x in zip(months, passed, failed, strict=True):
             medians = [int(statistics.median(seconds[(j, m)])) if seconds[(j, m)] else "" for j in JOBS]

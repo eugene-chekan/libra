@@ -7,7 +7,6 @@ import { expect, test, type Page } from '@playwright/test'
  * Each test is one case: its id is in the title, and each expected result is a screenshot.
  */
 
-
 const ADMIN = process.env.LIBRA_MT_ADMIN ?? 'admin'
 const PASSWORD = process.env.LIBRA_MT_PASSWORD ?? ''
 const BOOKS = process.env.LIBRA_MT_BOOKS ?? ''
@@ -107,7 +106,10 @@ test('TC-07 upload the same EPUB a second time', async ({ page }) => {
 
 test('TC-08 open a book and read it', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: /Prince Otto/ }).first().click()
+  await page
+    .getByRole('link', { name: /Prince Otto/ })
+    .first()
+    .click()
   await expect(page.getByRole('heading', { name: /Prince Otto/, level: 1 })).toBeVisible()
   await shot(page, 'TC-08a')
   await page.getByRole('link', { name: 'Start Reading' }).click()
@@ -121,7 +123,10 @@ test('TC-08 open a book and read it', async ({ page }) => {
 
 test('TC-09 edit a book: the year field, boundary values', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: /Prince Otto/ }).first().click()
+  await page
+    .getByRole('link', { name: /Prince Otto/ })
+    .first()
+    .click()
   const results: string[] = []
   for (const year of ['19x5', '-500', '99999', '1885']) {
     await page.getByRole('button', { name: 'Edit Book' }).click()
@@ -168,7 +173,10 @@ test('TC-11 make a shelf and put a book on it', async ({ page }) => {
   await shot(page, 'TC-11a')
   await page.getByRole('button', { name: 'Close' }).click()
   await page.goto('/library')
-  await page.getByRole('link', { name: /Prince Otto/ }).first().click()
+  await page
+    .getByRole('link', { name: /Prince Otto/ })
+    .first()
+    .click()
   await shot(page, 'TC-11b')
 })
 
@@ -224,7 +232,13 @@ test('TC-16 an admin turns the librarian on, and the books are indexed', async (
     'e-m-forster_aspects-of-the-novel.epub',
   ]) {
     const response = await page.request.post('/api/books/upload', {
-      multipart: { file: { name: file, mimeType: 'application/epub+zip', buffer: readFileSync(`${BOOKS}/${file}`) } },
+      multipart: {
+        file: {
+          name: file,
+          mimeType: 'application/epub+zip',
+          buffer: readFileSync(`${BOOKS}/${file}`),
+        },
+      },
     })
     test.info().annotations.push({ type: 'upload', description: `${file}: ${response.status()}` })
   }
@@ -241,7 +255,9 @@ test('TC-16 an admin turns the librarian on, and the books are indexed', async (
     .poll(
       async () => {
         const progress = await (await page.request.get('/api/settings/librarian')).json()
-        return progress.state === 'ready' && progress.indexed === progress.books ? 'ready' : progress.state
+        return progress.state === 'ready' && progress.indexed === progress.books
+          ? 'ready'
+          : progress.state
       },
       { timeout: 900_000, intervals: [5_000] }
     )
@@ -253,9 +269,13 @@ test('TC-16 an admin turns the librarian on, and the books are indexed', async (
 })
 
 async function ask(page: Page, question: string) {
+  const summaries = page.getByText(/Searched \d+ of \d+ books/)
+  const before = await summaries.count()
   await page.getByLabel('Ask about your library').fill(question)
   await page.getByRole('button', { name: 'Send' }).click()
-  await expect(page.getByText(/Searched \d+ of \d+ books/).last()).toBeVisible({ timeout: 60_000 })
+  await expect(summaries).toHaveCount(before + 1, { timeout: 60_000 })
+  await page.waitForTimeout(1500)
+  await page.getByText(question).last().scrollIntoViewIfNeeded()
 }
 
 test('TC-17 ask the librarian a question the books answer', async ({ page }) => {
@@ -263,8 +283,11 @@ test('TC-17 ask the librarian a question the books answer', async ({ page }) => 
   await page.getByRole('button', { name: 'Librarian' }).click()
   await ask(page, 'What does Forster mean by flat and round characters?')
   await shot(page, 'TC-17a')
-  await page.getByRole('link', { name: /^Cited book/ }).first().click()
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page
+    .getByRole('link', { name: /^Cited book/ })
+    .first()
+    .click()
+  await expect(page.locator('h1', { hasText: 'Aspects of the Novel' })).toBeVisible()
   await shot(page, 'TC-17b')
 })
 
@@ -298,7 +321,9 @@ test('TC-20 a reader who is not an admin cannot open the admin pages', async ({ 
   await page.waitForTimeout(1000)
   await shot(page, 'TC-20')
   const status = (await page.request.get('/api/users')).status()
-  test.info().annotations.push({ type: 'observed', description: `GET /api/users as a reader: ${status}` })
+  test
+    .info()
+    .annotations.push({ type: 'observed', description: `GET /api/users as a reader: ${status}` })
   expect(status).toBe(403)
 })
 

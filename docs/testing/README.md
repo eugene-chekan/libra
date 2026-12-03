@@ -41,7 +41,7 @@ most tests. Section 3 has the plan.
 - 1,006 server tests (pytest), 764 client component tests (Vitest), 77
   browser tests (Playwright). All pass on `cdc9964`.
 - 22 manual test cases, run on 3 December 2026 against a fresh installation,
-  with 35 screenshots.
+  with 36 screenshots.
 - A search-quality test: 415 questions, 6 search methods, recall@10 with
   confidence intervals and significance tests.
 - A script that collects the CI history and draws the charts.
@@ -54,7 +54,7 @@ most tests. Section 3 has the plan.
 | Server code coverage (lines and branches) | **95.1 %** (CI fails below 90 %) |
 | Client component tests | 764 passed, 0 failed; 46 s |
 | Browser tests | 77, all passed in CI; 153 s median in December |
-| Manual test cases | 22 run: 20 as expected, **2 found defects** |
+| Manual test cases | 22 run: 19 as expected, **3 found defects** |
 | CI runs | 329; 313 passed, 16 failed: a **95.1 %** pass rate |
 | Search quality (the Librarian's method) | recall@10 = **0.860** on 415 questions |
 
@@ -62,9 +62,10 @@ most tests. Section 3 has the plan.
 
 1. The automated tests are wide and they work. Coverage is 95.1 %. In 16 CI
    runs they caught a broken change, and each one was fixed.
-2. The manual cases found 2 defects that the automated tests miss, both in
+2. The manual cases found 3 defects that the automated tests miss. Each is
    input that is valid in form but wrong in meaning: the same book uploaded
-   twice, and a year like 99999. Section 7 has them.
+   twice, a year like 99999, and a nonsense question that still gets
+   "matching" passages. Section 7 has them.
 3. The search test chose the Librarian's method on data, not on opinion:
    `bm25+dense` finds the right passage in its first 10 for 86 % of the
    questions. LLM-written descriptors did not help.
@@ -232,6 +233,11 @@ one case after another, against a fresh installation. A screenshot was taken at
 each expected result. So the round is repeatable, and every result has a
 picture.
 
+The first full run had 2 errors in the script itself, not in the app: in
+TC-17 it looked for the book's heading in a way that the open panel hides, and
+in TC-19 it read the reply to the previous question. Both were fixed, and the
+2 cases were run again on the same installation.
+
 ## 7. The execution report
 
 ### Environment
@@ -254,7 +260,7 @@ picture.
 | Server, pytest with coverage | 1,006 | 1,003 | 0 | 3 | 151 s |
 | Client, Vitest | 764 | 764 | 0 | 0 | 46 s |
 | Browser, Playwright (CI, run [47219818736](https://github.com/eugene-chekan/libra/actions/runs/47219818736)) | 77 | 77 | 0 | 0 | 153 s median |
-| Manual cases | 22 | 20 as expected | **2 defects** | 0 | see [`manual-cases.md`](manual-cases.md) |
+| Manual cases | 22 | 19 as expected | **3 defects** | 0 | see [`manual-cases.md`](manual-cases.md) |
 
 The 3 skipped server tests load the real embedding model; they run with
 `LIBRA_TEST_MODELS=1`.
@@ -265,8 +271,12 @@ The 3 skipped server tests load the real embedding model; they run with
 |---|---|---|---|---|---|
 | **D-1** | TC-07 | The same EPUB can be uploaded twice. The library then holds 2 copies of the book, with no warning. The server already stores each file's SHA-256 hash, but does not check it ([screenshot](screenshots/TC-07.png)) | The second upload is refused, or the reader is warned and asked | Medium: a confusing library, wasted disk; no data lost | Open |
 | **D-2** | TC-09 | The year field accepts any whole number: `-500` and `99999` are saved and shown ([screenshot](screenshots/TC-09-99999.png)). Text like `19x5` is refused, as it should be | A year in a sensible range, for example 0 to the current year, or a clear message | Low: wrong data only by mistake | Open |
+| **D-3** | TC-19 | A nonsense question (`qwzx flarb snorkel 7731`) gets 3 passages from *Huntingtower* that have nothing to do with it, under "Here are the passages in your library that match your question." Embedding search always returns the nearest passages, and the reply has no minimum score ([screenshot](screenshots/TC-19.png)) | No passages, or a reply that says they are only the closest found, not a match | Medium: the reader can be misled | Open |
 
-Neither defect is in the diploma's part. Both are in the library platform.
+D-1 and D-2 are in the library platform. D-3 is in the diploma's part, the
+Librarian. The experiment measured how often the right passage is in the first
+10. It did not measure what happens when no passage is right, because every
+test question had an answer in the books. D-3 shows that gap.
 
 ### Defects found earlier, and how each was retested
 
@@ -423,24 +433,27 @@ judgement, and are not filled in. They check the result; they do not change it.
 | Server unit and API tests | Most regressions; every security guess | Low: 151 s, in CI | Rules, edge cases, security inputs | What the screen shows |
 | Client component tests | Type and state errors (for example 2026-08-23) | Low: 46 s | Each screen alone, with a fake API | Rules only the real server has |
 | Browser tests | Defect #80; the reader's progress; layout breaks | Medium: 153 s, needs a server | Whole flows, as a person does them | Many inputs: each case is slow |
-| Manual cases | D-1, D-2 | High: a person's time | Inputs that are valid in form but wrong in meaning | Repeating after each change |
+| Manual cases | D-1, D-2, D-3 | High: a person's time | Inputs that are valid in form but wrong in meaning | Repeating after each change |
 | The search test | The best method; that descriptors do not help | High once, then a script | The quality of results, which no pass/fail test can check | Needs a labelled question set |
 
 **Conclusion.** No single method was enough. The automated tests catch
 regressions cheaply, and CI makes them run every time. The manual cases found
-the 2 defects the automated tests did not think to check. The search test
+the 3 defects the automated tests did not think to check. The search test
 answered a question that pass/fail tests cannot: how good the answers are.
 
 **Recommendations.**
 
 1. Fix D-1 and D-2, each with a test first, as the earlier fixes were.
-2. Measure the client's coverage: add `@vitest/coverage-v8` and a CI gate like
+2. For D-3, add questions with no answer in the books to the search test, and
+   choose a minimum score from them. Below it, the Librarian says it found
+   nothing that matches.
+3. Measure the client's coverage: add `@vitest/coverage-v8` and a CI gate like
    the server's.
-3. Turn TC-07 and TC-09 into automated tests, so the two defects cannot come
-   back.
-4. Run the search test again when the chunker or the model changes, and
+4. Turn TC-07, TC-09 and TC-19 into automated tests, so the defects cannot
+   come back.
+5. Run the search test again when the chunker or the model changes, and
    compare with this run.
-5. Add a second browser engine before the app is used outside a household.
+6. Add a second browser engine before the app is used outside a household.
 
 ## 11. How to reproduce
 
@@ -515,7 +528,7 @@ uv run --no-project --with matplotlib python docs/testing/collect_metrics.py
 | 3. A feature breakdown that the testing is based on | [Section 2](#2-the-system-broken-into-testable-parts) | Each row names its test files; open them on `dev` |
 | 4. Manual test cases with preconditions, steps, expected results, priority | [`manual-cases.md`](manual-cases.md), [section 6](#6-the-manual-test-cases) | Run any case by hand on https://libra-dev.up.railway.app |
 | 5. Several testing metrics, measured | [Section 8](#8-metrics): pass rate, coverage, run time, test counts; [section 9](#9-the-search-quality-test-the-diploma-experiment): recall | `uv run pytest --cov` prints the coverage |
-| 6. Qualitative findings | D-1 and D-2 in [section 7](#7-the-execution-report), with screenshots | Open `screenshots/TC-07.png` and `TC-09-99999.png` |
+| 6. Qualitative findings | D-1, D-2 and D-3 in [section 7](#7-the-execution-report), with screenshots | Open `screenshots/TC-07.png`, `TC-09-99999.png` and `TC-19.png` |
 | 7. An execution report: defects, environment, retests, artifacts | [Section 7](#7-the-execution-report) | The run ids link to GitHub Actions logs |
 | 8. A professional testing tool, its setup and purpose | [Section 4](#4-tools-and-how-they-are-set-up): pytest, Playwright, Vitest, GitHub Actions | The configuration files linked in the table |
 | 9. A Git repository with history and docs to reproduce | The repository; [section 11](#11-how-to-reproduce) | Follow section 11 |
@@ -525,7 +538,7 @@ uv run --no-project --with matplotlib python docs/testing/collect_metrics.py
 
 | Requirement | Where it is | How to check |
 |---|---|---|
-| 1. A combined strategy (functional, non-functional, exploratory, regression), justified by risk | Section 3. Functional: all levels. Non-functional: security inputs, accessibility (`jsx-a11y`, role-based locators), memory (`test_indexer.py`), the Docker image checks. Regression: CI on every PR. Exploratory: TC-07, TC-09 | The risk column of section 2 |
+| 1. A combined strategy (functional, non-functional, exploratory, regression), justified by risk | Section 3. Functional: all levels. Non-functional: security inputs, accessibility (`jsx-a11y`, role-based locators), memory (`test_indexer.py`), the Docker image checks. Regression: CI on every PR. Exploratory: TC-07, TC-09, TC-19 | The risk column of section 2 |
 | 2. Test design techniques, and what they gave | [Section 5](#5-test-design-techniques): equivalence classes, boundary values, a decision table, a state diagram, error guessing | The named tests in `test_upload.py`, `test_librarian.py`, `test_indexer.py` |
 | 3. Prioritization or risk-based testing, with measurable impact | Risk per part (section 2), priority per case (section 6). The high-risk parts have the most tests and the highest coverage: `rag/` 98.5 %, the routers 95.4 % | The coverage table in section 8 |
 | 4a. Metrics collected, shown and explained | [Section 8](#8-metrics): 3 charts, with "what it says" | The PNG files in [`metrics/`](metrics/) |
@@ -537,13 +550,13 @@ uv run --no-project --with matplotlib python docs/testing/collect_metrics.py
 | 9. Comparing methods, conclusions, recommendations | [Section 10](#10-comparing-the-testing-methods) | — |
 
 Item 5 of the maximum (qualitative: exploratory sessions with charters,
-heuristic evaluation) is not claimed. TC-07 and TC-09 were exploratory, but
+heuristic evaluation) is not claimed. TC-07, TC-09 and TC-19 were exploratory, but
 they were not run as timed sessions with charters.
 
 ## 13. What is not done yet
 
-- **D-1 and D-2 are open.** They were found on 3 December, the day this page
-  was written.
+- **D-1, D-2 and D-3 are open.** They were found on 3 December, the day this
+  page was written.
 - **Client coverage is not measured** (section 3).
 - **Checks 3, 5 and 6 of the experiment** wait for the author's judgement.
 - **The manual cases ran once,** through a scripted browser. They have not been
