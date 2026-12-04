@@ -269,9 +269,9 @@ The 3 skipped server tests load the real embedding model; they run with
 
 | Id | Found by | What happens | Expected | Severity | State |
 |---|---|---|---|---|---|
-| **D-1** | TC-07 | The same EPUB can be uploaded twice. The library then holds 2 copies of the book, with no warning. The server already stores each file's SHA-256 hash, but does not check it ([screenshot](screenshots/TC-07.png)) | The second upload is refused, or the reader is warned and asked | Medium: a confusing library, wasted disk; no data lost | Open |
-| **D-2** | TC-09 | The year field accepts any whole number: `-500` and `99999` are saved and shown ([screenshot](screenshots/TC-09-99999.png)). Text like `19x5` is refused, as it should be | A year in a sensible range, for example 0 to the current year, or a clear message | Low: wrong data only by mistake | Open |
-| **D-3** | TC-19 | A nonsense question (`qwzx flarb snorkel 7731`) gets 3 passages from *Huntingtower* that have nothing to do with it, under "Here are the passages in your library that match your question." Embedding search always returns the nearest passages, and the reply has no minimum score ([screenshot](screenshots/TC-19.png)) | No passages, or a reply that says they are only the closest found, not a match | Medium: the reader can be misled | Open |
+| **D-1** ([#235](https://github.com/eugene-chekan/libra/issues/235)) | TC-07 | The same EPUB can be uploaded twice. The library then holds 2 copies of the book, with no warning. The server already stores each file's SHA-256 hash, but does not check it ([screenshot](screenshots/TC-07.png)) | The second upload is refused, or the reader is warned and asked | Medium: a confusing library, wasted disk; no data lost | Open, in the tracker |
+| **D-2** ([#236](https://github.com/eugene-chekan/libra/issues/236)) | TC-09 | The year field accepts any whole number: `-500` and `99999` are saved and shown ([screenshot](screenshots/TC-09-99999.png)). Text like `19x5` is refused, as it should be | A year in a sensible range, for example 0 to the current year, or a clear message | Low: wrong data only by mistake | Open, in the tracker |
+| **D-3** ([#237](https://github.com/eugene-chekan/libra/issues/237)) | TC-19 | A nonsense question (`qwzx flarb snorkel 7731`) gets 3 passages from *Huntingtower* that have nothing to do with it, under "Here are the passages in your library that match your question." Embedding search always returns the nearest passages, and the reply has no minimum score ([screenshot](screenshots/TC-19.png)) | No passages, or a reply that says they are only the closest found, not a match | Medium: the reader can be misled | Open, in the tracker |
 
 D-1 and D-2 are in the library platform. D-3 is in the diploma's part, the
 Librarian. The experiment measured how often the right passage is in the first
@@ -280,7 +280,7 @@ test question had an answer in the books. D-3 shows that gap.
 
 ### Defects found earlier, and how each was retested
 
-The tracker holds 5 closed `bug` issues. The rule is that a fix comes with a
+Before this round, the tracker held 5 closed `bug` issues. The rule is that a fix comes with a
 test that fails without the fix. That test is the retest, and CI runs it on
 every change after.
 
@@ -555,8 +555,11 @@ they were not run as timed sessions with charters.
 
 ## 13. What is not done yet
 
-- **D-1, D-2 and D-3 are open.** They were found on 3 December, the day this
-  page was written.
+- **D-1, D-2 and D-3 are open,** as issues
+  [#235](https://github.com/eugene-chekan/libra/issues/235),
+  [#236](https://github.com/eugene-chekan/libra/issues/236) and
+  [#237](https://github.com/eugene-chekan/libra/issues/237). They were found on
+  3 December, the day this page was written.
 - **Client coverage is not measured** (section 3).
 - **Checks 3, 5 and 6 of the experiment** wait for the author's judgement.
 - **The manual cases ran once,** through a scripted browser. They have not been

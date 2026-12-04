@@ -134,7 +134,7 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
 - **Expected:** the upload is refused, or the reader is told that the book is
   already in the library.
 - **Actual:** the book was added a second time, with no warning. The library
-  shows "2 books", both "Prince Otto". **Defect D-1.**
+  shows "2 books", both "Prince Otto". **Defect D-1** ([#235](https://github.com/eugene-chekan/libra/issues/235)).
 - **Evidence:** [TC-07.png](screenshots/TC-07.png)
 
 ## Books
@@ -173,7 +173,7 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
   | `99999` | **Saved**, and shown as "EPUB · 99999" |
   | `1885` | Saved. Correct |
 
-  **Defect D-2.**
+  **Defect D-2** ([#236](https://github.com/eugene-chekan/libra/issues/236)).
 - **Evidence:** [TC-09-19x5.png](screenshots/TC-09-19x5.png), [TC-09--500.png](screenshots/TC-09--500.png), [TC-09-99999.png](screenshots/TC-09-99999.png), [TC-09-1885.png](screenshots/TC-09-1885.png)
 
 ### TC-10 Find a book with the library search
@@ -301,7 +301,7 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
   2. Ask `qwzx flarb snorkel 7731`.
 - **Expected:** the Librarian answers without an error. It shows no passage,
   or makes clear that the passages are only the closest it found.
-- **Actual:** No error. But the reply showed 3 passages from *Huntingtower* that have nothing to do with the question, under the line "Here are the passages in your library that match your question." The reader is told that unrelated text matches. **Defect D-3.**
+- **Actual:** No error. But the reply showed 3 passages from *Huntingtower* that have nothing to do with the question, under the line "Here are the passages in your library that match your question." The reader is told that unrelated text matches. **Defect D-3** ([#237](https://github.com/eugene-chekan/libra/issues/237)).
 - **Evidence:** [TC-19.png](screenshots/TC-19.png)
 
 ## Roles, sessions and layout
