@@ -11,7 +11,7 @@ for the Diploma Project (2026/27)".
 |---|---|
 | `ba.md` | The text. Edit this, not the DOCX. |
 | `references.md` | The sources, one `@key: entry` line each, in IEEE style |
-| `../build_docx.py` | Shared with the database block. Turns `ba.md` into `out/BA_Chekan_Yauheni.docx` (the `file:` line at the top of `ba.md`) |
+| `../build_docx.py` | Shared with the database block and the explanatory note. Turns `ba.md` into `out/BA_Chekan_Yauheni.docx` (the `file:` line at the top of `ba.md`). The blocks keep IEEE numbers; only the note uses Chicago footnotes (`docs/note/README.md`) |
 | `diagrams/*.puml` | PlantUML sources for the diagrams |
 | `diagrams/*.png` | The rendered diagrams and screenshots. The build puts each one where `ba.md` names it. |
 

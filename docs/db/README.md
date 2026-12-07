@@ -35,8 +35,9 @@ top of `database.md`). Git ignores the `out` folder. Open the result in Word
 and answer **Yes** when it asks to update fields. That fills in the table of
 contents and its page numbers.
 
-`docs/build_docx.py` is shared with the BA block. What it understands in a
-source file is listed in [docs/ba/README.md](../ba/README.md). One thing is
+`docs/build_docx.py` is shared with the BA block and the explanatory note.
+What it understands in a source file is listed in
+[docs/ba/README.md](../ba/README.md). One thing is
 used only here: a block between two lines of three backticks is written as
 code, in a small fixed-width font.
 

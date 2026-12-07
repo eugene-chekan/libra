@@ -4,23 +4,34 @@ Run from the repository root, with the source file as the argument:
 
     uv run --no-project --with python-docx python docs/build_docx.py docs/ba/ba.md
     uv run --no-project --with python-docx python docs/build_docx.py docs/db/database.md
+    uv run --no-project --with python-docx python docs/build_docx.py docs/note/note.md
 
 The script reads `references.md` and `diagrams/` from the folder of the
 source, and writes to `out/` in that folder. Word asks to update fields when
 it opens the file; answer Yes, so the table of contents gets its page numbers.
+
+A source with `style: note` in its header is the explanatory note: it gets the
+form of section 7 of the department's guide, and Chicago footnotes (`chicago.py`).
+The blocks keep their own form and IEEE numbers.
 """
 
 import re
 import sys
 from pathlib import Path
 
+import chicago
 from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
 from docx.image.image import Image as DocxImage
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
+from docx.opc.constants import CONTENT_TYPE, RELATIONSHIP_TYPE
+from docx.opc.packuri import PackURI
+from docx.opc.part import XmlPart
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
 from docx.shared import Cm, Pt, RGBColor
+from docx.text.paragraph import Paragraph
 
 FONT = "Times New Roman"
 BODY_PT = 12
@@ -30,10 +41,17 @@ TEXT_WIDTH_CM = 16.5
 TEXT_FIGURE_WIDTH_CM, TEXT_FIGURE_HEIGHT_CM = 16, 7
 PAIR_WIDTH_CM = 6.8
 FULL_WIDTH_CM, FULL_HEIGHT_CM = 16, 23
+# The note only: the guide's section 7.
+NOTE_HEADING_PT = 14
+CAPTION_PT = 11
+INDENT_CM = 1.25
+APPENDIX_PREFIX = "П."
 
-CITE = re.compile(r"\[(@[\w-]+(?:\s*;\s*@[\w-]+)*)\]")
+# `[@key]`, `[@key, 135–137]` or `[@a; @b, 12]`: one or more sources, each with an optional page.
+CITE = re.compile(r"\[@[\w-]+(?:,[^;\]]*)?(?:\s*;\s*@[\w-]+(?:,[^;\]]*)?)*\]")
 INLINE = re.compile(
-    r"(?P<cite>\[@[\w-]+(?:\s*;\s*@[\w-]+)*\])"
+    r"(?P<note>\^\[(?P<ntext>[^\]]+)\])"
+    r"|(?P<cite>" + CITE.pattern + ")"
     r"|(?P<link>\[(?P<ltext>[^\]]+)\]\([^)]+\))"
     r"|(?P<bold>\*\*(?P<btext>.+?)\*\*)"
     r"|(?P<ital>\*(?P<itext>[^*]+?)\*)"
@@ -84,7 +102,7 @@ def number_citations(body, refs):
     """
     order = {}
     for m in CITE.finditer(body):
-        for key in re.findall(r"@([\w-]+)", m.group(1)):
+        for key, _ in parse_cite(m.group()):
             if key not in refs:
                 sys.exit(f"Unknown reference: @{key}")
             order.setdefault(key, len(order) + 1)
@@ -92,6 +110,19 @@ def number_citations(body, refs):
         if key not in order:
             print(f"warning: @{key} is never cited and is left out")
     return order
+
+
+def parse_cite(text):
+    """The sources of one citation, as (key, page) pairs; the page may be empty."""
+    found = []
+    for part in text[1:-1].split(";"):
+        key, _, page = part.strip().partition(",")
+        found.append((key.strip()[1:], page.strip()))
+    return found
+
+
+def _join_page(number, page):
+    return f"{number}, {page}" if page else str(number)
 
 
 def set_cell_shading(cell, fill):
@@ -170,7 +201,7 @@ class Builder:
         self.setup_styles()
 
     def setup_styles(self):
-        """Set the page, fonts, spacing and the page-number footer."""
+        """Set the page, fonts, spacing and the page numbers."""
         section = self.doc.sections[0]
         section.page_width, section.page_height = Cm(21), Cm(29.7)
         section.left_margin = Cm(3)
@@ -194,15 +225,19 @@ class Builder:
             style.paragraph_format.space_before = Pt(12)
             style.paragraph_format.space_after = Pt(6)
 
-        footer = section.footer.paragraphs[0]
-        footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        add_field(footer, "PAGE")
+        self.page_numbers(section)
         section.different_first_page_header_footer = True
 
         settings = self.doc.settings.element
         update = OxmlElement("w:updateFields")
         update.set(qn("w:val"), "true")
         settings.append(update)
+
+    def page_numbers(self, section):
+        """Put the page number at the bottom, in the centre."""
+        footer = section.footer.paragraphs[0]
+        footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        add_field(footer, "PAGE")
 
     def inline(self, paragraph, text, size=None, highlight=False, bold=False):
         """Add text with inline Markdown, citations and TODO markers."""
@@ -227,10 +262,10 @@ class Builder:
         pos = 0
         for m in INLINE.finditer(text):
             self.run(paragraph, text[pos : m.start()], size, highlight, bold)
-            if m.group("cite"):
-                keys = re.findall(r"@([\w-]+)", m.group("cite"))
-                nums = ", ".join(f"[{self.citations[k]}]" for k in keys)
-                self.run(paragraph, nums, size, highlight, bold)
+            if m.group("note"):
+                self.footnote(paragraph, m.group("ntext"))
+            elif m.group("cite"):
+                self.cite(paragraph, m.group("cite"), size, highlight, bold)
             elif m.group("link"):
                 self.run(paragraph, m.group("ltext"), size, highlight, bold)
             elif m.group("bold"):
@@ -241,6 +276,17 @@ class Builder:
                 self.run(paragraph, m.group("ctext"), size, highlight, bold, code=True)
             pos = m.end()
         self.run(paragraph, text[pos:], size, highlight, bold)
+
+    def cite(self, paragraph, text, size, highlight, bold):
+        """Write a citation as the sources' numbers in brackets: "[3]", "[3, 12], [5]"."""
+        nums = ", ".join(
+            f"[{_join_page(self.citations[key], page)}]" for key, page in parse_cite(text)
+        )
+        self.run(paragraph, nums, size, highlight, bold)
+
+    def footnote(self, paragraph, text):
+        """A block has no footnotes; only the note does."""
+        sys.exit(f"A footnote needs `style: note` in the header: ^[{text}]")
 
     def run(self, paragraph, text, size, highlight, bold, italic=False, code=False):
         """Add one formatted run."""
@@ -316,11 +362,20 @@ class Builder:
         p.paragraph_format.keep_with_next = alignment == WD_ALIGN_PARAGRAPH.LEFT
         self.inline(p, text, size=11, bold=True)
 
+    def table_caption(self, text):
+        """Write "Table 3. Title" above a table."""
+        self.caption(f"Table {self.tables}. {text}")
+
+    def figure_label(self):
+        """Count one more figure and give its label, such as "Figure 3."."""
+        self.figures += 1
+        return f"Figure {self.figures}."
+
     def table(self, rows):
         """Write a pipe table; the first row is the header."""
         if self.pending_table_caption:
             self.tables += 1
-            self.caption(f"Table {self.tables}. {self.pending_table_caption}")
+            self.table_caption(self.pending_table_caption)
             self.pending_table_caption = None
         cols = len(rows[0])
         table = self.doc.add_table(rows=len(rows), cols=cols)
@@ -344,7 +399,7 @@ class Builder:
 
     def figure(self, filename, caption, max_height=None):
         """Insert a diagram, or a highlighted placeholder until it exists."""
-        self.figures += 1
+        label = self.figure_label()
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if caption.endswith("full size"):
@@ -352,21 +407,21 @@ class Builder:
         else:
             box = (TEXT_FIGURE_WIDTH_CM, max_height or TEXT_FIGURE_HEIGHT_CM)
         self.picture(p, filename, *box)
-        self.caption(f"Figure {self.figures}. {caption}", WD_ALIGN_PARAGRAPH.CENTER)
+        self.caption(f"{label} {caption}", WD_ALIGN_PARAGRAPH.CENTER)
 
     def figure_pair(self, left, right):
         """Insert two figures side by side, each with its own caption."""
         table = self.doc.add_table(rows=2, cols=2)
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
         for col, (filename, caption) in enumerate((left, right)):
-            self.figures += 1
+            label = self.figure_label()
             picture = table.cell(0, col).paragraphs[0]
             picture.alignment = WD_ALIGN_PARAGRAPH.CENTER
             self.picture(picture, filename, PAIR_WIDTH_CM, FULL_HEIGHT_CM)
             text = table.cell(1, col).paragraphs[0]
             text.alignment = WD_ALIGN_PARAGRAPH.CENTER
             text.paragraph_format.line_spacing = 1.0
-            self.inline(text, f"Figure {self.figures}. {caption}", size=11, bold=True)
+            self.inline(text, f"{label} {caption}", size=11, bold=True)
         self.doc.add_paragraph()
 
     def picture(self, paragraph, filename, max_width, max_height):
@@ -450,20 +505,279 @@ class Builder:
             i += 1
         flush()
 
+# Pandoc's heading attributes: `{-}` or `{.unnumbered}` gives a heading no number, and
+# `{.unlisted}` also keeps it out of CONTENTS.
+ATTRIBUTES = re.compile(r"\s*\{([^}]*)\}$")
+FOOTNOTE = r"\^\[[^\]]+\]"
+NO_SOURCE = (None, None)
+# A note goes after the punctuation, with no space before it: "turnout.¹", not "turnout ¹.".
+NOTE_PLACE = re.compile(r"\s*(" + CITE.pattern + "|" + FOOTNOTE + r")([.,;:!?]?)")
+SPACING = '<w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>'
+FOOTNOTES_XML = (
+    f"<w:footnotes {nsdecls('w')}>"
+    f'<w:footnote w:type="separator" w:id="-1"><w:p>{SPACING}<w:r><w:separator/></w:r></w:p></w:footnote>'
+    f'<w:footnote w:type="continuationSeparator" w:id="0"><w:p>{SPACING}'
+    "<w:r><w:continuationSeparator/></w:r></w:p></w:footnote>"
+    "</w:footnotes>"
+)
 
-def main():
-    if len(sys.argv) != 2:
-        sys.exit("usage: python docs/build_docx.py <source.md>")
-    source = Path(sys.argv[1])
+
+def split_attributes(text):
+    """Split a heading's `{...}` attributes off its text.
+
+    Returns:
+        The text, whether the heading is numbered, and whether CONTENTS lists it.
+    """
+    m = ATTRIBUTES.search(text)
+    if not m:
+        return text, True, True
+    names = m.group(1).split()
+    unlisted = ".unlisted" in names
+    numbered = not (unlisted or "-" in names or ".unnumbered" in names)
+    return text[: m.start()], numbered, not unlisted
+
+
+class NoteBuilder(Builder):
+    """Builds the explanatory note: the form of the guide's section 7, with Chicago footnotes."""
+
+    def __init__(self, meta, citations, sources, diagrams):
+        self.notes = 0
+        self.cited_before = set()
+        # The source and page of the note before, when it cited one source: for "Ibid.".
+        self.last_single = NO_SOURCE
+        self.parts = 0
+        self.subsections = [0, 0]
+        self.numbered_part = False
+        self.appendices = 0
+        self.label = ""
+        self.part_figures = self.part_tables = 0
+        super().__init__(meta, citations, sources, diagrams)
+        self.footnotes = parse_xml(FOOTNOTES_XML)
+        part = XmlPart(
+            PackURI("/word/footnotes.xml"),
+            CONTENT_TYPE.WML_FOOTNOTES,
+            self.footnotes,
+            self.doc.part.package,
+        )
+        self.doc.part.relate_to(part, RELATIONSHIP_TYPE.FOOTNOTES)
+
+    def setup_styles(self):
+        """The blocks' page, then the note's headings and footnote styles."""
+        super().setup_styles()
+        styles = self.doc.styles
+        styles["Normal"].paragraph_format.space_after = Pt(0)
+        for level in (1, 2, 3):
+            style = styles[f"Heading {level}"]
+            fmt = style.paragraph_format
+            if level == 1:
+                style.font.size = Pt(NOTE_HEADING_PT)
+                fmt.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                fmt.space_before, fmt.space_after = Pt(0), Pt(12)
+            else:
+                style.font.size = Pt(BODY_PT)
+                fmt.first_line_indent = Cm(INDENT_CM)
+        text = styles.add_style("Footnote Text", WD_STYLE_TYPE.PARAGRAPH)
+        text.base_style = styles["Normal"]
+        text.font.size = Pt(TABLE_PT)
+        text.paragraph_format.line_spacing = 1.0
+        text.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        reference = styles.add_style("Footnote Reference", WD_STYLE_TYPE.CHARACTER)
+        reference.font.superscript = True
+
+    def page_numbers(self, section):
+        """Put the page number at the top right."""
+        header = section.header.paragraphs[0]
+        header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        add_field(header, "PAGE")
+
+    def title_page(self):
+        """Write the title page of the guide's appendix 1."""
+        m = self.meta
+        for text, bold, space in (
+            ("EUROPEAN HUMANITIES UNIVERSITY", True, 0),
+            (m.get("department", ""), False, 0),
+            (m.get("programme", ""), False, 100),
+            (m.get("author", "").upper(), False, 0),
+            (m.get("year", ""), False, 100),
+            (m.get("title", "").upper(), True, 50),
+            ("BACHELOR PROJECT", True, 100),
+            (f"Supervisor: {m.get('supervisor', '')}", False, 120),
+            (m.get("place", ""), False, 0),
+        ):
+            p = self.doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_after = Pt(space)
+            self.inline(p, text, bold=bold)
+
+    def toc(self):
+        """Write CONTENTS, centred, with the automatic table of contents."""
+        p = self.doc.add_paragraph()
+        p.paragraph_format.page_break_before = True
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        self.run(p, "CONTENTS", NOTE_HEADING_PT, False, True)
+        add_field(self.doc.add_paragraph(), r'TOC \o "1-2" \h \z \u')
+
+    def heading(self, text, level):
+        """Number a heading "2.", "2.3." or "2.3.1."; a part's heading is in capitals."""
+        text, numbered, listed = split_attributes(text)
+        if level == 1 and (m := re.fullmatch(r"Appendix:\s*(.+)", text)):
+            self.appendix(m.group(1))
+            return
+        if level == 1:
+            self.part_figures = self.part_tables = 0
+            self.subsections = [0, 0]
+            self.numbered_part = numbered
+            self.parts += numbered
+            self.label = str(self.parts) if numbered else ""
+            text = f"{self.parts}. {text.upper()}" if numbered else text.upper()
+        elif numbered and self.numbered_part:
+            self.subsections[level - 2] += 1
+            self.subsections[level - 1 :] = [0] * (2 - (level - 1))
+            text = ".".join(map(str, [self.parts, *self.subsections[: level - 1]])) + f". {text}"
+        if listed:
+            super().heading(text, level)
+            return
+        p = self.doc.add_paragraph()
+        p.paragraph_format.page_break_before = level == 1
+        p.paragraph_format.keep_with_next = True
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER if level == 1 else WD_ALIGN_PARAGRAPH.LEFT
+        self.inline(p, text, size=NOTE_HEADING_PT if level == 1 else None, bold=True)
+
+    def appendix(self, title):
+        """Start an appendix: "APPENDIX 1" at the top right of a new page, then its title."""
+        self.appendices += 1
+        self.label = f"{APPENDIX_PREFIX}{self.appendices}"
+        self.part_figures = self.part_tables = 0
+        self.numbered_part = False
+        p = self.doc.add_paragraph()
+        p.paragraph_format.page_break_before = True
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        self.run(p, f"APPENDIX {self.appendices}", None, False, True)
+        heading = self.doc.add_heading(level=1)
+        self.inline(heading, title)
+
+    def paragraph(self, text):
+        p = self.doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p.paragraph_format.first_line_indent = Cm(INDENT_CM)
+        self.inline(p, text)
+
+    def bullet(self, text):
+        p = self.doc.add_paragraph(style="List Bullet")
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        self.inline(p, text)
+
+    def numbered(self, number, text):
+        super().numbered(number, text)
+        self.doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+
+    def number_in_part(self, n):
+        """"1.2" in part 1, "П.1.2" in appendix 1, "2" outside a numbered part."""
+        return f"{self.label}.{n}" if self.label else str(n)
+
+    def figure_label(self):
+        """Count one more figure and give its label, such as "Image 1.2."."""
+        self.figures += 1
+        self.part_figures += 1
+        return f"Image {self.number_in_part(self.part_figures)}."
+
+    def table_caption(self, text):
+        """Write "Table 1.2" at the right, then the table's title, both above it."""
+        self.part_tables += 1
+        for line, alignment, bold in (
+            (f"Table {self.number_in_part(self.part_tables)}", WD_ALIGN_PARAGRAPH.RIGHT, False),
+            (text, WD_ALIGN_PARAGRAPH.CENTER, True),
+        ):
+            p = self.doc.add_paragraph()
+            p.alignment = alignment
+            p.paragraph_format.keep_with_next = True
+            self.inline(p, line, size=CAPTION_PT, bold=bold)
+
+    def inline(self, paragraph, text, size=None, highlight=False, bold=False):
+        super().inline(paragraph, NOTE_PLACE.sub(r"\2\1", text), size, highlight, bold)
+
+    def cite(self, paragraph, text, size, highlight, bold):
+        """Write a citation as a footnote: the full note first, then short ones, or "Ibid."."""
+        found = parse_cite(text)
+        if len(found) == 1 and found[0][0] == self.last_single[0]:
+            notes = [chicago.ibid("" if found[0][1] == self.last_single[1] else found[0][1])]
+        else:
+            notes = [
+                (chicago.short_note if key in self.cited_before else chicago.note)(self.refs[key], page)
+                for key, page in found
+            ]
+        self.cited_before.update(key for key, _ in found)
+        self.last_single = found[0] if len(found) == 1 else NO_SOURCE
+        self.add_note(paragraph, chicago.finish("; ".join(notes)))
+
+    def footnote(self, paragraph, text):
+        """Write a note in the author's own words, such as the citation of an AI's answer."""
+        self.last_single = NO_SOURCE
+        self.add_note(paragraph, text)
+
+    def add_note(self, paragraph, text):
+        """Put the next footnote's number in the paragraph and its text at the page foot."""
+        self.notes += 1
+        mark = paragraph.add_run()
+        mark.style = "Footnote Reference"
+        reference = OxmlElement("w:footnoteReference")
+        reference.set(qn("w:id"), str(self.notes))
+        mark._r.append(reference)
+
+        note = OxmlElement("w:footnote")
+        note.set(qn("w:id"), str(self.notes))
+        self.footnotes.append(note)
+        p = Paragraph(OxmlElement("w:p"), self.doc._body)
+        note.append(p._p)
+        p.style = "Footnote Text"
+        number = p.add_run()
+        number.style = "Footnote Reference"
+        number._r.append(OxmlElement("w:footnoteRef"))
+        p.add_run(" ")
+        self.inline(p, text)
+
+    def references(self):
+        """Write the Chicago list: Cyrillic first, alphabetical, with a hanging indent."""
+        for key in sorted(self.citations, key=lambda k: chicago.sort_key(self.refs[k])):
+            p = self.doc.add_paragraph()
+            p.paragraph_format.left_indent = Cm(INDENT_CM)
+            p.paragraph_format.first_line_indent = Cm(-INDENT_CM)
+            self.inline(p, chicago.bibliography(self.refs[key]))
+
+
+def build(source):
+    """Build the DOCX of one source file.
+
+    Args:
+        source: the Markdown file.
+
+    Returns:
+        The path written, and the builder, which holds the counts.
+    """
     meta, body = read_front_matter(source.read_text(encoding="utf-8"))
-    refs = read_references(source.parent / "references.md")
-    citations = number_citations(body, refs)
-    builder = Builder(meta, citations, refs, source.parent / "diagrams")
+    references = source.parent / "references.md"
+    if meta.get("style") == "note":
+        kind = NoteBuilder
+        refs = chicago.read_sources(references.read_text(encoding="utf-8")) if references.exists() else {}
+    else:
+        kind, refs = Builder, read_references(references)
+    builder = kind(meta, number_citations(body, refs), refs, source.parent / "diagrams")
     builder.build(body)
     out = source.parent / "out" / meta.get("file", f"{source.stem}.docx")
     out.parent.mkdir(exist_ok=True)
     builder.doc.save(out)
-    print(f"wrote {out}: {builder.figures} figures, {builder.tables} captioned tables, {len(citations)} sources")
+    return out, builder
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: python docs/build_docx.py <source.md>")
+    out, builder = build(Path(sys.argv[1]))
+    notes = f", {builder.notes} footnotes" if isinstance(builder, NoteBuilder) else ""
+    print(
+        f"wrote {out}: {builder.figures} figures, {builder.tables} captioned tables, "
+        f"{len(builder.citations)} sources{notes}"
+    )
 
 
 if __name__ == "__main__":

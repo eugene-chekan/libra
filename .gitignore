@@ -73,3 +73,6 @@ docs/ba/out/
 
 # The DB block DOCX is built from docs/db/database.md
 docs/db/out/
+
+# The explanatory note DOCX is built from docs/note/note.md
+docs/note/out/

@@ -3,7 +3,9 @@
 **Status:** outline, 2026-12-07; updated 2026-12-08. Nothing of the note is
 written yet. Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
-front-end, database and testing blocks describe `dev` as it is.
+front-end, database and testing blocks describe `dev` as it is. On 8
+December the builder learned the note's form and Chicago footnotes, and
+`note.md` has the parts in order, each still empty (see "Form").
 
 The explanatory note (пояснительная записка) is the written part of the
 bachelor project. The rules are the department's "Рекомендации по оформлению
@@ -282,8 +284,9 @@ retrospective.
 numbered footnotes in the text, "Ibid." for a repeat, and a list in
 alphabetical order, Cyrillic sources first. Hanging indent 1.25 cm.
 
-- Today `docs/ba/references.md` and `docs/db/references.md` are in IEEE
-  style. Convert both, and merge them into one list.
+- Done on 8 December: `docs/note/references.md` holds the 39 sources of the
+  BA and DB blocks, merged, as fields. The build writes them in Chicago
+  style. The two blocks keep their own IEEE lists.
 - Add the sources part 3 needs: BM25 (Robertson), RRF (Cormack), the
   embedding model's paper, the bootstrap (Efron), the Holm correction, and
   the main tools (FastAPI, React, SQLite FTS5, Docker).
@@ -324,29 +327,29 @@ data is used.
 
 ## Form
 
-Guide section 7, against what `docs/build_docx.py` does today:
+**Decided on 8 December: `docs/build_docx.py` writes the Word footnotes
+itself.** python-docx, the library it uses, has no footnotes, so the builder
+adds the footnotes part of the DOCX on its own. `docs/chicago.py` writes each
+source as a full note, a short note and a list entry. The other way was
+pandoc with a Chicago style file. It was not chosen: pandoc is not installed,
+it would need a filter for the title page, the figures and the captions, and
+the BA and DB blocks would then be built by two different tools.
 
-| Rule | Guide | Builder today |
+A header line `style: note` turns on the note's form. The BA and DB blocks
+build exactly as before: their DOCX files are the same, byte for byte.
+
+Each rule of guide section 7, and how the build meets it, is in the table in
+[README.md](README.md#the-form-against-guide-section-7). Tests:
+`docs/test_chicago.py` checks the forms against the guide's own examples
+(appendix 5), and `docs/test_build_docx.py` builds a small note.
+
+Still to do by hand:
+
+| Rule | Guide | What is left |
 |---|---|---|
-| A4, Times New Roman 12 pt, line spacing 1.5, justified | 7.2 | font yes; **check** spacing and justify |
-| Margins at least: left 25 mm, right 10 mm, top and bottom 20 mm | 7.2 | 30 / 15 / 20 / 20 mm: passes |
-| Tables and captions may be 1–2 pt smaller; footnotes 10 pt, single spacing | 7.2 | tables 10 pt; **no footnotes** |
-| Page numbers top right, from the title page, none shown on it | 7.3 | **bottom**: move to the header |
-| Headings of parts in capitals, bold, centred, each on a new page | 7.4 | **"Chapter 1. …"**: change |
-| Subsection headings like a sentence, with the paragraph indent, no final dot | 7.4 | **check** |
-| Numbering "2.", "2.3.", "1.4.2." | 7.5 | **"1.1"**: add the dots |
-| "Image 1.2." under a figure; "Table 1.2" top right above a table, title above it | 7.6 | **check** the words and places |
-| Citations as Chicago footnotes | 7.7 | **IEEE numbers**: the largest change |
-| Declaration, abstract, résumé pages | 3.1 | **missing** |
-
-python-docx, the library the builder uses, has no API for footnotes. Two ways:
-
-1. Extend `build_docx.py` to write the Word footnotes part itself. Keeps one
-   tool for all blocks; some XML work.
-2. Install pandoc and use a Chicago 16th edition style file, with a reference
-   DOCX for the page setup, then fix the title page with the existing script.
-
-Choose before writing part 3, so the citations are written once.
+| Declaration, abstract, résumé pages | 3.1 | The headings are in `note.md`, with `{.unlisted}`. The text is not written |
+| A single figure or table is not numbered | 7.6 | The build numbers it. Check at the end |
+| The file opens in Word | 7.1 | Only LibreOffice was tried. Check the first real build in Word |
 
 The source of the note goes in `docs/note/`, in the same form as the BA and
 DB blocks: `note.md`, `references.md`, `diagrams/`, built to
@@ -359,7 +362,7 @@ retested, and the four blocks brought up to date with `dev`.
 
 | Week | Work |
 |---|---|
-| 7–13 Dec | Choose the citation tool and change the builder. Write INTRODUCTION; cut parts 1 and 2 from the BA block. Send parts 1–2 to the supervisor |
+| 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). Write INTRODUCTION; cut parts 1 and 2 from the BA block. Send parts 1–2 to the supervisor |
 | 14–20 Dec | Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams. Send part 3 |
 | 21–27 Dec | Part 4, CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
