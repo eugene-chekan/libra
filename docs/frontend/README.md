@@ -423,7 +423,7 @@ server's sentence.
 |---|---|---|
 | **Question to the Librarian** | [`LibrarianPanel.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/librarian/LibrarianPanel.tsx) | An empty question, or only spaces, cannot be sent: the Send button is disabled. A second question cannot be sent while a reply streams. Enter sends; Shift+Enter adds a new line |
 | Sign in | [`LoginScreen.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/screens/LoginScreen.tsx) | The button is disabled until both fields are filled |
-| Edit a book | `checkBookFields` in [`BookFields.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/BookFields.tsx), used by [`BookEditForm.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/BookEditForm.tsx) and [`AddBookModal.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/addBook/AddBookModal.tsx) | A title and an author are required. The year must be a number. The page count must be a whole number, 1 or more |
+| Edit a book | `checkBookFields` in [`BookFields.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/BookFields.tsx), used by [`BookEditForm.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/BookEditForm.tsx) and [`AddBookModal.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/addBook/AddBookModal.tsx) | A title and an author are required. The year must be a number from -3000 to next year. The page count must be a whole number, 1 or more |
 | Add a book | [`AddBookModal.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/addBook/AddBookModal.tsx) | The file picker takes only `.epub`. A file that is too large or broken gets the server's sentence |
 | New shelf, new tag, new note | [`ShelfManager.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/shelves/ShelfManager.tsx), [`TagManager.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/tags/TagManager.tsx), [`NotesPanel.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/NotesPanel.tsx) | The text is trimmed, and an empty one is not sent. The tag form says "one word, with no spaces" |
 | New account (admin) | [`AddUserRow.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/users/AddUserRow.tsx) | A name and a password are required |
@@ -468,7 +468,7 @@ Errors are handled at four levels.
 | 401 | On the login page: "Incorrect username or password." Anywhere else: the session ends, and the login page opens with a banner |
 | 403 | "You are not allowed to do that." Admin pages are also hidden from a reader by the `RequireAdmin` guard |
 | 404 | "That is no longer there." An unknown address shows the "Not found" page |
-| 409, 422 | The server's own sentence, for example "You already have a shelf with that name" |
+| 409, 422 | The server's own sentence, for example "You already have a shelf with that name". When the server says the file is already in the library, the upload window also shows **Open the book**, a link to that book |
 | 500 and other 5xx | The server's own sentence when it sends one, such as "Kindle delivery is not configured on this server". Otherwise "The server ran into a problem. Try again in a moment." |
 
 Requests are never repeated automatically
@@ -517,7 +517,7 @@ service and checks what is on the screen.
 | **LibrarianPanel** | [`LibrarianPanel.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/librarian/LibrarianPanel.test.tsx), 13 tests | The suggestions use a real book title; a suggestion sends, and the reply streams in; the search status, then the citation that opens the book with the panel still open; the load error card; the "unavailable" card, and that "Try again" resends the failed text; Enter and Shift+Enter; closing by button, Escape and outside click |
 | LoginScreen | [`LoginScreen.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/screens/LoginScreen.test.tsx), 7 tests | The button is disabled until both fields are filled; a sign-in goes to `next` or to the library; Enter submits; the "session ended" banner shows only after a real session ended |
 | BookEditForm | [`BookEditForm.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/BookEditForm.test.tsx), 9 tests | An empty title, a year that is not a number, and a bad page count are refused before any request; Save writes every field; Cancel writes nothing; a server refusal keeps the form open with the reason |
-| AddBookModal | [`AddBookModal.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/addBook/AddBookModal.test.tsx), 15 tests | Only EPUB files; the busy state during the upload; server refusals; the parsed fields that an admin can change; Done disabled while saving |
+| AddBookModal | [`AddBookModal.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/addBook/AddBookModal.test.tsx), 16 tests | Only EPUB files; the busy state during the upload; server refusals, and a link to the book when the file is already in the library; the parsed fields that an admin can change; Done disabled while saving |
 
 The Librarian's state and service have their own tests too:
 [`LibrarianProvider.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/librarian/LibrarianProvider.test.tsx)

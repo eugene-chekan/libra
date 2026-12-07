@@ -78,7 +78,7 @@ a single reader is stored here.
 | `author` | VARCHAR | no | | The author, as text to show | Read from the file. Several authors are joined with ", ". `Unknown` if the file names none (App) |
 | `format` | VARCHAR | no | | The file format | `epub` today (App) |
 | `file_path` | VARCHAR | no | | Where the file is, inside the library folder | A name the server makes itself: 32 hex characters plus `.epub`. A client can never set it (App) |
-| `year` | INTEGER | yes | | The year the work was published | From 1450 to next year, or empty when the file does not say (App) |
+| `year` | INTEGER | yes | | The year the work was published | Read from the file: 1450 to next year, or empty when the file does not say. Typed by an admin: -3000 to next year (App, [#236](https://github.com/eugene-chekan/libra/issues/236)) |
 | `blurb` | VARCHAR | yes | | A short description | From the file, or typed by an admin |
 | `pages` | INTEGER | yes | | Print page count | 1 or more (DB, `ck_book_pages`) |
 | `uploaded_by` | INTEGER | yes | FK → `user.id` | Who added the book | A record only: it gives no rights. Empty after that account is deleted (App) |
@@ -89,7 +89,7 @@ a single reader is stored here.
 
 | Key | JSON type | Meaning |
 |---|---|---|
-| `sha256` | string, always | SHA-256 of the file. It tells two copies of the same file apart from two editions |
+| `sha256` | string, always | SHA-256 of the file. It tells two copies of the same file apart from two editions. An upload of a file whose hash is already here is refused ([#235](https://github.com/eugene-chekan/libra/issues/235)) |
 | `original_filename` | string, always | The file's name when it was uploaded |
 | `size_bytes` | number, always | The file's size |
 | `language` | string | `dc:language` from the file, for example `en-GB` |

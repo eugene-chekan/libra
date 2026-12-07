@@ -228,7 +228,8 @@ Partly done, and why:
 - client test coverage is not measured;
 - the 22 manual cases ran once, by a scripted browser, not by a second
   person;
-- defects D-1, D-2, D-3 (#235, #236, #237) are open, if still true;
+- defects D-1, D-2, D-3 (#235, #236, #237) were fixed and retested on
+  7 December; 3 of 40 unanswerable questions still get passages;
 - the diploma work is on `dev`, not yet released as 0.3.0.
 
 Compromises:

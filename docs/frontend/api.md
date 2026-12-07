@@ -30,7 +30,7 @@ on 2026-11-24. Only long values are shortened, marked `…`.
 | Data | JSON in both directions, except the book upload (a file) and the Librarian reply (a stream of events) |
 | Sign-in | `POST /api/auth/login` sets a cookie called `libra_session`. The browser sends it with every later call. The cookie is `HttpOnly`, so the client's own code cannot read it |
 | Errors | An error answer has the body `{"detail": "a sentence"}`. A field that fails the server's type check gives status 422 with a list in `detail` instead |
-| Status codes | 401: not signed in, or the session ended. 403: signed in, but not allowed (for example, a reader on an admin call). 404: the thing does not exist, or belongs to another reader. 409: a name already taken. 422: a wrong value |
+| Status codes | 401: not signed in, or the session ended. 403: signed in, but not allowed (for example, a reader on an admin call). 404: the thing does not exist, or belongs to another reader. 409: a name already taken, or a file the library already has; then the body also holds `book_id`. 422: a wrong value |
 
 ## All calls
 

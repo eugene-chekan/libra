@@ -41,7 +41,8 @@ most tests. Section 3 has the plan.
 - 1,006 server tests (pytest), 764 client component tests (Vitest), 77
   browser tests (Playwright). All pass on `cdc9964`.
 - 22 manual test cases, run on 3 December 2026 against a fresh installation,
-  with 36 screenshots.
+  with 36 screenshots. They found 3 defects. After the fixes, a retest round
+  on 7 December passed all 22.
 - A search-quality test: 415 questions, 6 search methods, recall@10 with
   confidence intervals and significance tests.
 - A script that collects the CI history and draws the charts.
@@ -54,7 +55,7 @@ most tests. Section 3 has the plan.
 | Server code coverage (lines and branches) | **95.1 %** (CI fails below 90 %) |
 | Client component tests | 764 passed, 0 failed; 46 s |
 | Browser tests | 77, all passed in CI; 153 s median in December |
-| Manual test cases | 22 run: 19 as expected, **3 found defects** |
+| Manual test cases | 22 run: 19 as expected, **3 found defects**. All 3 fixed; the retest on 7 December passed all 22 |
 | CI runs | 329; 313 passed, 16 failed: a **95.1 %** pass rate |
 | Search quality (the Librarian's method) | recall@10 = **0.860** on 415 questions |
 
@@ -65,7 +66,8 @@ most tests. Section 3 has the plan.
 2. The manual cases found 3 defects that the automated tests miss. Each is
    input that is valid in form but wrong in meaning: the same book uploaded
    twice, a year like 99999, and a nonsense question that still gets
-   "matching" passages. Section 7 has them.
+   "matching" passages. Section 7 has them. All 3 are now fixed, each with
+   automated tests, and the retest round passed.
 3. The search test chose the Librarian's method on data, not on opinion:
    `bm25+dense` finds the right passage in its first 10 for 86 % of the
    questions. LLM-written descriptors did not help.
@@ -177,7 +179,7 @@ books.
 | Technique | Where | What it gave |
 |---|---|---|
 | **Equivalence classes** | The upload: a valid EPUB, a file that is not an EPUB, a broken EPUB, an EPUB with a bad inside (`test_upload.py`, `test_epub.py`, TC-04 to TC-06) | One test for each class of input, not one for each file |
-| **Boundary values** | The upload limit: one file exactly at the limit is accepted, one byte over is refused (`test_upload_size_limit_admits_normal_books_and_rejects_larger_ones`). The passage count: 0 and `MAX_PASSAGES + 1` are refused, 5 is kept (`test_an_admin_sets_the_number_of_passages_within_its_range`). The year: `19x5`, `-500`, `99999`, `1885` (TC-09) | The limit is set from the real file's size, so the test cannot pass for the wrong reason. TC-09 found defect D-2 |
+| **Boundary values** | The upload limit: one file exactly at the limit is accepted, one byte over is refused (`test_upload_size_limit_admits_normal_books_and_rejects_larger_ones`). The passage count: 0 and `MAX_PASSAGES + 1` are refused, 5 is kept (`test_an_admin_sets_the_number_of_passages_within_its_range`). The year: `19x5`, `-500`, `99999`, `1885` (TC-09); after the fix, `-3001` and `-3000`, next year and the year after (`test_update.py`) | The limit is set from the real file's size, so the test cannot pass for the wrong reason. TC-09 found defect D-2 |
 | **Decision table** | The Librarian's state, below | Six rules; each has a test in `test_indexer.py` |
 | **State transitions** | The Librarian's states, below | Each arrow has a test: off → no key → getting ready → indexing → ready, and back |
 | **Error guessing** | Security inputs: XML entity bombs (also in UTF-16, #158), a cover declared as HTML or too large, a path that leaves the library folder | Each guess is a test: `test_rejects_entity_declarations_in_utf16`, `test_a_cover_declared_as_html_is_refused`, `test_resolve_rejects_an_absolute_path_outside_the_library` |
@@ -269,14 +271,44 @@ The 3 skipped server tests load the real embedding model; they run with
 
 | Id | Found by | What happens | Expected | Severity | State |
 |---|---|---|---|---|---|
-| **D-1** ([#235](https://github.com/eugene-chekan/libra/issues/235)) | TC-07 | The same EPUB can be uploaded twice. The library then holds 2 copies of the book, with no warning. The server already stores each file's SHA-256 hash, but does not check it ([screenshot](screenshots/TC-07.png)) | The second upload is refused, or the reader is warned and asked | Medium: a confusing library, wasted disk; no data lost | Open, in the tracker |
-| **D-2** ([#236](https://github.com/eugene-chekan/libra/issues/236)) | TC-09 | The year field accepts any whole number: `-500` and `99999` are saved and shown ([screenshot](screenshots/TC-09-99999.png)). Text like `19x5` is refused, as it should be | A year in a sensible range, for example 0 to the current year, or a clear message | Low: wrong data only by mistake | Open, in the tracker |
-| **D-3** ([#237](https://github.com/eugene-chekan/libra/issues/237)) | TC-19 | A nonsense question (`qwzx flarb snorkel 7731`) gets 3 passages from *Huntingtower* that have nothing to do with it, under "Here are the passages in your library that match your question." Embedding search always returns the nearest passages, and the reply has no minimum score ([screenshot](screenshots/TC-19.png)) | No passages, or a reply that says they are only the closest found, not a match | Medium: the reader can be misled | Open, in the tracker |
+| **D-1** ([#235](https://github.com/eugene-chekan/libra/issues/235)) | TC-07 | The same EPUB can be uploaded twice. The library then holds 2 copies of the book, with no warning. The server already stores each file's SHA-256 hash, but does not check it ([screenshot](screenshots/TC-07.png)) | The second upload is refused, or the reader is warned and asked | Medium: a confusing library, wasted disk; no data lost | **Fixed** in [#242](https://github.com/eugene-chekan/libra/pull/242), 7 December. Retest passed |
+| **D-2** ([#236](https://github.com/eugene-chekan/libra/issues/236)) | TC-09 | The year field accepts any whole number: `-500` and `99999` are saved and shown ([screenshot](screenshots/TC-09-99999.png)). Text like `19x5` is refused, as it should be | A year in a sensible range, for example 0 to the current year, or a clear message | Low: wrong data only by mistake | **Fixed** in [#241](https://github.com/eugene-chekan/libra/pull/241), 7 December: -3000 to next year. Retest passed |
+| **D-3** ([#237](https://github.com/eugene-chekan/libra/issues/237)) | TC-19 | A nonsense question (`qwzx flarb snorkel 7731`) gets 3 passages from *Huntingtower* that have nothing to do with it, under "Here are the passages in your library that match your question." Embedding search always returns the nearest passages, and the reply has no minimum score ([screenshot](screenshots/TC-19.png)) | No passages, or a reply that says they are only the closest found, not a match | Medium: the reader can be misled | **Fixed** in [#243](https://github.com/eugene-chekan/libra/pull/243), 7 December: a measured minimum score. Retest passed |
 
 D-1 and D-2 are in the library platform. D-3 is in the diploma's part, the
 Librarian. The experiment measured how often the right passage is in the first
 10. It did not measure what happens when no passage is right, because every
 test question had an answer in the books. D-3 shows that gap.
+
+### The fixes, and the retest round on 7 December
+
+Each fix came with automated tests that fail without it. Then the 22 manual
+cases ran again, by the same script, against a fresh installation of `dev` at
+commit `d020793` (version `0.3.0.dev4`). All 22 passed.
+
+| Defect | Fix | What changed | Automated tests added | Retest |
+|---|---|---|---|---|
+| D-1 | [#242](https://github.com/eugene-chekan/libra/pull/242) | The server refuses a file whose SHA-256 is already in the library: status 409, with the id of the book that has it. The upload window says `"Prince Otto" is already in the library` and links to the book | `test_the_same_file_twice_is_refused_and_names_the_book_it_has`, `test_a_different_file_of_the_same_book_is_still_added` (`test_upload.py`); a test in `AddBookModal.test.tsx` | TC-07 passed: the book was not added again ([screenshot](screenshots/TC-07-retest.png)) |
+| D-2 | [#241](https://github.com/eugene-chekan/libra/pull/241) | A year must be from -3000 to next year, on the server and in the form. The low end is -3000, not 0, so that ancient works keep their real year: Plato wrote in about -380 | `test_patch_refuses_a_year_outside_the_range`, `test_patch_accepts_a_year_inside_the_range_or_none`, `test_creating_a_book_with_a_year_outside_the_range_is_refused` (`test_update.py`); the range in `BookFields.test.tsx` | TC-09 passed: `-3001` and `99999` refused, `-500` and `1885` saved ([screenshot](screenshots/TC-09-retest--3001.png)) |
+| D-3 | [#243](https://github.com/eugene-chekan/libra/pull/243) | When the best passage's cosine to the question is below 0.529, the Librarian shows no passage and says "I couldn't find anything in your library about that." The score was measured on 40 new questions that no book answers, next to the 415 answerable ones, in [`experiment/no-answer/`](https://github.com/eugene-chekan/libra/tree/dev/experiment/no-answer) | `test_a_best_passage_at_the_minimum_score_is_shown`, `test_below_the_minimum_score_nothing_is_shown_though_dense_search_finds_passages`, `test_word_search_without_the_model_has_no_score_so_it_shows_what_it_finds` (`test_librarian.py`) | TC-19 passed: no passage ([screenshot](screenshots/TC-19-retest.png)). TC-17 still finds its 3 passages ([screenshot](screenshots/TC-17-retest.png)) |
+
+**What the minimum score costs.** It keeps 95.7 % of the answerable questions
+in the half that did not choose it, and refuses 37 of the 40 unanswerable
+ones. Recall@10 of `bm25+dense` on all 415 questions goes from 0.860 to 0.829.
+Three unanswerable questions still get passages: "???", "aaaaaaa", and one
+about the Harry Potter books. So D-3 is fixed for the question in TC-19, and
+much less likely for others, but not gone.
+
+**The retest changed one expected result.** TC-09 first expected `-500` to be
+refused. The fix allows it, for the reason above, so the case now tests
+`-3001` as the value just outside the range.
+
+**The script now checks the results.** In the first round, TC-07, TC-09 and
+TC-19 only took screenshots. Now each one fails if its defect comes back.
+The retest also found 2 problems in the script itself, not in the app: TC-07
+expected exactly 1 book, and TC-19 counted the replies before the panel had
+loaded the earlier ones. Both were fixed, and the 4 cases (TC-07, TC-09, TC-17,
+TC-19) ran again on the same installation.
 
 ### Defects found earlier, and how each was retested
 
@@ -444,13 +476,15 @@ answered a question that pass/fail tests cannot: how good the answers are.
 **Recommendations.**
 
 1. Fix D-1 and D-2, each with a test first, as the earlier fixes were.
+   **Done** on 7 December (section 7).
 2. For D-3, add questions with no answer in the books to the search test, and
    choose a minimum score from them. Below it, the Librarian says it found
-   nothing that matches.
+   nothing that matches. **Done** on 7 December (section 7).
 3. Measure the client's coverage: add `@vitest/coverage-v8` and a CI gate like
    the server's.
 4. Turn TC-07, TC-09 and TC-19 into automated tests, so the defects cannot
-   come back.
+   come back. **Done** at two levels: server and component tests for each
+   fix, and checks in the manual-case script.
 5. Run the search test again when the chunker or the model changes, and
    compare with this run.
 6. Add a second browser engine before the app is used outside a household.
@@ -528,8 +562,8 @@ uv run --no-project --with matplotlib python docs/testing/collect_metrics.py
 | 3. A feature breakdown that the testing is based on | [Section 2](#2-the-system-broken-into-testable-parts) | Each row names its test files; open them on `dev` |
 | 4. Manual test cases with preconditions, steps, expected results, priority | [`manual-cases.md`](manual-cases.md), [section 6](#6-the-manual-test-cases) | Run any case by hand on https://libra-dev.up.railway.app |
 | 5. Several testing metrics, measured | [Section 8](#8-metrics): pass rate, coverage, run time, test counts; [section 9](#9-the-search-quality-test-the-diploma-experiment): recall | `uv run pytest --cov` prints the coverage |
-| 6. Qualitative findings | D-1, D-2 and D-3 in [section 7](#7-the-execution-report), with screenshots | Open `screenshots/TC-07.png`, `TC-09-99999.png` and `TC-19.png` |
-| 7. An execution report: defects, environment, retests, artifacts | [Section 7](#7-the-execution-report) | The run ids link to GitHub Actions logs |
+| 6. Qualitative findings | D-1, D-2 and D-3 in [section 7](#7-the-execution-report), with screenshots before and after the fix | Open `screenshots/TC-07.png`, `TC-09-99999.png` and `TC-19.png`, then the same names with `-retest` |
+| 7. An execution report: defects, environment, retests, artifacts | [Section 7](#7-the-execution-report), with the retest round of 7 December | The run ids link to GitHub Actions logs; the fix PRs link their tests |
 | 8. A professional testing tool, its setup and purpose | [Section 4](#4-tools-and-how-they-are-set-up): pytest, Playwright, Vitest, GitHub Actions | The configuration files linked in the table |
 | 9. A Git repository with history and docs to reproduce | The repository; [section 11](#11-how-to-reproduce) | Follow section 11 |
 | 10. A short technical report | [Section 1](#1-the-technical-report-in-short) | — |
@@ -543,7 +577,7 @@ uv run --no-project --with matplotlib python docs/testing/collect_metrics.py
 | 3. Prioritization or risk-based testing, with measurable impact | Risk per part (section 2), priority per case (section 6). The high-risk parts have the most tests and the highest coverage: `rag/` 98.5 %, the routers 95.4 % | The coverage table in section 8 |
 | 4a. Metrics collected, shown and explained | [Section 8](#8-metrics): 3 charts, with "what it says" | The PNG files in [`metrics/`](metrics/) |
 | 4b. Metric collection automated | [`collect_metrics.py`](collect_metrics.py); `rag evaluate` and `rag report` for the search test | Run it (section 11) |
-| 4c. Comparison of several test cycles, with conclusions | CI by month (section 8); 6 search methods and 2 question sets (section 9) | `metrics/ci-monthly.csv`; `checks.md` on `dev` |
+| 4c. Comparison of several test cycles, with conclusions | CI by month (section 8); 6 search methods and 2 question sets (section 9); the manual round of 3 December against its retest of 7 December (section 7) | `metrics/ci-monthly.csv`; `checks.md` on `dev` |
 | 6. Automated checks (UI, API, static) with a sound structure | 1,006 server tests, 764 component tests, 77 browser tests, ruff, ESLint, tsc. Shared fixtures (`conftest.py`, `auth.setup.ts`, `epub_factory.py`) instead of page objects (section 4) | `uv run pytest`, `npm test` |
 | 7. CI/CD runs the tests and keeps logs and artifacts | [`.github/workflows/ci.yml`](https://github.com/eugene-chekan/libra/blob/dev/.github/workflows/ci.yml): 4 jobs on every PR; a push to `dev` also publishes the image and Railway deploys it | [The Actions page](https://github.com/eugene-chekan/libra/actions/workflows/ci.yml) |
 | 8. Charts and a summary | Section 8 (3 charts), section 9 (the recall chart), the summary table in section 1 | — |
@@ -555,12 +589,11 @@ they were not run as timed sessions with charters.
 
 ## 13. What is not done yet
 
-- **D-1, D-2 and D-3 are open,** as issues
-  [#235](https://github.com/eugene-chekan/libra/issues/235),
-  [#236](https://github.com/eugene-chekan/libra/issues/236) and
-  [#237](https://github.com/eugene-chekan/libra/issues/237). They were found on
-  3 December, the day this page was written.
+- **D-1, D-2 and D-3 are fixed** ([#235](https://github.com/eugene-chekan/libra/issues/235),
+  [#236](https://github.com/eugene-chekan/libra/issues/236), [#237](https://github.com/eugene-chekan/libra/issues/237)), and the retest
+  passed on 7 December. D-3 is fixed for TC-19, but 3 of 40 unanswerable
+  questions still get passages (section 7).
 - **Client coverage is not measured** (section 3).
 - **Checks 3, 5 and 6 of the experiment** wait for the author's judgement.
-- **The manual cases ran once,** through a scripted browser. They have not been
-  run by a second person.
+- **The manual cases ran in two rounds** (3 and 7 December), both through a
+  scripted browser. They have not been run by a second person.

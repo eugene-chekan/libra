@@ -97,11 +97,15 @@ test('TC-06 upload a broken EPUB', async ({ page }) => {
 
 test('TC-07 upload the same EPUB a second time', async ({ page }) => {
   await signIn(page)
+  const count = page.getByText(/^\d+ books?$/)
+  const booksBefore = await count.textContent()
   await upload(page, 'robert-louis-stevenson_prince-otto.epub')
   await page.waitForTimeout(3000)
+  await expect(page.getByText('"Prince Otto" is already in the library')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open the book' })).toBeVisible()
   await shot(page, 'TC-07')
-  const text = await page.locator('body').innerText()
-  test.info().annotations.push({ type: 'observed', description: text.slice(0, 400) })
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(count).toHaveText(booksBefore ?? '')
 })
 
 test('TC-08 open a book and read it', async ({ page }) => {
@@ -128,7 +132,7 @@ test('TC-09 edit a book: the year field, boundary values', async ({ page }) => {
     .first()
     .click()
   const results: string[] = []
-  for (const year of ['19x5', '-500', '99999', '1885']) {
+  for (const year of ['19x5', '-3001', '-500', '99999', '1885']) {
     await page.getByRole('button', { name: 'Edit Book' }).click()
     await page.getByLabel('Year').fill(year)
     await page.getByRole('button', { name: 'Save' }).click()
@@ -146,6 +150,13 @@ test('TC-09 edit a book: the year field, boundary values', async ({ page }) => {
     }
   }
   test.info().annotations.push({ type: 'observed', description: results.join('; ') })
+  expect(results).toEqual([
+    '19x5: refused',
+    '-3001: refused',
+    '-500: saved',
+    '99999: refused',
+    '1885: saved',
+  ])
   await expect(page.getByText(/1885/).first()).toBeVisible()
 })
 
@@ -270,6 +281,8 @@ test('TC-16 an admin turns the librarian on, and the books are indexed', async (
 
 async function ask(page: Page, question: string) {
   const summaries = page.getByText(/Searched \d+ of \d+ books/)
+  // The panel loads the earlier conversation after it opens; count only after that.
+  await page.waitForLoadState('networkidle')
   const before = await summaries.count()
   await page.getByLabel('Ask about your library').fill(question)
   await page.getByRole('button', { name: 'Send' }).click()
@@ -302,7 +315,14 @@ test('TC-18 the Send button stays off for an empty question', async ({ page }) =
 test('TC-19 ask the librarian nonsense', async ({ page }) => {
   await signIn(page)
   await page.getByRole('button', { name: 'Librarian' }).click()
+  await page.waitForLoadState('networkidle')
+  const citations = page.getByRole('link', { name: /^Cited book/ })
+  const before = await citations.count()
   await ask(page, 'qwzx flarb snorkel 7731')
+  const reply = page.getByText("I couldn't find anything in your library about that.").last()
+  await reply.scrollIntoViewIfNeeded()
+  await expect(reply).toBeVisible()
+  await expect(citations).toHaveCount(before)
   await shot(page, 'TC-19')
 })
 

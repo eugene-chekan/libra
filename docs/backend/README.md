@@ -176,11 +176,13 @@ its database code into `library.py`.
   logs the error with its traceback as the event `unhandled_error`. The answer
   never shows the cause.
 - **Expected errors.** The business layer raises named exceptions, such as
-  `BookNotFoundError`, `ShelfNotOwnedError` and `DuplicateTagNameError`. The
+  `BookNotFoundError`, `ShelfNotOwnedError`, `DuplicateTagNameError` and
+  `DuplicateBookError`. The
   routers turn them into the right status code with a sentence in `detail`.
 - **Wrong input.** FastAPI checks every request body against its model and
   answers 422. The models also trim and check fields: a book needs a title and
-  an author, and a Kindle address must look like one.
+  an author, its year is from -3000 to next year, and a Kindle address must
+  look like one.
 
 | Status | When |
 |---|---|
@@ -188,7 +190,7 @@ its database code into `library.py`.
 | 401 | Not signed in, or the session has ended |
 | 403 | Signed in, but not allowed, such as a reader on an admin route |
 | 404 | Not there, or another reader's private item |
-| 409 | A name already taken, or deleting your own account |
+| 409 | A name already taken, a file the library already has, or deleting your own account. For a file, the answer also holds `book_id`, the book that has it |
 | 413, 415, 422 | A file too large, not an EPUB, or a wrong value |
 | 500, 502, 503 | An unexpected error; the mail server failed; Kindle delivery is not set up |
 

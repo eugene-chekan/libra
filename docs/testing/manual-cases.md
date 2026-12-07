@@ -4,6 +4,14 @@ The manual test cases of the [testing block](README.md). Each case has an id,
 a priority, preconditions, steps, the expected result, and the actual result of
 the round on 3 December 2026, with screenshots.
 
+**The retest round, 7 December 2026.** After the 3 defects were fixed, all 22
+cases ran again by the same script, against a fresh installation of `dev`,
+commit `d020793` (version `0.3.0.dev4`). All 22 passed. The cases that found a
+defect have a **Retest** line below, with new screenshots named `-retest`.
+That installation ran on a scratch database with the server from
+`backend/.venv`, not with `scripts/run.sh`, because the run script shares one
+virtual environment with the author's own installation.
+
 **Common preconditions for every case.** A fresh installation of the branch
 `dev`, commit `cdc9964`, started with `scripts/run.sh --scratch`: an admin
 account `admin`, an empty library, the Librarian off. Chromium at 1280 × 720.
@@ -26,9 +34,9 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
 | TC-04 | Upload a valid EPUB | Smoke | Pass |
 | TC-05 | Upload a file that is not an EPUB | Critical | Pass |
 | TC-06 | Upload a broken EPUB | Critical | Pass |
-| TC-07 | Upload the same EPUB a second time | Normal | **Defect D-1** |
+| TC-07 | Upload the same EPUB a second time | Normal | **Defect D-1**; fixed, retest Pass |
 | TC-08 | Open a book and read it | Smoke | Pass |
-| TC-09 | Edit a book: boundary values of the year | Normal | **Defect D-2** |
+| TC-09 | Edit a book: boundary values of the year | Normal | **Defect D-2**; fixed, retest Pass |
 | TC-10 | Find a book with the library search | Normal | Pass |
 | TC-11 | Make a shelf | Normal | Pass |
 | TC-12 | Delete the tag the library is filtered by (regression of #80) | Normal | Pass |
@@ -38,7 +46,7 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
 | TC-16 | An admin turns the Librarian on, and the books are indexed | Critical | Pass |
 | TC-17 | Ask the Librarian a question the books answer | Smoke | Pass |
 | TC-18 | The Send button stays off for an empty question | Normal | Pass |
-| TC-19 | Ask the Librarian nonsense | Normal | **Defect D-3** |
+| TC-19 | Ask the Librarian nonsense | Normal | **Defect D-3**; fixed, retest Pass |
 | TC-20 | A reader who is not an admin cannot reach the admin pages | Critical | Pass |
 | TC-21 | Sign out, then press Back | Critical | Pass |
 | TC-22 | The phone layout | Normal | Pass |
@@ -136,6 +144,10 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
 - **Actual:** the book was added a second time, with no warning. The library
   shows "2 books", both "Prince Otto". **Defect D-1** ([#235](https://github.com/eugene-chekan/libra/issues/235)).
 - **Evidence:** [TC-07.png](screenshots/TC-07.png)
+- **Retest, 7 December:** the window says `"Prince Otto" is already in the
+  library`, with a link **Open the book**. After **Cancel**, the library has
+  the same number of books as before. **Pass.**
+  [TC-07-retest.png](screenshots/TC-07-retest.png)
 
 ## Books
 
@@ -175,6 +187,20 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
 
   **Defect D-2** ([#236](https://github.com/eugene-chekan/libra/issues/236)).
 - **Evidence:** [TC-09-19x5.png](screenshots/TC-09-19x5.png), [TC-09--500.png](screenshots/TC-09--500.png), [TC-09-99999.png](screenshots/TC-09-99999.png), [TC-09-1885.png](screenshots/TC-09-1885.png)
+- **Retest, 7 December.** The fix allows -3000 to next year, so that ancient
+  works keep their real year. So `-500` is now a valid year, and the case adds
+  `-3001`, the first value below the range. Expected: `19x5`, `-3001` and
+  `99999` refused; `-500` and `1885` saved.
+
+  | Value | Result |
+  |---|---|
+  | `19x5` | Refused: "The year has to be a number." |
+  | `-3001` | Refused: "The year has to be between -3000 and 2027." |
+  | `-500` | Saved |
+  | `99999` | Refused: "The year has to be between -3000 and 2027." |
+  | `1885` | Saved |
+
+  **Pass.** [TC-09-retest-19x5.png](screenshots/TC-09-retest-19x5.png), [TC-09-retest--3001.png](screenshots/TC-09-retest--3001.png), [TC-09-retest--500.png](screenshots/TC-09-retest--500.png), [TC-09-retest-99999.png](screenshots/TC-09-retest-99999.png), [TC-09-retest-1885.png](screenshots/TC-09-retest-1885.png)
 
 ### TC-10 Find a book with the library search
 
@@ -303,6 +329,11 @@ not, and the defect is in the [execution report](README.md#defects-found-in-this
   or makes clear that the passages are only the closest it found.
 - **Actual:** No error. But the reply showed 3 passages from *Huntingtower* that have nothing to do with the question, under the line "Here are the passages in your library that match your question." The reader is told that unrelated text matches. **Defect D-3** ([#237](https://github.com/eugene-chekan/libra/issues/237)).
 - **Evidence:** [TC-19.png](screenshots/TC-19.png)
+- **Retest, 7 December:** the reply is "I couldn't find anything in your
+  library about that.", with no passage. **Pass.**
+  [TC-19-retest.png](screenshots/TC-19-retest.png). TC-17, the question the
+  books answer, still gets its 3 passages:
+  [TC-17-retest.png](screenshots/TC-17-retest.png).
 
 ## Roles, sessions and layout
 
