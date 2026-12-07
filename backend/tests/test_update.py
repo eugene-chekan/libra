@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.models import MIN_YEAR, latest_year
 from tests.epub_factory import epub_bytes
 
 BOOK_PAYLOAD = {
@@ -125,5 +126,34 @@ def test_patch_trims_the_title(admin_client: TestClient) -> None:
 
 def test_creating_a_book_with_an_empty_title_is_refused(admin_client: TestClient) -> None:
     response = admin_client.post("/books", json={**BOOK_PAYLOAD, "title": "  "})
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("year", [MIN_YEAR - 1, latest_year() + 1])
+def test_patch_refuses_a_year_outside_the_range(admin_client: TestClient, year: int) -> None:
+    created = admin_client.post("/books", json={**BOOK_PAYLOAD, "year": 1965}).json()
+
+    response = admin_client.patch(f"/books/{created['id']}", json={"year": year})
+
+    assert response.status_code == 422
+    assert admin_client.get(f"/books/{created['id']}").json()["year"] == 1965
+
+
+@pytest.mark.parametrize("year", [MIN_YEAR, -380, latest_year(), None])
+def test_patch_accepts_a_year_inside_the_range_or_none(
+    admin_client: TestClient, year: int | None
+) -> None:
+    created = admin_client.post("/books", json=BOOK_PAYLOAD).json()
+
+    response = admin_client.patch(f"/books/{created['id']}", json={"year": year})
+
+    assert response.json()["year"] == year
+
+
+def test_creating_a_book_with_a_year_outside_the_range_is_refused(
+    admin_client: TestClient,
+) -> None:
+    response = admin_client.post("/books", json={**BOOK_PAYLOAD, "year": latest_year() + 1})
 
     assert response.status_code == 422

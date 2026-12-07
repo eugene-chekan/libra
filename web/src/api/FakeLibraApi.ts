@@ -1,3 +1,4 @@
+import { latestYear, MIN_YEAR } from '../book/BookFields'
 import { checkKindleEmail } from '../widgets/KindleEmailModal'
 import { ApiError } from './errors'
 import type { LibraApi } from './LibraApi'
@@ -193,6 +194,14 @@ function requiredText(value: string): string {
 async function sha256(file: File): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(await file.arrayBuffer()))
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** The server's rule for a year: none, or inside its range. */
+function plausibleYear(value: number | null): number | null {
+  if (value !== null && (value < MIN_YEAR || value > latestYear())) {
+    throw new ApiError(422, FIELD_CHECK_FAILED)
+  }
+  return value
 }
 
 /** The server's rule for a Kindle address: trimmed, empty means none, and it must look like one. */
@@ -663,7 +672,7 @@ export class FakeLibraApi implements LibraApi {
     const book = this.requireBook(id)
     if (patch.title !== undefined) book.title = requiredText(patch.title)
     if (patch.author !== undefined) book.author = requiredText(patch.author)
-    if ('year' in patch) book.year = patch.year ?? null
+    if ('year' in patch) book.year = plausibleYear(patch.year ?? null)
     if ('pages' in patch) book.pages = patch.pages ?? null
     if ('blurb' in patch) book.blurb = patch.blurb ?? null
     return book

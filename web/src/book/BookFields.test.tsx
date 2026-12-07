@@ -7,6 +7,8 @@ import {
   bookFieldsToPatch,
   bookFieldsValuesFrom,
   checkBookFields,
+  latestYear,
+  MIN_YEAR,
   type BookFieldsValues,
 } from './BookFields'
 
@@ -88,6 +90,16 @@ describe('checkBookFields', () => {
 
   it('refuses a year that is not a number', () => {
     expect(checkBookFields({ ...filled, year: '19x5' })).toContain('has to be a number')
+  })
+
+  it.each([MIN_YEAR - 1, latestYear() + 1])('refuses the year %i, outside the range', (year) => {
+    expect(checkBookFields({ ...filled, year: String(year) })).toBe(
+      `The year has to be between ${MIN_YEAR} and ${latestYear()}.`
+    )
+  })
+
+  it.each([MIN_YEAR, -380, latestYear()])('allows the year %i', (year) => {
+    expect(checkBookFields({ ...filled, year: String(year) })).toBeNull()
   })
 
   it('refuses pages below 1', () => {

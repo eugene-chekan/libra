@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { latestYear } from '../book/BookFields'
 import { ApiError } from './errors'
 import {
   fakeBook,
@@ -314,6 +315,17 @@ describe('FakeLibraApi.updateBook', () => {
 
     await expect(api.updateBook(book.id, { title })).rejects.toMatchObject({ status: 422 })
     expect(book.title).toBe('Dune')
+  })
+
+  it('refuses a year outside the range, as the server does', async () => {
+    const admin = fakeUser({ is_admin: true })
+    const book = fakeBook({ year: 1965 })
+    const api = new FakeLibraApi({ users: [admin], signedInAs: admin, books: [book] })
+
+    await expect(api.updateBook(book.id, { year: latestYear() + 1 })).rejects.toMatchObject({
+      status: 422,
+    })
+    expect(book.year).toBe(1965)
   })
 
   it('trims the title and the author, as the server does', async () => {
