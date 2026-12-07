@@ -3,6 +3,7 @@
 **Status:** Approved 2026-11-30; the author's answers are written in below.
 Built on `dev` on 2026-12-02, in five steps: the settings (#219, also on
 `main`), indexing (#220, #222), the replies (#223) and the admin page (#224).
+The minimum score for a reply came after, in #237.
 Due for the pre-defense demo on 6 January.
 
 This spec turns the sketch in
@@ -190,9 +191,14 @@ and unloads it 5 minutes later.
 - Search ranks at the experiment's depth (100), then keeps the first
   `librarian_passages`, so `bm25+dense` fuses the same lists the experiment
   measured.
-- Dense search always returns its nearest passages. So "nothing found" can
-  only come from word search: when the model is not loaded, or no book is
-  indexed.
+- Dense search always returns its nearest passages. So the reply shows none
+  when the best passage scores below `librarian_min_score` (0.529): the
+  cosine between the question and its nearest passage, by the embedding
+  model. The score was measured on the experiment's questions (#237,
+  [experiment/no-answer/README.md](../../experiment/no-answer/README.md)). It
+  keeps 95% of the answerable questions and refuses 37 of 40 that no book
+  answers. Word search alone, when the model is not loaded, has no such score
+  and shows what it finds.
 - Each citation has `book_id`, `title`, `chapter_title` and `excerpt`.
 - The excerpt is the start of the chunk, cut at a word end, about 300
   characters.
@@ -267,6 +273,7 @@ already has the chunker and BM25, dense and RRF search (#163).
   indexes the books that are not indexed.
 - The admin panel and the librarian panel show the same count.
 - When the model cannot load, search falls back to `bm25` and says so.
+- A question whose best passage scores below the minimum gets no passage.
 - An old message with one `citation` still shows in the client.
 - The upload answers before indexing ends, and the book becomes `indexed`.
 - e2e: ask a question in the panel, and see a quoted passage that links to its

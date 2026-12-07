@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     # A fastembed model name, and where fastembed keeps the files it downloads.
     embedding_model: str = "BAAI/bge-base-en-v1.5"
     model_cache_dir: Path = Path("./models")
+    # Below this cosine between a question and its best passage, the librarian says nothing
+    # matches. Measured for the model above: experiment/no-answer/README.md.
+    librarian_min_score: float = 0.529
 
     # The experiment's descriptor model. The key is a SecretStr so that printing the
     # settings never shows it.

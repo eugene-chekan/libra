@@ -83,13 +83,13 @@ test.describe('librarian panel, in a real browser', () => {
     // checks the DOM directly instead.
     await expect(page.locator('h1', { hasText: 'Library' })).toBeVisible()
 
-    await ask(page, 'What should I read next?')
+    await ask(page, 'What happens at the lighthouse?')
 
     // .last(): the same question text, and the same tool-status summary, can
     // already be sitting earlier in this reader's conversation history from
     // a previous run of this spec — only the newest turn proves this run's
     // round trip.
-    await expect(page.getByText('What should I read next?').last()).toBeVisible()
+    await expect(page.getByText('What happens at the lighthouse?').last()).toBeVisible()
     await expect(page.getByText(/Searched \d+ of \d+ books/).last()).toBeVisible({
       timeout: 10_000,
     })
@@ -101,7 +101,7 @@ test.describe('librarian panel, in a real browser', () => {
   }) => {
     await page.goto('/library')
     await page.getByRole('button', { name: 'Librarian' }).click()
-    await ask(page, 'What should I read next?')
+    await ask(page, 'What happens at the lighthouse?')
     await expect(page.getByText(/Searched \d+ of \d+ books/).last()).toBeVisible({
       timeout: 10_000,
     })

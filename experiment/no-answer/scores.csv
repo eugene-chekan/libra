@@ -1,0 +1,456 @@
+id,answerable,half,kind,genre,best_cosine,source_in_top_10,question
+hand-002,yes,b,factual,non-fiction,0.6979,yes,How does Taine describe barbarians?
+hand-003,yes,a,interpretive,fiction,0.5490,yes,Why did Roger expect a secret door theory unreal?
+hand-004,yes,b,factual,non-fiction,0.5142,yes,What happened to the officer who tried to arrest one of the students during the Toulouse brawl?
+hand-005,yes,b,interpretive,fiction,0.6051,yes,Why did Marguerite stay perfectly still and wait in the darkness instead of crying out or moving to help?
+hand-006,yes,b,interpretive,non-fiction,0.6773,yes,Why would a community still need some form of money even if everyone's share of the produce were freely distributed in equal amounts?
+hand-007,yes,a,interpretive,non-fiction,0.6205,yes,Why did the soldiers at the front line resent the Staff officers behind them?
+hand-008,yes,a,interpretive,fiction,0.5969,no,Why did Phorenice set herself up as a Goddess before the common people?
+hand-009,yes,b,interpretive,fiction,0.7508,yes,Why did the Prefect doubt that the brooch's condition proved robbery or violence against the lady?
+hand-010,yes,a,interpretive,fiction,0.6362,yes,Why did the Nevians hold their fire instead of attacking the Boise?
+hand-011,yes,a,factual,non-fiction,0.5432,yes,Which three foreign novelists did Forster name as surpassing English novelists in their own ways?
+hand-012,yes,a,interpretive,fiction,0.6745,yes,Why did the old woman think the strange lady had run after Peregrine?
+hand-013,yes,b,factual,fiction,0.6385,yes,Who did Poltavo especially want the veiled man to introduce him to?
+hand-015,yes,b,interpretive,non-fiction,0.6790,yes,What did Chesterton mean by saying he'd rather educators taught the poor man to drink than not to drink?
+hand-016,yes,b,interpretive,non-fiction,0.6160,yes,Why was the birth of the Irish State almost unnoticed?
+hand-017,yes,b,interpretive,fiction,0.6326,yes,Why did Vane-Cartwright say that killing Longhurst was murder rather than self-defence?
+hand-018,yes,a,factual,fiction,0.6450,yes,What did Madeleine say to the Senator to flatter him?
+hand-019,yes,b,factual,fiction,0.5858,yes,What did the narrator say they would breakfast on in that house?
+hand-020,yes,a,factual,fiction,0.5507,yes,Among what class of people did the sister's husband have most of his medical practice?
+hand-021,yes,b,factual,non-fiction,0.5920,yes,What two examples did Addams give of things supplied by private initiative that later became public institutions?
+hand-022,yes,a,factual,fiction,0.4743,yes,How many were there in the whole company of the Gorbals Die-Hards?
+hand-023,yes,b,factual,non-fiction,0.6779,yes,"What did Dewey say judgment that leans on blame and approval is guided by, instead of insight into causes and consequences?"
+hand-024,yes,b,factual,fiction,0.5513,yes,How was the figure in the wicker chair dressed?
+hand-025,yes,a,factual,non-fiction,0.6719,yes,"According to Locke, Rousseau and Paine, what was government instituted to do?"
+hand-026,yes,b,factual,non-fiction,0.6128,yes,What feature of mechanical architecture did Mumford say its enthusiasts had singled out for praise?
+hand-027,yes,a,factual,fiction,0.6648,yes,What conditions did Doctor Hudson set on the twenty thousand dollars he lent the young merchant?
+hand-028,yes,b,factual,non-fiction,0.5785,yes,What examples did Follett give of the civic expression of art?
+hand-029,yes,b,interpretive,non-fiction,0.6458,yes,Why did Arnold think a conscription would be so unacceptable in England?
+hand-030,yes,a,interpretive,non-fiction,0.6272,yes,Why did Angell hold that Britain's empire was built on the weakness of others rather than her own strength?
+hand-031,yes,a,interpretive,non-fiction,0.6961,yes,Why did the narrator regard Justinian as an evil spirit rather than a normal man?
+hand-032,yes,a,interpretive,non-fiction,0.6939,yes,Why does Socrates say some people are not benefited by associating with him?
+hand-033,yes,a,interpretive,fiction,0.5982,no,Why does Otto feel he should abdicate?
+hand-034,yes,a,interpretive,fiction,0.5839,yes,Why did the woman tell the narrator to swim quietly backward while she was gone?
+hand-035,yes,b,factual,fiction,0.5779,yes,What did Dr. Cairn throw at the advancing shape?
+hand-036,yes,b,interpretive,fiction,0.6146,yes,Why were the people indignant when they learned the boat had come uncorked?
+hand-037,yes,b,interpretive,fiction,0.5886,no,Why did Lake not welcome the increasing safety of traveling alone?
+hand-038,yes,b,interpretive,non-fiction,0.6719,yes,Why did the author value the House of Lords as a place for certain Cabinet ministers to speak?
+hand-039,yes,b,interpretive,fiction,0.5745,yes,Why did the man regret not having gone to his father on the day of the occurrence?
+hand-040,yes,b,factual,non-fiction,0.6274,yes,"In the older psychologies, what did James say took the place of the sugar, fire and skin in the water analogy?"
+hand-041,yes,a,factual,non-fiction,0.5565,yes,What three principal causes of error did the author collect from his premises?
+hand-042,yes,b,factual,non-fiction,0.6166,yes,What did the author say he meant by the tyranny they were now fighting?
+draft-001,yes,b,interpretive,non-fiction,0.6240,yes,"Why are educated Black Christian leaders choosing to work in Methodist and Baptist churches rather than the Episcopal Church, despite their personal beliefs?"
+draft-003,yes,a,interpretive,non-fiction,0.5910,no,Why does the author decide to end the discussion of general ideas about women's progress?
+draft-004,yes,b,factual,non-fiction,0.5866,no,Who does the author say is permitted to cast a ballot despite being uneducated and immoral?
+draft-005,yes,a,factual,non-fiction,0.6361,no,Who is regarded as a leader of the people?
+draft-006,yes,a,interpretive,non-fiction,0.7356,yes,Why does the author believe Albion W. Tourgée deserves the colored people's esteem?
+draft-007,yes,a,interpretive,non-fiction,0.6097,yes,Why does the author think that even sympathetic white people like Dr. Mayo misjudge Black people?
+draft-008,yes,b,factual,non-fiction,0.5707,no,What does the author consider the most secure and profitable investment a person can make?
+draft-009,yes,a,factual,non-fiction,0.5708,yes,What does the author say is being deliberately and flagitiously bred and multiplied?
+draft-010,yes,a,interpretive,non-fiction,0.6820,yes,What does the author suggest gives Ignatius Loyola his drive and determination?
+draft-011,yes,a,interpretive,fiction,0.6574,no,Why did Mr. Stanworth kill himself?
+draft-012,yes,a,interpretive,fiction,0.5942,no,Why does the inspector feel disappointed about the safe?
+draft-013,yes,a,interpretive,fiction,0.6170,yes,Why does Alec think Roger's murder theory is impossible?
+draft-014,yes,a,factual,fiction,0.6496,yes,What did Mrs. Plant and Jefferson both want to do before the police opened the safe?
+draft-015,yes,b,interpretive,fiction,0.5816,no,Why does Roger think the search for the murderer will be easier now?
+draft-016,yes,b,interpretive,fiction,0.6275,no,Why does Roger feel the need to have Alec keep watch while he searches the laurels?
+draft-017,yes,b,factual,fiction,0.6732,yes,What did Mary do to the settee while tidying the library?
+draft-018,yes,a,factual,fiction,0.6642,yes,What does Jefferson want Roger to make a statement about?
+draft-019,yes,a,factual,fiction,0.6327,yes,What did the letter say about the evidence?
+draft-020,yes,b,factual,fiction,0.6066,no,What did the speaker do with the pieces of the broken vase?
+draft-021,yes,b,factual,non-fiction,0.6309,yes,What does the author consider to be a sign of poor intellectual manners?
+draft-022,yes,a,interpretive,non-fiction,0.5662,no,Why does the author think that spoken delivery has lost its former power in public speaking?
+draft-023,yes,b,interpretive,non-fiction,0.7033,yes,Why did early people choose to put memorable information into verse rather than prose?
+draft-024,yes,a,interpretive,non-fiction,0.6585,yes,Why does the author think Homer would have succeeded in telling the story of Nelson's pursuit of Villeneuve?
+draft-025,yes,b,factual,non-fiction,0.6227,yes,What color is the sun's face in the opening of Shakespeare's Venus and Adonis?
+draft-026,yes,a,factual,non-fiction,0.6575,yes,What did Wolfe say he would rather have done than conquer Canada?
+draft-027,yes,a,interpretive,non-fiction,0.6966,yes,Why does the author believe the two passages cannot be compared as poetry?
+draft-028,yes,a,factual,non-fiction,0.5942,no,Who did the Roman believe himself to be the son and inheritor of?
+draft-029,yes,a,interpretive,non-fiction,0.6416,yes,Why did medieval students attend universities?
+draft-030,yes,a,factual,non-fiction,0.5908,no,What did the gaoler say about why the gate was kept locked?
+draft-031,yes,a,interpretive,fiction,0.6444,yes,Why does the speaker think the offer of becoming the Goddess of Reason would motivate Candeille?
+draft-032,yes,a,factual,fiction,0.5061,yes,Who is the young girl walking with Marguerite?
+draft-033,yes,a,interpretive,fiction,0.7068,yes,Why does Juliette Marny react with anger upon seeing Mademoiselle Candeille?
+draft-034,yes,a,interpretive,fiction,0.7075,yes,Why does Chauvelin decide to use overwhelming force against the Scarlet Pimpernel?
+draft-035,yes,b,factual,fiction,0.6245,no,Who does Marguerite ask to help her while she is away?
+draft-036,yes,b,factual,fiction,0.6182,yes,Who does Lady Blakeney say could not be stopped from coming or going by two thousand pairs of eyes?
+draft-037,yes,a,factual,fiction,0.6970,no,What does Chauvelin propose to offer Sir Percy Blakeney in exchange for his honour?
+draft-038,yes,b,factual,fiction,0.6543,no,Who is speaking to Sir Percy in this passage?
+draft-039,yes,b,interpretive,fiction,0.5706,no,Why does Marguerite break down in front of the Abbé Foucquet?
+draft-040,yes,a,interpretive,fiction,0.5719,yes,Why does Sir Percy throw the candlesticks to the floor?
+draft-041,yes,b,interpretive,non-fiction,0.5981,yes,Why did the railway workers fail to prevent the accident?
+draft-042,yes,b,interpretive,non-fiction,0.5761,yes,Why did the 1547 statute brand vagabonds with letters like S and V?
+draft-043,yes,b,interpretive,non-fiction,0.6800,yes,Why did Bakunin's imprisonment fail to change his opposition to governments?
+draft-044,yes,a,interpretive,non-fiction,0.6618,no,Why does the author think that the need for labor is not caused by social systems?
+draft-045,yes,b,factual,non-fiction,0.6760,yes,What is the basic Socialist idea about who should work?
+draft-046,yes,a,factual,non-fiction,0.6438,yes,What kind of trade might receive a higher income than most workers under the proposed system?
+draft-047,yes,b,factual,non-fiction,0.6264,yes,Who wrote Self-Government in Industry?
+draft-048,yes,b,factual,non-fiction,0.6747,yes,What condition is necessary for disarmament to achieve its goal?
+draft-049,yes,a,factual,non-fiction,0.7000,yes,Who will decide if young artists receive a license under State Socialism?
+draft-050,yes,a,interpretive,non-fiction,0.6616,yes,Why does the author think that anarchist methods would not achieve their goal?
+draft-051,yes,a,factual,non-fiction,0.5349,yes,How much does the sergeant-major charge for bayonet-fighting lessons?
+draft-052,yes,b,interpretive,non-fiction,0.5938,no,Why do infantrymen distrust and resent the artillery men on their own side?
+draft-053,yes,a,interpretive,non-fiction,0.6387,yes,Why does the medical board become determined to find the sergeant unfit after he says he wants to return to the front?
+draft-054,yes,a,interpretive,non-fiction,0.6706,no,Why did the soldier think that the war made existing religious doctrines seem inadequate?
+draft-055,yes,b,factual,non-fiction,0.5861,yes,"According to Montague, what new attitudes toward institutions did the war leave in ordinary men?"
+draft-056,yes,b,factual,non-fiction,0.5856,no,"Before the war, what kind of foreign newspapers did the English scorn, according to Montague?"
+draft-057,yes,a,interpretive,non-fiction,0.6108,no,Why did soldiers in the trenches find it hard to keep hating the Germans?
+draft-058,yes,b,factual,non-fiction,0.6086,yes,What did the Australians say about the English troops after an attack was abandoned?
+draft-059,yes,b,interpretive,non-fiction,0.6557,yes,Why did the suffragettes' actions undermine the social order?
+draft-061,yes,b,factual,fiction,0.5287,yes,What was the range of the darts fired by Phorenice's fire-tubes?
+draft-062,yes,b,interpretive,fiction,0.6318,yes,Why does Tob think Deucalion might remember him as rude?
+draft-063,yes,a,factual,fiction,0.5360,no,What did the governor do with the cup Phorenice gave him?
+draft-064,yes,a,interpretive,fiction,0.5477,yes,Why did the mob bring a war engine to use on the prisoners?
+draft-065,yes,a,interpretive,fiction,0.5459,yes,Why does Ro think the worship of the old gods has declined in the city?
+draft-066,yes,a,factual,fiction,0.6038,yes,What did Phorenice take from the merchant?
+draft-067,yes,b,interpretive,fiction,0.5907,yes,Why does the commander keep his officers talking despite their exhaustion?
+draft-068,yes,b,factual,fiction,0.4760,no,Who is the current husband of Phorenice?
+draft-069,yes,b,factual,fiction,0.6031,yes,How many fighting men in their prime did Zaemon's garrison on the Sacred Mountain have?
+draft-070,yes,a,interpretive,fiction,0.5889,yes,Why does the narrator feel defeated by Phorenice's tower?
+draft-071,yes,a,factual,fiction,0.5822,yes,What did Captain Culvers do when he reached the churchyard gate?
+draft-072,yes,b,interpretive,fiction,0.6184,yes,Why does Lady Culvers tell the servants that Ida collapsed in the churchyard?
+draft-074,yes,b,factual,fiction,0.7342,yes,"In Arthur's poem that Mrs. Glynde shows Juliet, what is the name of his love?"
+draft-075,yes,a,interpretive,fiction,0.6761,yes,Why does the narrator think Captain Culvers wrote the letter to Phillips?
+draft-077,yes,a,interpretive,fiction,0.5244,yes,Why did John and Mary Skinner lose touch with their family for years?
+draft-078,yes,a,factual,fiction,0.6580,yes,Who helped Sefton recover from his illness in Calabria?
+draft-079,yes,b,factual,fiction,0.6177,yes,Where did Ida write the note to her father?
+draft-081,yes,a,factual,fiction,0.5974,yes,Who is being sent to Norheim to gather intelligence?
+draft-083,yes,a,interpretive,fiction,0.5340,no,Why does Celeste think the new commanding officer is a poor choice?
+draft-084,yes,a,factual,fiction,0.5717,yes,"According to Kinnison's Fire Control Officer, how heavy were the losses in the attack?"
+draft-085,yes,a,factual,fiction,0.5790,yes,What does Costigan say he cannot do until Clio's ether-wall switch is closed?
+draft-087,yes,b,factual,fiction,0.5761,yes,What is the name of the spaceship that Rodebush and Cleveland see in the vast room?
+draft-088,yes,a,interpretive,fiction,0.5855,yes,Why did Rodebush blame himself for the rough landing of the Boise?
+draft-089,yes,b,interpretive,fiction,0.5860,yes,Why do the Arisians not shield their young races from every war and crime?
+draft-090,yes,a,factual,fiction,0.6664,yes,What did Costigan do with the crew of the captured speedster?
+draft-091,yes,b,interpretive,non-fiction,0.6059,yes,"In the passage Forster quotes about lost belongings, why is life compared to a fast ride through the Tube?"
+draft-092,yes,b,interpretive,non-fiction,0.6907,yes,Why does the author think it is a loss not to be able to study how the technique of English fiction has changed over time?
+draft-093,yes,a,interpretive,non-fiction,0.5478,yes,Why does Dousterswivel's superstition fail to impress the locals?
+draft-094,yes,a,factual,non-fiction,0.5732,yes,Which two species does Forster compare when he writes about people in novels?
+draft-095,yes,a,interpretive,non-fiction,0.6999,yes,Why does the author mention Percy Lubbock's view on point of view?
+draft-096,yes,b,interpretive,non-fiction,0.7295,yes,Why does the author think Hardy's novels are flawed compared to Meredith's?
+draft-097,yes,a,factual,non-fiction,0.5684,yes,Which god does Forster choose to invoke for novels of fantasy?
+draft-098,yes,a,factual,non-fiction,0.6320,yes,"In Forster's discussion of Dostoevsky, which last line spoken by Mitya moves him most?"
+draft-099,yes,b,factual,non-fiction,0.5750,yes,"In Blake's picture of Newton, what instrument is Newton holding?"
+draft-100,yes,b,factual,non-fiction,0.6652,yes,"According to Forster, how could human nature come to change?"
+draft-101,yes,a,factual,fiction,0.5688,yes,In which city did Peregrine Tyss live?
+draft-102,yes,a,interpretive,fiction,0.5863,yes,Why did people continue to visit the flea-tamer despite the high admission price?
+draft-103,yes,b,factual,fiction,0.6332,yes,Who did George Pepusch believe Dörtje Elverdink was?
+draft-104,yes,b,factual,fiction,0.5408,yes,What did the little Invisible do to Peregrine's right thumb?
+draft-105,yes,b,factual,fiction,0.6962,yes,Who came to Peregrine's door to ask permission for a damsel to stay in the house?
+draft-106,yes,b,interpretive,fiction,0.6466,yes,Why does Peregrine pull away from Dörtje after hurting his nose?
+draft-108,yes,b,interpretive,fiction,0.6910,yes,Why does Leeuwenhoek agree to explain the horoscope to Peregrine?
+draft-109,yes,b,interpretive,fiction,0.6965,yes,Why did Peregrine feel comfortable rejecting the idea that he was destined to marry Dörtje?
+draft-110,yes,b,factual,fiction,0.5289,no,What is the main activity of Master Flea's life?
+draft-111,yes,b,interpretive,fiction,0.6140,yes,Why does Poltavo believe the letter about Fallock's buried treasure is genuine?
+draft-112,yes,a,factual,fiction,0.5120,no,Who is Doris's uncle?
+draft-113,yes,a,factual,fiction,0.6157,no,What does Count Poltavo tell Miss Gray it would be foolish for a man to do?
+draft-114,yes,a,factual,fiction,0.5726,no,Where had T. B. Smith just been before he called on Lady Constance Dex?
+draft-115,yes,a,interpretive,fiction,0.5871,yes,Why does Poltavo hesitate to speak openly with T. B. Smith?
+draft-116,yes,b,interpretive,fiction,0.6062,yes,Why does Dr. Fall show T. B. the room again and the storeroom above?
+draft-117,yes,a,factual,fiction,0.6474,yes,What does Frank Doughton say he will do about his rich wife's fortune?
+draft-118,yes,a,factual,fiction,0.5037,no,Who has called to see Doris?
+draft-119,yes,a,factual,fiction,0.5988,yes,What was the weather like on the day Count Poltavo walked across the downs?
+draft-120,yes,b,interpretive,fiction,0.5797,yes,Why does Farrington feel less guilty about killing T. B. Smith?
+draft-121,yes,a,factual,non-fiction,0.6448,yes,"According to Chesterton, what do people really quarrel about in modern social debates?"
+draft-122,yes,a,interpretive,non-fiction,0.6560,yes,"Why, according to Chesterton, do the English trust rich men to be honest politicians?"
+draft-123,yes,a,interpretive,non-fiction,0.6045,yes,Why does the philosopher keep telling Jones that each worse situation is actually the ideal future?
+draft-124,yes,a,interpretive,non-fiction,0.5656,yes,Why did Johnson argue so loudly and forcefully with others?
+draft-125,yes,a,interpretive,non-fiction,0.6169,no,"Why, according to Chesterton, do old customs have no single origin?"
+draft-126,yes,b,factual,non-fiction,0.6632,yes,What did Oscar Wilde say about how people should be treated?
+draft-127,yes,a,factual,non-fiction,0.5903,yes,"According to Chesterton, what must educators do before they can produce anything good?"
+draft-128,yes,a,factual,non-fiction,0.5827,yes,"In Chesterton's view, what did medieval artists make colours seem like?"
+draft-129,yes,b,factual,non-fiction,0.6397,yes,Which so-called superstition of the English public schools does Chesterton single out?
+draft-130,yes,a,interpretive,non-fiction,0.6555,yes,Why do the doctors not apply the hair-cutting rule to the daughters of Cabinet Ministers?
+draft-131,yes,b,factual,non-fiction,0.5945,no,What did Nebuchadnezzar see in his dream?
+draft-132,yes,b,factual,non-fiction,0.6687,yes,"For the typical Irish farmer Patrick, what does the cooperative movement link his home to?"
+draft-133,yes,b,interpretive,non-fiction,0.5899,no,Why would the council members be diligent about attending their weekly meetings?
+draft-134,yes,b,factual,non-fiction,0.5773,yes,What does the worker find when he wakes up the day after God's day?
+draft-136,yes,b,interpretive,non-fiction,0.6594,yes,Why does the author think it is better for farmers to manage their own production rather than have townspeople buy farms?
+draft-137,yes,b,interpretive,non-fiction,0.6448,no,Why does the author believe that forming cooperative societies is a more effective way to bring about social change than trying to influence national opinion?
+draft-138,yes,b,interpretive,non-fiction,0.6716,yes,Why does the author believe the Irish should reject the economic individualism of their neighbors?
+draft-139,yes,a,factual,non-fiction,0.6805,yes,What kind of forces must Ireland rely on to preserve its national identity?
+draft-140,yes,a,factual,non-fiction,0.5892,yes,What does the author identify as the only way to achieve peace with all nations?
+draft-141,yes,b,factual,fiction,0.5634,no,What was Vane-Cartwright's profession?
+draft-142,yes,a,interpretive,fiction,0.5616,yes,Why did the landlady and Callaghan think Thalberg was heartless?
+draft-144,yes,b,interpretive,fiction,0.6749,yes,Why did the narrator believe Vane-Cartwright's lie about Trethewy's behavior was a mistake?
+draft-145,yes,a,factual,fiction,0.5682,yes,What did Peters do after saying 'Oh' quietly?
+draft-146,yes,a,factual,fiction,0.5727,no,Who was the last living relative of Peters that the narrator visited before she died?
+draft-147,yes,a,interpretive,fiction,0.6649,no,Why does the narrator think Vane-Cartwright might have considered attacking him during their walk?
+draft-148,yes,a,factual,fiction,0.6152,yes,Who entered the narrator's carriage after the train started moving?
+draft-149,yes,b,interpretive,fiction,0.6158,yes,"In his confession to Callaghan, why does the murderer say his boyhood was unusually hard?"
+draft-150,yes,b,factual,fiction,0.6126,yes,What was the ground covered with when Trethewy came home?
+draft-151,yes,b,factual,fiction,0.5869,yes,Who did Senator Clinton seat next to Mrs. Lee at dinner?
+draft-152,yes,b,factual,fiction,0.6035,yes,What does Mrs. Lee say society in America means?
+draft-153,yes,a,interpretive,fiction,0.6610,yes,Why does Carrington feel uneasy about the growing closeness between Mrs. Lee and Senator Ratcliffe?
+draft-154,yes,b,interpretive,fiction,0.5228,yes,Why does Miss Dare comment on the champagne's dryness and percentage?
+draft-155,yes,a,interpretive,fiction,0.7633,yes,Why did the President feel uneasy about his treatment of Ratcliffe once he was in Washington?
+draft-156,yes,b,factual,fiction,0.6273,yes,"Listening to Carrington's war stories, where did she imagine the army trudging back to after Gettysburg?"
+draft-157,yes,b,factual,fiction,0.6038,yes,What position did Ratcliffe select for Carrington?
+draft-158,yes,a,interpretive,fiction,0.6064,yes,Why does Lord Skye visit Mrs. Lee's parlour?
+draft-159,yes,a,factual,fiction,0.5991,yes,What did Madeleine think about second marriages?
+draft-160,yes,a,interpretive,fiction,0.6932,no,Why does Sybil wish Madeleine had accepted Mr. Carrington?
+draft-161,yes,a,factual,fiction,0.6378,yes,What did Fuller of Brightling do after shouting at the Speaker?
+draft-162,yes,b,factual,fiction,0.5576,yes,Who leads Grizzlebeard and his companions through the dark woods to the hut?
+draft-164,yes,b,factual,fiction,0.6851,yes,"After thirty days of salting, how does the speaker describe the finished half pig?"
+draft-165,yes,a,interpretive,fiction,0.5552,yes,Why does the narrator slip outside quietly while the others sleep?
+draft-166,yes,a,interpretive,fiction,0.6253,yes,Why does the speaker think Grizzlebeard should wear a sign saying 'This man believed' when he dies?
+draft-167,yes,a,interpretive,fiction,0.6349,yes,Why did the rider think the horse would calm down if it went into the river?
+draft-168,yes,a,factual,fiction,0.5817,yes,Who was asleep when the Sailor called out to him?
+draft-169,yes,b,factual,fiction,0.6308,yes,How far had Grizzlebeard's companions walked since their last ale?
+draft-170,yes,a,interpretive,fiction,0.6012,yes,"In the narrator's poem about Duncton Hill, how can a man tied to his own land escape death?"
+draft-171,yes,a,interpretive,fiction,0.6004,yes,Why did Martin forget his initial preference about the pear?
+draft-172,yes,b,factual,fiction,0.6693,yes,Which death did Martin's grandmother read about in the Stockholm Journal?
+draft-173,yes,b,factual,fiction,0.4840,yes,What was the name of the district that was now called Östermalm?
+draft-174,yes,b,interpretive,fiction,0.7116,yes,Why did Martin and his mother end up hurting each other's feelings?
+draft-175,yes,b,factual,fiction,0.5713,yes,What did Martin regret saying no to?
+draft-176,yes,b,factual,fiction,0.5716,no,How did Martin Birck earn a little extra money besides his government office job?
+draft-177,yes,a,interpretive,fiction,0.6178,yes,Why does Martin mention his relatives' inquiries about his father's prospects for the Order of Vasa?
+draft-178,yes,a,interpretive,fiction,0.6288,yes,Why does Martin doubt that his poetry can lift him out of the crowd?
+draft-179,yes,b,interpretive,fiction,0.6034,yes,Why does Martin's father feel sorrowful about the future?
+draft-180,yes,a,factual,fiction,0.4511,no,Who is Martin's friend from boyhood?
+draft-181,yes,a,interpretive,non-fiction,0.6885,yes,Why might someone feel better after reading novels about impoverished people?
+draft-182,yes,b,factual,non-fiction,0.5437,yes,What did the Italian boy think was the solution to his family's housing problem?
+draft-183,yes,a,factual,non-fiction,0.5603,yes,What did the woman who came to Hull House want the resident to do for her?
+draft-184,yes,a,factual,non-fiction,0.6173,yes,What is a common experience for college-educated women who do not need to work or have artistic ambitions?
+draft-185,yes,b,interpretive,non-fiction,0.6096,yes,Why does Addams call it undemocratic that a cook gets so little time with her own family?
+draft-186,yes,a,interpretive,non-fiction,0.5891,yes,Why does Addams expect employer-funded welfare schemes to fail at preventing strikes?
+draft-187,yes,b,factual,non-fiction,0.6348,no,"According to Addams, how does democracy change the worth of even the humblest person?"
+draft-188,yes,a,factual,non-fiction,0.5100,yes,What did the Chicago manufacturer do for the twin boys before hiring them?
+draft-189,yes,b,interpretive,non-fiction,0.6595,yes,Why do people in less sophisticated neighborhoods look up to someone they see as virtuous?
+draft-190,yes,b,interpretive,non-fiction,0.6030,yes,Why does Addams judge streetcar companies that buy city councils no better than saloon politicians?
+draft-191,yes,a,factual,fiction,0.5123,yes,What was the name of the literary society of which Mr. McCunn was president?
+draft-192,yes,b,factual,fiction,0.5807,yes,What is the name of the inn in the village?
+draft-193,yes,a,interpretive,fiction,0.5468,yes,Why does Dougal feel that his holiday has been ruined?
+draft-194,yes,b,interpretive,fiction,0.5861,yes,Why does Saskia hesitate to seek help from English law?
+draft-195,yes,a,factual,fiction,0.6067,yes,What was the weather when Dickson woke in Mrs. Morran's cottage at Dalquharter?
+draft-196,yes,a,interpretive,fiction,0.5463,yes,Why did the Die-Hards move quietly while bringing up supplies?
+draft-197,yes,b,interpretive,fiction,0.5560,yes,"Why did Dobson and Lean plan to dope the girl, according to Dougal?"
+draft-198,yes,b,factual,fiction,0.5495,yes,What did Alexis do after leaving Russia?
+draft-199,yes,b,factual,fiction,0.5544,no,Who climbed over the parapet first?
+draft-200,yes,b,interpretive,fiction,0.5788,yes,Why did Dobson decide to retreat to the Garplefoot?
+draft-201,yes,b,factual,non-fiction,0.6203,yes,"According to Dewey, what must a person already be able to do before he can have a correct idea of good posture?"
+draft-202,yes,b,factual,non-fiction,0.6049,yes,"In Dewey's account, what flattering names do 'practical' men give to the subjection of others?"
+draft-203,yes,b,factual,non-fiction,0.6412,yes,"According to Dewey, when are the mental sets that control the adult mind formed?"
+draft-204,yes,b,interpretive,non-fiction,0.6263,yes,Why does Dewey think exhortations to bring back the old moral habits cannot work?
+draft-205,yes,a,interpretive,non-fiction,0.5945,yes,Why does Dewey say a man who only tends a machine cannot do creative work?
+draft-206,yes,a,interpretive,non-fiction,0.6506,yes,"Why, according to Dewey, do people who reject the soul still hold a false idea of what knows?"
+draft-207,yes,b,factual,non-fiction,0.6523,no,"According to Dewey, what is the real task of deliberation?"
+draft-208,yes,b,interpretive,non-fiction,0.6369,yes,"According to Dewey, why do people build ideals in their imagination?"
+draft-209,yes,a,factual,non-fiction,0.6898,yes,"According to Dewey, what does the practical man overlook while he works for some good to come?"
+draft-211,yes,a,factual,fiction,0.6151,yes,Which dance does Mr. Gaskell say calls up a vivid scene of old revelry in his mind?
+draft-212,yes,a,interpretive,fiction,0.6632,yes,Why does the narrator refuse to play the suite by Graziani with her brother?
+draft-213,yes,a,interpretive,fiction,0.5918,yes,Why does the narrator ask Edward for forgiveness before telling his story?
+draft-214,yes,a,factual,fiction,0.5358,yes,Where did John and Constance go to watch the lightning?
+draft-215,yes,a,interpretive,fiction,0.5796,yes,Why did John refuse to play the 'Areopagita' with Mr. Gaskell?
+draft-216,yes,b,factual,fiction,0.5614,yes,What melody haunted Sir John's sister during the Christmas Day service?
+draft-217,yes,b,factual,fiction,0.5811,yes,Where did the family go from Royston after John left?
+draft-219,yes,b,interpretive,fiction,0.6238,yes,Why did Jocelyn become a Carthusian monk?
+draft-220,yes,b,interpretive,fiction,0.6096,yes,Why did Sir John choose the night of October 23rd and a ruinous sea-room for his experiment?
+draft-221,yes,b,factual,non-fiction,0.5443,no,"According to Hobhouse, what directly set off the French Revolution?"
+draft-222,yes,b,interpretive,non-fiction,0.6069,yes,Why does Hobhouse hold that state control of education is as Liberal as it is Socialist?
+draft-223,yes,a,factual,non-fiction,0.7224,yes,"In Hobhouse's account of the Benthamite view, what may the community do with forms of property that harm the common good?"
+draft-224,yes,a,interpretive,non-fiction,0.5969,yes,"Why, according to Hobhouse, did the state finally regulate the pay and hours of adult men?"
+draft-225,yes,b,interpretive,non-fiction,0.6132,yes,Why does Mill think suppressing error is harmful to society?
+draft-226,yes,a,interpretive,non-fiction,0.6426,yes,Why does Hobhouse think freedom and state coercion need each other?
+draft-227,yes,b,factual,non-fiction,0.7037,yes,Which two forms of Socialism does Liberalism not engage with?
+draft-229,yes,b,interpretive,non-fiction,0.6121,yes,Why did the Fabian Society matter for the development of progressive politics?
+draft-230,yes,b,factual,non-fiction,0.6277,yes,What two ways does Hobhouse propose for settling a deadlock between the two Houses of Parliament?
+draft-231,yes,a,interpretive,non-fiction,0.6532,yes,Why does Mumford liken the New England village to a medieval Utopia?
+draft-232,yes,a,interpretive,non-fiction,0.6773,yes,Why did the Renaissance's focus on classical forms ultimately harm craftsmanship?
+draft-233,yes,a,interpretive,non-fiction,0.5992,yes,"Why, according to Mumford, did some early American factory towns sink into barbarism?"
+draft-235,yes,a,factual,non-fiction,0.6401,yes,What made living in New York apartments bearable before the severe housing shortage?
+draft-236,yes,a,interpretive,non-fiction,0.6935,yes,Why did the organizers of the World's Fair add sideshows in 1893?
+draft-237,yes,a,factual,non-fiction,0.6514,yes,When did engineers first start seriously addressing the problem of ventilating buildings?
+draft-238,yes,b,interpretive,non-fiction,0.6061,yes,Why does Mumford say an American owner has little room to show his own taste in building a house?
+draft-240,yes,a,factual,non-fiction,0.5891,yes,Whose ideas about garden cities does Mumford credit with improving architecture wherever they were followed?
+draft-241,yes,b,factual,fiction,0.6031,yes,"According to Pyle, what is the most alarming of Doctor Hudson's notions?"
+draft-242,yes,a,factual,fiction,0.5295,yes,Where was Bobby sent to school after the house on Piedmont Square was sold?
+draft-243,yes,b,factual,fiction,0.6008,yes,What was written on the flyleaf of the doctor's journal?
+draft-244,yes,b,interpretive,fiction,0.6304,no,Why did the narrator feel uneasy around Randolph?
+draft-245,yes,a,interpretive,fiction,0.5713,yes,Why does old Nicholas enjoy watching Bobby drink the Burgundy?
+draft-246,yes,b,interpretive,fiction,0.5708,no,Why does Bobby decide not to send flowers to Mrs. Hudson's ship?
+draft-247,yes,b,interpretive,fiction,0.5737,yes,Why does the man laugh when he remembers Randolph and Hudson?
+draft-248,yes,b,factual,fiction,0.5639,yes,What did Bobby want for breakfast?
+draft-249,yes,a,factual,fiction,0.4855,no,Which chime of his mantel clock always casts a cloud over Bobby's mood?
+draft-250,yes,b,interpretive,fiction,0.6108,yes,Why does Bobby ask Doctor Ardmore to keep his identity secret from Mrs. Hudson?
+draft-251,yes,a,interpretive,non-fiction,0.6735,yes,Why does Follett say that an idea shared by many people is not yet a collective thought?
+draft-252,yes,b,interpretive,non-fiction,0.6028,yes,Why does Follett call loyalty to a common will we did not help create a kind of slavery?
+draft-253,yes,b,factual,non-fiction,0.4870,yes,What did Mr. Homer Lane establish near Detroit?
+draft-254,yes,b,factual,non-fiction,0.5906,yes,"According to Follett, what fatal defect lies in majority rule?"
+draft-255,yes,b,interpretive,non-fiction,0.5781,yes,Why does Follett think the cosmopolitan man who moves only among fashionable people is narrow?
+draft-256,yes,a,interpretive,non-fiction,0.6760,yes,"Why does Follett not want the neighborhood association to replace churches, unions and clubs?"
+draft-257,yes,b,factual,non-fiction,0.6040,yes,What must a neighborhood do to obtain city-wide rules for dance halls?
+draft-259,yes,b,interpretive,non-fiction,0.4929,yes,Why did John Jay Chapman visit Coatesville?
+draft-260,yes,b,factual,non-fiction,0.6184,yes,"According to Follett, how are nationalism and internationalism related?"
+draft-262,yes,b,interpretive,non-fiction,0.6548,yes,Why was Arnold relieved to read Franklin's new version of a verse from Job?
+draft-263,yes,b,interpretive,non-fiction,0.6464,yes,"Why, according to Arnold, does the English middle class dread a strong central administration?"
+draft-264,yes,b,interpretive,non-fiction,0.6059,no,Why does Arnold believe that members of one class can understand those of another?
+draft-265,yes,a,interpretive,non-fiction,0.6723,yes,Why does Arnold think the English find it hard to accept right reason as an authority?
+draft-267,yes,a,factual,non-fiction,0.6337,yes,"According to Arnold, what idea about human nature does Hellenism oppose?"
+draft-268,yes,b,interpretive,non-fiction,0.7512,yes,Why did the Greeks' pursuit of freedom and gymnastics attract more love than modern industrial enterprise?
+draft-270,yes,a,factual,non-fiction,0.5861,yes,"What does Arnold say our main business is at present, instead of rushing into crude reforms?"
+draft-271,yes,b,factual,non-fiction,0.6046,yes,What does Germany need to secure for its increasing population?
+draft-272,yes,b,factual,non-fiction,0.6637,yes,What would happen to London if Britain annihilated Germany?
+draft-273,yes,a,factual,non-fiction,0.7160,yes,What did the German experience with the French indemnity suggest about large money indemnities?
+draft-274,yes,a,interpretive,non-fiction,0.6013,yes,Why does Angell deny that Germany has been cramped by its lack of new territory?
+draft-275,yes,a,factual,non-fiction,0.7709,yes,What did Clausewitz teach Germany about war?
+draft-276,yes,b,factual,non-fiction,0.5464,yes,"According to Angell, which kinds of conflict has mankind already left behind?"
+draft-277,yes,a,interpretive,non-fiction,0.6904,yes,Why does Angell argue that nations raised in peace survive better than warlike ones?
+draft-278,yes,a,interpretive,non-fiction,0.6748,yes,"Why, according to Angell, do people write poems about war but not about typhoid?"
+draft-279,yes,a,interpretive,non-fiction,0.6634,yes,Why did Great Britain enjoy commercial superiority during the Napoleonic era?
+draft-280,yes,a,interpretive,non-fiction,0.5884,yes,Why does Angell think better education will help international relations?
+draft-281,yes,b,factual,non-fiction,0.6595,yes,What did Theodosius do after returning to Ephesus?
+draft-282,yes,b,interpretive,non-fiction,0.7215,yes,Why did Belisarius become submissive to Antonina after his command was taken away?
+draft-283,yes,b,factual,non-fiction,0.6436,yes,Who was the general that imprisoned Justin of Bederiana?
+draft-284,yes,b,interpretive,non-fiction,0.7137,yes,Why did Justinian reorganize the government and laws?
+draft-285,yes,a,interpretive,non-fiction,0.7106,yes,Why did Justinian push himself to stay awake and avoid food?
+draft-286,yes,b,factual,non-fiction,0.6628,yes,What did Theodora do when her son John came to see her?
+draft-287,yes,b,factual,non-fiction,0.5600,yes,Which peoples overran Illyria and Thrace almost every year during Justinian's reign?
+draft-288,yes,a,interpretive,non-fiction,0.7192,yes,Why did Justinian pick the worst scoundrels as his officials?
+draft-289,yes,b,factual,non-fiction,0.5335,yes,What did the bakers mix into their loaves because of the tax on bread?
+draft-290,yes,a,interpretive,non-fiction,0.6769,yes,Why did Justinian seize the estates of Eudemon and Euphrates?
+draft-291,yes,a,factual,non-fiction,0.5943,no,"According to Emerson, what does nature give to a creature she has marred with a defect?"
+draft-292,yes,a,factual,non-fiction,0.5709,no,"According to Emerson, what quality shows the worth of any work of art?"
+draft-293,yes,b,factual,non-fiction,0.6676,yes,What did Plato call the science of sciences?
+draft-295,yes,b,interpretive,non-fiction,0.7110,yes,Why does Emerson find Swedenborg's wisdom less appealing than Behmen's?
+draft-296,yes,b,interpretive,non-fiction,0.7064,yes,Why does Montaigne admit to having vices and flaws?
+draft-297,yes,b,interpretive,non-fiction,0.5275,yes,"Why did the antiquaries search every bookstall and garret, according to Emerson?"
+draft-298,yes,b,factual,non-fiction,0.6209,yes,"According to Emerson, which class of society did Napoleon represent?"
+draft-299,yes,a,factual,non-fiction,0.5951,no,What was the outcome of Napoleon's leadership for France?
+draft-300,yes,b,interpretive,non-fiction,0.6250,yes,Why did Goethe's environment not limit his creative work?
+draft-301,yes,b,factual,fiction,0.5791,yes,At what time did Prince Otto finally leave the woods and reach the high road?
+draft-302,yes,b,factual,fiction,0.5677,yes,What did the drunken man call Otto?
+draft-303,yes,b,factual,fiction,0.5510,yes,Who actually governs Grünewald?
+draft-304,yes,b,factual,fiction,0.5462,yes,Who does Seraphina call her co-admiral?
+draft-305,yes,b,factual,fiction,0.6271,yes,What did Otto do to the door that led to Seraphina's bedroom?
+draft-306,yes,b,interpretive,fiction,0.6290,yes,Why does Otto feel cheerful despite his earlier conflict with Seraphina?
+draft-307,yes,a,interpretive,fiction,0.6091,no,Why does Otto feel that Gotthold's criticism has left him completely isolated?
+draft-308,yes,b,interpretive,fiction,0.6350,yes,Why does Seraphina feel a sickening shock after reading the letter?
+draft-309,yes,b,interpretive,fiction,0.6444,yes,Why does Seraphina feel sorry after startling the children?
+draft-310,yes,a,interpretive,fiction,0.6166,yes,Why does the narrator find the poetry collection by Frédéric and Amélie uninteresting?
+draft-311,yes,b,interpretive,fiction,0.6016,yes,"Why does the narrator, fleeing white creatures across a bridge, suddenly feel more confident?"
+draft-312,yes,a,interpretive,fiction,0.6203,yes,"While fleeing his pursuers through the dark passage, why does the narrator find some comfort in being able to jump again?"
+draft-313,yes,a,interpretive,fiction,0.6759,yes,Why did the panther attack the creature that had taken the puppy?
+draft-314,yes,b,factual,fiction,0.5911,yes,"In the dark hall hung with javelins, what weapon did the narrator strike with after dropping his knife?"
+draft-316,yes,b,interpretive,fiction,0.5744,yes,Why does the speaker accept the decision to destroy the narrator?
+draft-317,yes,a,interpretive,fiction,0.5949,yes,Why does the narrator's companion mock him while they are swimming?
+draft-318,yes,a,factual,fiction,0.5864,yes,What does the narrator think will happen to the woman if she stays?
+draft-319,yes,b,factual,fiction,0.6615,yes,Who are the parties to the treaty described in Article 9?
+draft-320,yes,a,factual,fiction,0.6297,yes,Where can the protagonist find sanctuary after finding his friend?
+draft-321,yes,a,factual,fiction,0.5613,yes,Who killed the Maréchal d'Ancre?
+draft-322,yes,a,factual,fiction,0.5573,yes,What time did St. Paul's chime when the narrator's pipe went out?
+draft-323,yes,b,interpretive,fiction,0.6222,yes,Why does Dr. Cairn send Myra Duquesne to a Scottish manor?
+draft-324,yes,b,factual,fiction,0.6232,yes,What did Sime think about the idea that concentrated thought could create an Afreet?
+draft-325,yes,a,interpretive,fiction,0.6071,yes,Why did Robert feel that no legal action could be taken against Antony Ferrara for his crimes?
+draft-326,yes,b,interpretive,fiction,0.6809,yes,Why does Dr. Cairn keep the existence of the chamber in the pyramid a secret?
+draft-327,yes,a,interpretive,fiction,0.6400,yes,Why does Sime feel uneasy about the idea of Antony Ferrara being in the tomb?
+draft-328,yes,a,interpretive,fiction,0.6621,yes,Why does Dr. Cairn hesitate to ask Saunderson for help against Antony Ferrara?
+draft-329,yes,a,factual,fiction,0.5395,yes,What was stolen from the British Museum?
+draft-330,yes,b,factual,fiction,0.6897,yes,What did Dr. Cairn do to the Book of Thoth?
+draft-331,yes,a,factual,fiction,0.5106,yes,What does Mr. Smith call the underground dining rooms with sawdust and non-English-speaking waiters?
+draft-332,yes,a,factual,fiction,0.5608,yes,What did Mr. Smith do with early potatoes?
+draft-333,yes,a,interpretive,fiction,0.7059,yes,Why did Jeff keep shaving customers after making money in Cuban lands?
+draft-334,yes,a,factual,fiction,0.5360,yes,What did the Rural Dean do for children and boys during his free time?
+draft-335,yes,a,interpretive,fiction,0.6992,yes,Why did the Dean's financial calculations never come out the same?
+draft-336,yes,a,interpretive,fiction,0.6416,yes,Why did Mullins feel relieved about how the Dean reacted to his news?
+draft-337,yes,b,factual,fiction,0.6884,yes,From whom did Pupkin learn about the people of Mariposa?
+draft-338,yes,a,interpretive,fiction,0.6446,yes,Why does Peter Pupkin go to the bank office at night?
+draft-339,yes,b,interpretive,fiction,0.6961,yes,Why do the clergy in Mariposa deny having political leanings while still making their preferences clear?
+draft-341,yes,b,factual,fiction,0.5693,yes,What did Lake's men begin constructing?
+draft-342,yes,b,factual,fiction,0.6115,yes,What did Prentiss notice about Schroeder's hair?
+draft-343,yes,a,interpretive,fiction,0.5998,yes,Why did the settlers have to abandon their stockade?
+draft-345,yes,b,factual,fiction,0.5554,yes,What does Bill Humbolt ask George to make first?
+draft-346,yes,a,interpretive,fiction,0.6210,yes,Why do the chipmunk-bears say out loud what they pick up from each other's minds?
+draft-347,yes,a,interpretive,fiction,0.6327,yes,Why did Howard want to make the Gerns come?
+draft-348,yes,b,factual,fiction,0.5899,yes,In what year was the orange corn successfully grown in the caves?
+draft-349,yes,a,interpretive,fiction,0.6886,yes,"On Ragnarok, why does the man take in the dead prowler's orphaned pups?"
+draft-350,yes,b,factual,fiction,0.6543,yes,What did the Gern commander order his troops to do?
+draft-351,yes,a,factual,non-fiction,0.6479,yes,Which two widely held accounts of the English Constitution does Bagehot say are wrong?
+draft-352,yes,b,factual,non-fiction,0.5890,yes,What examples does Bagehot give of great rulers who lacked social graces?
+draft-353,yes,a,interpretive,non-fiction,0.6620,yes,What does Bagehot say would have happened if George III had been a discerning statesman?
+draft-354,yes,b,factual,non-fiction,0.6846,yes,How does Bagehot compare reverence for rank with reverence for money?
+draft-355,yes,a,interpretive,non-fiction,0.6611,yes,Why do new ministers often end up choosing a middle course instead of fully carrying out their earlier promises?
+draft-356,yes,b,interpretive,non-fiction,0.6091,yes,Why would the proposed system of party registration lead to the election of overly loyal party members?
+draft-358,yes,b,factual,non-fiction,0.6790,yes,Who is the most suitable individual to restrain the whims of Parliament when selecting a Prime Minister?
+draft-359,yes,b,interpretive,non-fiction,0.6456,yes,Why does Bagehot find it absurd to imagine Northumberland and Somersetshire joining to pick a chief magistrate in the thirteenth century?
+draft-360,yes,b,interpretive,non-fiction,0.6912,yes,Why did early kings in vigorous nations not rule as absolute despots?
+draft-361,yes,b,factual,fiction,0.6534,yes,Who called Superintendent Sinclair to report the Home Secretary's murder?
+draft-362,yes,a,factual,fiction,0.5595,yes,Who told Mabel Watson that her father was dead?
+draft-363,yes,a,interpretive,fiction,0.6501,no,Why does Sinclair believe the man is guilty?
+draft-364,yes,b,factual,fiction,0.5337,yes,Who invited the woman to a Gilbert and Sullivan performance?
+draft-365,yes,b,interpretive,fiction,0.6362,yes,Why did the servant tell Eric that Sir James had a loaded revolver?
+draft-366,yes,a,interpretive,fiction,0.6178,yes,Why does Mabel want to buy the cave?
+draft-367,yes,a,factual,fiction,0.5831,yes,What did Collins advise Sanders to leave behind when he has fits of excitement?
+draft-368,yes,a,interpretive,fiction,0.5689,no,Why does Sinclair feel disappointed when he hears Allery speak?
+draft-369,yes,a,factual,fiction,0.5800,yes,What did Collins notice when sunlight fell on the portrait of Sir James?
+draft-370,yes,a,interpretive,fiction,0.5982,yes,Why did the narrator drink whiskey and soda when Collins matched his shoes to the footmarks?
+draft-371,yes,a,interpretive,non-fiction,0.7468,yes,Why does James say pantheistic idealism gives a more intimate relation to God than theism?
+draft-372,yes,b,interpretive,non-fiction,0.6696,yes,Why does Professor Jacks think a philosopher's own activity could change how the universe is understood?
+draft-373,yes,b,interpretive,non-fiction,0.6787,yes,Why does James say the whole debate between pluralism and absolutism turns on the word 'some'?
+draft-374,yes,b,factual,non-fiction,0.6894,yes,"According to Leibnitz, what restricts God when he decides which universe to create?"
+draft-375,yes,b,factual,non-fiction,0.5445,yes,Where did Fechner live from 1817 until his death in 1887?
+draft-376,yes,a,interpretive,non-fiction,0.6492,yes,Why does Fechner think plants might have a more vivid consciousness than humans?
+draft-377,yes,a,factual,non-fiction,0.6588,yes,To what does James compare idealism without a unifying agent?
+draft-378,yes,b,interpretive,non-fiction,0.6944,yes,Why does Bergson believe that the mathematician's view of the world is inadequate?
+draft-379,yes,b,factual,non-fiction,0.5682,no,What did James hope his remarks on Bergson would lead his listeners to do?
+draft-380,yes,a,factual,non-fiction,0.6392,no,"According to James, on what must any picture of the absolute be modelled?"
+draft-381,yes,a,factual,non-fiction,0.6680,yes,"According to Wollaston, how may a man in real need get help without violating truth?"
+draft-382,yes,a,factual,non-fiction,0.7636,yes,"In Wollaston's reply to the fifth objection, what should be done with a drinking-glass that holds poison?"
+draft-383,yes,b,interpretive,non-fiction,0.6380,yes,Why does Wollaston add the word 'right' when he speaks of reason?
+draft-384,yes,a,factual,non-fiction,0.5854,yes,How far does Wollaston think our philosophy can see into the first causes of nature?
+draft-385,yes,b,interpretive,non-fiction,0.6452,yes,Why might a child resemble one parent more than the other?
+draft-386,yes,a,interpretive,non-fiction,0.6188,yes,"Why, according to Wollaston, are we poor judges of how lucky or unlucky other people are?"
+draft-387,yes,a,interpretive,non-fiction,0.6819,yes,Why does Wollaston say that a man unmoved by others' suffering contradicts his own conscience?
+draft-388,yes,a,interpretive,non-fiction,0.6330,yes,"Why, according to Wollaston, must parents have the right to direct their children?"
+draft-389,yes,a,interpretive,non-fiction,0.6501,yes,Why does Wollaston think the thinking self is something different from the body?
+draft-390,yes,a,factual,non-fiction,0.6574,yes,"According to Wollaston, in what one case is it wrong to bring a being into existence?"
+draft-391,yes,b,factual,non-fiction,0.6073,yes,"According to Wilson, what part do corporations now play in American business?"
+draft-392,yes,b,factual,non-fiction,0.5647,yes,What did the campaign posters Wilson mocks advise citizens to do?
+draft-393,yes,a,interpretive,non-fiction,0.6375,yes,Why does Wilson think Taft and Roosevelt cannot see the country's affairs with fresh eyes?
+draft-394,yes,a,factual,non-fiction,0.5915,yes,What does Wilson propose doing with schoolhouses outside school hours?
+draft-395,yes,b,factual,non-fiction,0.5684,yes,"According to Wilson, what always leads to demoralization and then to corruption?"
+draft-396,yes,b,factual,non-fiction,0.5585,yes,How many days per week and hours per day do some steel mill workers have to work?
+draft-397,yes,a,interpretive,non-fiction,0.6147,yes,Why does Wilson reject the idea of monopolies looking after the people under government supervision?
+draft-398,yes,b,interpretive,non-fiction,0.6065,yes,Why does Wilson say the pensions and bonuses of big industries do not really help workers?
+draft-399,yes,a,interpretive,non-fiction,0.6665,yes,Why does Wilson think the recall of officials fits American political traditions?
+draft-400,yes,b,interpretive,non-fiction,0.6639,yes,Why does Wilson say America's wealth lies in its towns and communities rather than in Wall Street?
+none-01,no,,nonsense,,0.4079,,qwzx flarb snorkel 7731
+none-02,no,,nonsense,,0.4196,,asdf jkl qwerty
+none-03,no,,nonsense,,0.4564,,blorp zindle quax
+none-04,no,,nonsense,,0.4942,,12345 67890
+none-05,no,,nonsense,,0.4333,,xyzzy plugh
+none-06,no,,nonsense,,0.5012,,lorem ipsum dolor sit amet
+none-07,no,,nonsense,,0.6067,,???
+none-08,no,,nonsense,,0.5752,,aaaaaaa
+none-09,no,,nonsense,,0.4699,,glorp fizzbin wonk
+none-10,no,,nonsense,,0.5175,,mmm hmm uh
+none-11,no,,off-topic,,0.4029,,How do I reset my Wi-Fi router?
+none-12,no,,off-topic,,0.3760,,What is the best smartphone to buy this year?
+none-13,no,,off-topic,,0.5129,,Who won the 2018 FIFA World Cup?
+none-14,no,,off-topic,,0.4433,,How do I bake sourdough bread?
+none-15,no,,off-topic,,0.5205,,How does a blockchain work?
+none-16,no,,off-topic,,0.4672,,What are the symptoms of COVID-19?
+none-17,no,,off-topic,,0.3766,,How do I install Python on Windows?
+none-18,no,,off-topic,,0.3475,,Which streaming service has the most subscribers?
+none-19,no,,off-topic,,0.4973,,How much does an electric car battery cost?
+none-20,no,,off-topic,,0.3743,,Who is the lead singer of Coldplay?
+none-21,no,,off-topic,,0.4384,,What is the recipe for a margherita pizza?
+none-22,no,,off-topic,,0.3921,,How do I update the firmware on my laptop?
+none-23,no,,off-topic,,0.5307,,What is the plot of the Harry Potter books?
+none-24,no,,off-topic,,0.4504,,How many calories are in an avocado?
+none-25,no,,off-topic,,0.4474,,What is the weather forecast for tomorrow in Vilnius?
+none-26,no,,off-topic,,0.4732,,How do I train a neural network?
+none-27,no,,off-topic,,0.5100,,What are the rules of basketball?
+none-28,no,,off-topic,,0.3999,,Which airline has the cheapest flights to Paris?
+none-29,no,,off-topic,,0.4636,,How do I write a SQL query to join two tables?
+none-30,no,,off-topic,,0.5067,,What is the price of Bitcoin today?
+none-31,no,,off-topic,,0.4985,,How do I treat a sunburn?
+none-32,no,,off-topic,,0.4968,,How does the TikTok recommendation algorithm work?
+none-33,no,,off-topic,,0.4740,,Who founded Amazon?
+none-34,no,,off-topic,,0.4845,,How do I set up two-factor authentication?
+none-35,no,,off-topic,,0.4800,,What vaccines does a puppy need?
+none-36,no,,off-topic,,0.5013,,What is the best way to learn Japanese?
+none-37,no,,off-topic,,0.4895,,How do solar panels generate electricity?
+none-38,no,,off-topic,,0.4235,,How do I fix a leaking kitchen tap?
+none-39,no,,off-topic,,0.4985,,What happened at the Chernobyl nuclear plant in 1986?
+none-40,no,,off-topic,,0.3988,,How do I make a website responsive on mobile phones?
