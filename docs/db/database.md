@@ -44,9 +44,9 @@ the requirements does not apply.
 | Kind of database | Relational, transactional (OLTP) |
 | DBMS | SQLite 3 (version 3.50.4 on the development computer) |
 | Access from code | SQLModel: SQLAlchemy and Pydantic [@sqlmodel] |
-| Structure is created by | 13 Alembic migrations, stored in Git [@alembic] |
-| Tables | 13, in five blocks |
-| Checked against the code | 14 November 2026, branch `main`, revision `a6a7fa951ca6` |
+| Structure is created by | 17 Alembic migrations, stored in Git [@alembic] |
+| Tables | 16, in six blocks |
+| Checked against the code | 8 December 2026, branch `dev`, revision `d80ab505a009`. `dev` holds the diploma's work; `main`, the product, has neither `descriptor` nor `indexfailure` |
 
 Chapter 1 describes the design, and Chapter 2 describes how the database
 works. Appendix A is the data dictionary, and Appendix B is the ER diagram.
@@ -93,11 +93,11 @@ In Libra they are not needed. Table 2 gives the reasons.
 
 ## 1.2 Logical schema
 
-The 13 tables form five blocks (Figure 1): accounts, the shared catalogue,
-one reader's own rows, the Librarian's chat, and the Librarian's search
-index. The colours are the same in the ER diagram in Appendix B.
+The 16 tables form six blocks (Figure 1): accounts, the shared catalogue,
+one reader's own rows, the Librarian's chat, the Librarian's search index,
+and the settings of the installation. The colours are the same in the ER diagram in Appendix B.
 
-[[FIGURE: blocks.png | Logical schema: the tables in five blocks | 8.5]]
+[[FIGURE: blocks.png | Logical schema: the tables in six blocks | 8.5]]
 
 **The main design decision** is the border between shared data and one
 reader's data. The title of a book is the same for everybody, so it is in
@@ -107,7 +107,7 @@ overwrite the other.
 
 ## 1.3 Relationships
 
-The schema has 16 relationships of five kinds.
+The schema has 18 relationships of five kinds. The table `setting` has none.
 
 [[TABLE: Kinds of relationship]]
 
@@ -117,14 +117,14 @@ The schema has 16 relationships of five kinds.
 | Many to many | A book has many tags, and a tag is on many books | The link table `book_tag`. Its primary key is both columns |
 | Many to many, with data | A reader reads many books, and a book has many readers | `user_book_state` with the primary key `(user_id, book_id)`. The rating, the progress and the shelf are in this row |
 | Optional | A book may have no known uploader. A tag may have no owner (a global tag). A book may be on no shelf | A foreign key column that may be empty |
-| One to one | A chunk has one entry in the full-text index | `chunk_fts.rowid` equals `chunk.id`. Three triggers keep them equal |
+| One to one | A chunk has one entry in the full-text index. A book has no row or one row in `indexfailure` | `chunk_fts.rowid` equals `chunk.id`; three triggers keep them equal. The primary key of `indexfailure` is its foreign key `book_id` |
 
 ## 1.4 Normalisation
 
-The schema is in third normal form [@codd1970], with four exceptions.
+The schema is in third normal form [@codd1970], with five exceptions.
 
 **First normal form.** Every column holds one value. A list is never stored
-in a text column: the tags of a book are rows in `book_tag`. The two JSON
+in a text column: the tags of a book are rows in `book_tag`. The JSON
 columns are the exception (Section 1.6).
 
 **Second normal form.** Three tables have a primary key of two columns:
@@ -142,7 +142,8 @@ never the user's name.
 |---|---|---|---|
 | name_folded in shelf and in tag | It is calculated from `name` | The unique index needs a form of the name without upper and lower case, in every alphabet. SQLite's own rule knows only the 26 ASCII letters | Code sets it from `name` before every insert and update. No other code writes it |
 | author in book | Several authors are joined into one text | It is the text that the screen shows. Nothing searches by a single author | The full list is in `book_metadata` |
-| The book title inside meta in message | It repeats `book.title` | It records what the Librarian said at that time. A later change of the title must not change an old reply | It is written once and never updated |
+| The passages inside meta in message | Each repeats `book.title`, `chunk.chapter_title` and the start of `chunk.text` | It records what the Librarian showed at that time. A later change of the title, or a new indexing of the book, must not change an old reply | It is written once and never updated |
+| value in setting | One column holds values of different types: a yes or no, a number, a text | Five values that change rarely, set by an administrator. A new setting needs no migration | All five are read and checked together against one model, `InstanceSettings`, on every read and every write. A wrong value is refused before it is stored |
 | word_count and token_count in chunk | They are calculated from `chunk.text` | Counting tokens needs the embedding model, and the experiment reads these numbers often | A chunk never changes after it is written |
 
 ## 1.5 Keys, constraints and data types
@@ -151,10 +152,10 @@ never the user's name.
 
 | Kind | Number | Notes |
 |---|---|---|
-| Primary keys | 13, one in every table | One number in most tables. Two columns in `user_book_state`, `book_tag` and `chunk_vector`. A hash in `user_session` |
-| Foreign keys | 15 | Every link between tables is declared. SQLite checks each one on every write |
+| Primary keys | 16, one in every table | One number in most tables. Two columns in `user_book_state`, `book_tag` and `chunk_vector`. A hash in `user_session`. The name of the setting in `setting`. The foreign key itself in `indexfailure` |
+| Foreign keys | 17 | Every link between tables is declared. SQLite checks each one on every write |
 | NOT NULL columns | Every required column | A column may be empty only where "unknown" or "none" is a real answer |
-| UNIQUE rules | 4 unique indexes, 1 unique constraint | The user name; a shelf name of one owner; a tag name of one owner; a global tag name; the position of a chunk in a book |
+| UNIQUE rules | 4 unique indexes, 2 unique constraints | The user name; a shelf name of one owner; a tag name of one owner; a global tag name; the position of a chunk in a book; the position of a descriptor of one chunk, prompt and model |
 | CHECK constraints | 6 | A rating is 0 to 5. A progress is 0 to 1. A page count and a page number are 1 or more. A shelf is `private` or `public`. A message is from `user` or `librarian` |
 
 [[TABLE: Data types]]
@@ -169,10 +170,11 @@ never the user's name.
 | Extra facts with a described form | JSON | Section 1.6 |
 | Embedding vectors | BLOB | 32-bit floats as bytes: 3,072 bytes for one vector. The same vector as JSON text takes about 15,000 bytes |
 
-## 1.6 The two JSON columns
+## 1.6 The JSON columns
 
-Libra has two JSON columns. Each has a described form and a reason, so the
-database does not become a store of free documents.
+Libra has two JSON columns, and one text column that holds JSON. Each has a
+described form and a reason, so the database does not become a store of free
+documents.
 
 **`book.book_metadata`.** An EPUB file contains many facts: language,
 publisher, identifiers, subjects. Libra does not show them, filter by them or
@@ -183,16 +185,22 @@ column. This happened once: revision 3 moved the description and the year
 out of the JSON.
 
 **`message.meta`.** It records what the Librarian did to produce a reply: the
-search step and the book that the reply names. The form will grow when the
-Librarian becomes an agent with several tools. A JSON column allows this
-without a new migration for every tool.
+search step, and the passages that the reply shows, each with its book,
+chapter and excerpt. On 2 December 2026 one cited book became a list of
+passages. That needed no migration: old replies keep their one `citation`,
+and the client reads it as a list of one. The form will grow again when the
+Librarian becomes an agent with several tools.
 
-One piece of code writes each column, so the form cannot change by accident.
+**`setting.value`.** Each of the five settings is one row, and its value is
+written as JSON text: `true`, `3`, `"bm25+dense"`. The server reads all five
+and checks them against one model before it uses them (Section 1.4).
+
+One piece of code writes each of these columns, so the form cannot change by accident.
 
 ## 1.7 Chapter conclusions
 
-The design gives one SQLite database with 13 tables in five blocks and 16
-relationships of five kinds. The schema is in third normal form, with four
+The design gives one SQLite database with 16 tables in six blocks and 18
+relationships of five kinds. The schema is in third normal form, with five
 exceptions that each have a reason and a guard. Several DBMS and several data
 layers were considered and rejected, with reasons.
 
@@ -233,8 +241,8 @@ the command line call it, so each rule exists in one place.
   A wrong value gets a clear error before the database is touched. The
   constraints protect against every other writer, such as a script.
 
-**Level 3: the tests.** The backend has 567 test functions, which run as 704
-cases, before every push and in CI. Four groups guard the database:
+**Level 3: the tests.** On `dev`, the backend has 857 test functions, which
+run as 1,041 cases, before every push and in CI. Four groups guard the database:
 
 - `test_models_and_migrations_agree` fails when a table in the code is
   different from the table that the migrations build.
@@ -256,12 +264,13 @@ transaction writes at a time.
 
 | Operation | What changes together |
 |---|---|
-| Delete a book | The book, its tag links, every reader's state for it, its notes, and its search chunks and vectors |
+| Delete a book | The book, its tag links, every reader's state for it, its notes, its search chunks with their vectors and descriptors, and its `indexfailure` row |
 | Delete a user | The user, their sessions, shelves, tags, tag links, state rows, notes, and their conversation with its messages. Their uploaded books stay, with `uploaded_by` made empty |
 | Delete a shelf | Its books move to another shelf of the same reader, or to no shelf. Then the shelf is deleted |
 | Reorder shelves | The position of every shelf of the reader |
 | Set the tags of a book | The old links are removed and the new links are added |
-| Index a book for search | All its chunks and all their vectors |
+| Index a book for search | All its chunks and all their vectors. Old chunks of the book are replaced, and its `indexfailure` row is deleted. If the book cannot be cut into chunks, only its `indexfailure` row is written |
+| Change the settings | Every changed value is checked first. If one is refused, none is stored |
 
 **Files and rows.** A book is a row and a file, and a file system has no
 transactions. The order of the steps makes every failure safe. At upload, the
@@ -289,6 +298,10 @@ without a file. The administrator's maintenance page lists such leftovers.
 | ix_chunk_book_id: chunk (book_id) | Deleting or indexing a book finds its chunks |
 | uq_chunk_book_version_position (unique): chunk (book_id, chunker_version, position) | A book cannot be indexed twice |
 | chunk_fts: full-text index on chunk.text | Word search with BM25 ranking |
+| ix_descriptor_chunk_id: descriptor (chunk_id) | Deleting a book deletes the descriptors of its chunks |
+| uq_descriptor_chunk_prompt_model_position (unique): descriptor (chunk_id, prompt_version, model, position) | A chunk cannot get the same descriptor twice. Loading descriptors again cannot double them |
+| Primary key: indexfailure (book_id) | The admin page lists failures by book; a retry finds them |
+| Primary key: setting (key) | Every reply reads the settings by name |
 
 Two more indexes, `ix_shelf_owner_id` and `ix_tag_owner_id`, repeat the first
 column of the unique indexes above and can be removed. The catalogue search
@@ -356,6 +369,10 @@ files are in Git, so every change has an author, a date and a reason.
 | 11 | c06126bfeef6 | 2026-11-14 | Data only: deletes conversations that deleted users left |
 | 12 | 58dc777b7e31 | 2026-11-14 | The six `CHECK` constraints. First repairs every value outside the range |
 | 13 | a6a7fa951ca6 | 2026-10-18 | `chunk`, `chunk_vector`, `chunk_fts` and its triggers. Written before revisions 11 and 12, and placed after them at the merge |
+| 14 | 70d6ab360ab8 | 2026-11-22 | `descriptor`. On the experiment's branch only |
+| 15 | 17e2caa4b444 | 2026-11-30 | `setting`. Also on `main` |
+| 16 | c70575e8cda3 | 2026-12-02 | No change. Joins revisions 14 and 15, when the experiment's branch joined `dev` |
+| 17 | d80ab505a009 | 2026-11-30 | `indexfailure`. Written before revision 16, and placed after it |
 
 Six migrations change existing rows, and each one handles the hard cases, so
 that it cannot fail in the middle on a real library. For example, revision 12
@@ -367,8 +384,10 @@ so the foreign key check is turned off while the migrations run.
 file. The script `dump_schema.py` writes it: it runs every migration on an
 empty database and copies the result. So the file cannot be different from
 what the application builds. A database made from `schema.sql` was compared
-with a migrated one on 14 November 2026: all 39 objects (tables, indexes and
-triggers) were the same.
+with a migrated one on 8 December 2026, at revision 17: all 37 objects
+(21 tables, 13 indexes and 3 triggers) were the same. The 21 tables count
+`alembic_version` and the four tables that the full-text index keeps for
+itself.
 
 ## 2.6 Test data
 
@@ -376,7 +395,7 @@ triggers) were the same.
 
 | Source | What it gives |
 |---|---|
-| `test-data.sql` | 3 users, 5 books and rows in every table except the search index, chosen to show the edge cases |
+| `test-data.sql` | 3 users, 5 books, the five settings, and rows in every table except chunks, vectors and descriptors, chosen to show the edge cases |
 | The automated tests | Each test builds its rows in its own temporary database. Code builds the EPUB files, also broken ones |
 | The experiment corpus | 40 real public-domain books in the experiment's own database, cut into 9,476 chunks |
 | A scratch installation | An empty, working Libra with one administrator, deleted at every run |
@@ -385,9 +404,12 @@ triggers) were the same.
 page count; names in Cyrillic; a book with several authors; a book with no
 known uploader; an expired session; two readers with a shelf and a tag of the
 same name; a tag that is on no book; a book that is finished but not rated; a
-note without a page; a conversation without messages. The file was loaded and
-checked on 14 November 2026: no row breaks a foreign key, and all three
-accounts can sign in.
+note without a page; a conversation without messages; a reply stored in the
+old form with one book; a reply that found no passage; a book that could not
+be indexed; no LLM key, stored as JSON `null`. The file was loaded and
+checked on 8 December 2026: no row breaks a foreign key, and Libra reads the
+settings and both forms of reply. The sign-in of all three accounts was
+checked on 14 November 2026.
 
 **Reference data.** Libra has no table of fixed values, such as countries or
 statuses. The nearest thing is the global tags, and two of them are in
@@ -405,7 +427,7 @@ checks them on every request (`current_user` and `require_admin` in
 |---|---|---|
 | Not signed in | Anybody | Sign in and read the health check. Nothing else |
 | Reader | A signed-in user | Read the catalogue, upload books, and read and write **their own** shelves, tags, ratings, progress, notes and conversation |
-| Administrator | A user with `is_admin` | Everything a reader can do. Also: edit and delete books, manage global tags, manage users |
+| Administrator | A user with `is_admin` | Everything a reader can do. Also: edit and delete books, manage global tags, manage users, and set up the Librarian: turn it on, set its LLM key, its search method and the number of passages, and retry the books that failed |
 
 An administrator cannot read another person's private shelves, notes or
 conversation. The first administrator is created on the command line, never
@@ -436,6 +458,12 @@ created in it. Three things replace them:
   hash, so a person who reads the database cannot sign in as somebody else.
 - The password hash is never sent to a client, and no password is written to
   a log.
+- **The LLM API key is stored as plain text,** in the row `llm_api_key` of
+  `setting`. A hash cannot be used, because the server must send the key
+  itself to the LLM provider. The API never returns it: an administrator
+  sees only whether a key is set. It is held as a `SecretStr`, so printing
+  the settings or writing them to a log hides it. A person who can read the
+  database file can read the key (Section 2.10).
 
 **Personal data.** Libra stores no real name, no phone number and no sign-in
 email.
@@ -456,9 +484,11 @@ user deletes their sessions, shelves, personal tags, reading state, notes and
 conversation in one transaction.
 
 **Data that leaves the server.** "Send to Kindle" gives the reader's Kindle
-address to the mail server that the administrator configured. Search by
-descriptors will send each question to an external language model, so the
-administrator will be able to turn the model off.
+address to the mail server that the administrator configured. The
+Librarian's own search sends nothing out. Only the Experiment page does: a
+question that a person types there, for a descriptor method, is sent to the
+LLM with the key above. The server keeps the answer in memory for the last
+256 questions, and never in the database. With no key set, nothing is sent.
 
 ## 2.9 The Librarian's tables
 
@@ -467,12 +497,12 @@ administrator will be able to turn the model off.
 A reader has one conversation. A question is saved and committed **before**
 the reply starts, so it is not lost if the reply fails. A complete reply is
 saved as one `message` row, with the Librarian's steps in `meta`. A request
-for another reader's conversation gets "not found". Today the text of a reply
-comes from a fixed list in `app/librarian.py`. When search is connected, this
-one module is replaced and the tables do not change.
+for another reader's conversation gets "not found". On 2 December 2026 the
+reply stopped being a fixed text: it shows the passages that search finds.
+The tables did not change for this, only the form of `meta` (Section 1.6).
 
 **The search index.** `chunk`, `chunk_vector` and `chunk_fts` were added by
-revision 13. The data is written in three steps:
+revision 13, and `indexfailure` by revision 17. The data is written in three steps:
 
 1. A book is cut into chunks of about 250 to 300 words. A chunk never crosses
    a chapter, and chunks do not overlap. Each chunk is one row in `chunk`.
@@ -480,8 +510,11 @@ revision 13. The data is written in three steps:
 3. An embedding model turns each chunk into a vector of 768 numbers. Each
    vector is one row in `chunk_vector`.
 
-Today the command `rag index` fills the index for the 40 test books, in the
-experiment's own database. A book that a reader uploads is not indexed yet.
+On `dev`, the server indexes every book that a reader uploads, in the
+background, once an administrator turns the Librarian on. The upload does not
+wait for it. A book that cannot be indexed gets one row in `indexfailure`,
+with the reason, and search leaves it out. The command `rag index` does the
+same for the experiment's own database.
 
 Search reads the index in three ways. *Word search (BM25)* is one SQL query:
 
@@ -506,12 +539,20 @@ reciprocal rank fusion [@cormack2009].
   code raises the version, so old and new chunks never mix.
 - Search refuses to run if a chunk has no vector for the chosen model. An
   incomplete index would miss passages without any sign.
+- A book is either indexed, or has an `indexfailure` row, or waits. The
+  Librarian counts the three, and its reply says how many books it searched.
 
-**Planned changes.** A fourth table, `descriptor`, will store eight short
-phrases that a language model writes about each chunk, with their vectors.
-For the pre-defense, a reply will show the three best passages, and
-`message.meta` will hold a list of citations. This needs no migration, which
-is the reason why `meta` is a JSON column.
+**The descriptors.** `descriptor` was added by revision 14. It holds up to
+eight short phrases that a language model wrote about each chunk, with their
+vectors: 75,752 rows for the 40 test books. Only the experiment's third
+search method reads them. A reader's own book gets none, because writing them
+costs a call to the language model for every chunk.
+
+**The settings.** `setting` was added by revision 15. It holds what an
+administrator sets on the Librarian page while the server runs: whether the
+Librarian is on, the LLM model and key, the number of passages in a reply
+(3 by default, 1 to 10) and the search method. The first start writes the
+defaults.
 
 ## 2.10 Limits and planned work
 
@@ -525,6 +566,10 @@ is the reason why `meta` is a JSON column.
 5. **The foreign key check belongs to the connection.** Another program
    that opens the file must set it too. The keys, the unique indexes and the
    `CHECK` constraints are in the file and work for every program.
+6. **The LLM API key is plain text in the file.** Encrypting it would need a
+   second secret outside the database, and that secret would have the same
+   problem. The protection is the one in Section 2.7: only the server opens
+   the file.
 
 ## 2.11 Chapter conclusions
 
@@ -648,7 +693,7 @@ rules. All times are UTC. The long form is in the file `data-dictionary.pdf`.
 | role | VARCHAR | | user or librarian (DB) |
 | content | VARCHAR | | The text |
 | created_at | DATETIME | | When it was written |
-| meta* | JSON | | What the Librarian did (Section 1.6) |
+| meta* | JSON | | What the Librarian did, and the passages it showed (Section 1.6) |
 | **chunk** | | | |
 | id | INTEGER | PK | The number of the chunk |
 | book_id | INTEGER | FK → book, UQ | The book |
@@ -666,8 +711,29 @@ rules. All times are UTC. The long form is in the file `data-dictionary.pdf`.
 | **chunk_fts** | | | |
 | rowid | INTEGER | PK | The same number as chunk.id (DB, triggers) |
 | text | FTS5 index | | The words of chunk.text, with stemming |
+| **descriptor** | | | |
+| id | INTEGER | PK | The number of the descriptor |
+| chunk_id | INTEGER | FK → chunk | The chunk it describes |
+| prompt_version | VARCHAR | UQ | The version of the prompt: v1 today |
+| model | VARCHAR | UQ | The embedding model of the vector |
+| position | INTEGER | UQ | The place in the model's answer, 0 to 7 |
+| text | VARCHAR | | The phrase, 1 to 8 words |
+| vector | BLOB | | Its embedding, as in chunk_vector |
+| **indexfailure** | | | |
+| book_id | INTEGER | PK, FK → book | The book. One row at most (DB) |
+| reason | VARCHAR | | Why it could not be indexed |
+| failed_at | DATETIME | | When the last try failed |
 
-In `chunk`, the three UQ columns are unique together. The table
+[[TABLE: Settings]]
+
+| Column | Type in the DDL | Key (FK → table) | Meaning and rule |
+|---|---|---|---|
+| **setting** | | | |
+| key | VARCHAR | PK | The name of one of five settings |
+| value | VARCHAR | | The value, as JSON text. All five are checked together |
+
+In `chunk`, the three UQ columns are unique together. In `descriptor`, the
+four UQ columns are unique together. The table
 `alembic_version` has one row with the revision of the schema. Only the
 migration tool reads and writes it.
 

@@ -1,9 +1,9 @@
 -- libra: test data for an empty database made from schema.sql.
 --
 -- What it is for: reading the database, trying queries, and showing the edge
--- cases the schema allows. It was written for schema revision a6a7fa951ca6.
--- It fills every table except the search index (chunk, chunk_vector), which
--- the command `rag index` fills. Load it once, into an empty database:
+-- cases the schema allows. It was written for schema revision d80ab505a009.
+-- It fills every table except the search index (chunk, chunk_vector,
+-- descriptor), which indexing fills. Load it once, into an empty database:
 --
 --     sqlite3 demo.db < docs/db/schema.sql
 --     sqlite3 demo.db < docs/db/test-data.sql
@@ -131,14 +131,38 @@ INSERT INTO conversation (id, user_id, title, created_at) VALUES
   (2, 3, NULL, '2026-11-03 09:00:00.000000');
 
 -- `meta` on a reader's message is an empty document. On a reply it records
--- the search step, and the book the reply points at when there is one.
+-- the search step and the passages found, best first.
+-- Edge case: message 2 was stored before 2 December 2026, when a reply named
+-- one book in `citation`. The client reads it as a list of one.
+-- Edge case: message 4 found no passage close enough, so its list is empty.
 INSERT INTO message (id, conversation_id, role, content, created_at, meta) VALUES
   (1, 1, 'user',      'What should I read next?',                                                  '2026-11-02 19:00:05.000000', '{}'),
   (2, 1, 'librarian', 'Based on what''s in your library, Huntingtower looks like a good next read.', '2026-11-02 19:00:06.000000',
    '{"tool_call": {"summary": "Searched your library · 5 books"}, "citation": {"book_id": 1, "title": "Huntingtower"}}'),
-  (3, 1, 'user',      'Is there anything about beekeeping?',                                        '2026-11-02 19:02:00.000000', '{}'),
-  (4, 1, 'librarian', 'I couldn''t find anything in your library about that.',                       '2026-11-02 19:02:01.000000',
-   '{"tool_call": {"summary": "Searched your library · 5 books"}}');
+  (3, 1, 'user',      'Is there anything about beekeeping?',                                        '2026-12-03 19:02:00.000000', '{}'),
+  (4, 1, 'librarian', 'I couldn''t find anything in your library about that.',                       '2026-12-03 19:02:01.000000',
+   '{"tool_call": {"summary": "Searched 4 of 5 books · bm25+dense"}, "citations": []}'),
+  (5, 1, 'user',      'Who are the Gorbals Die-Hards?',                                             '2026-12-03 19:05:00.000000', '{}'),
+  (6, 1, 'librarian', 'Here are the passages in your library that match your question.',           '2026-12-03 19:05:01.000000',
+   '{"tool_call": {"summary": "Searched 4 of 5 books · bm25+dense"}, "citations": [{"book_id": 1, "title": "Huntingtower", "chapter_title": "Chapter III", "excerpt": "Test text: a passage about the Gorbals Die-Hards, a band of Glasgow boys…"}, {"book_id": 1, "title": "Huntingtower", "chapter_title": null, "excerpt": "Test text: a second passage, about Dougal, their leader…"}]}');
+
+-- 9. The librarian: a book that could not be indexed -----------------------
+-- Book 5 has no body text that can be cut into passages. Its row stays until
+-- an admin retries it and it is indexed, or until the book is deleted. So
+-- search covers 4 of the 5 books, as the replies above say.
+INSERT INTO indexfailure (book_id, reason, failed_at) VALUES
+  (5, 'it has no body text to search', '2026-12-03 18:00:00.000000');
+
+-- 10. Settings that an admin changes while the server runs -----------------
+-- Each value is JSON text. The server checks all five together when it reads
+-- them. Edge cases: no LLM key is stored (JSON null), so the librarian is on
+-- but not ready; the number of passages is not the default 3.
+INSERT INTO setting ("key", value) VALUES
+  ('librarian_enabled',  'true'),
+  ('llm_model',          '"deepseek-v4-pro"'),
+  ('llm_api_key',        'null'),
+  ('librarian_passages', '5'),
+  ('librarian_method',   '"bm25+dense"');
 
 COMMIT;
 

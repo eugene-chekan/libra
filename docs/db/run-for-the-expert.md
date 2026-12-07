@@ -75,12 +75,18 @@ need these three:
 - **In Libra:** the 40 books in the catalogue. You can open a book, read it,
   put it on a shelf, rate it, add tags and notes. Each of these writes rows
   that the database block describes.
-- **The Librarian panel** opens and saves your questions, but its replies are
-  a fixed text today. Search is not connected to the panel yet (Section 2.9
-  of the document).
+- **The Librarian panel** answers a question with the passages that search
+  finds. It is off in a new database. To turn it on, open **Admin**, then
+  **Librarian**, turn it on, and save an LLM key. Search does not send
+  anything to the LLM, so any text works as the key here. Each reply is then
+  one row in `message`, and its passages are in `meta` (Section 2.9 of the
+  document).
 - **In the database file:** `.run/experiment/libra.db`. Open it in any SQLite
   program while Libra is stopped. The tables `chunk` and `chunk_vector` hold
-  9,476 rows each, and `chunk_fts` is the full-text index.
+  9,476 rows each, and `chunk_fts` is the full-text index. `descriptor` is
+  empty at first. Once the Librarian is on, it loads the experiment's
+  descriptors from the experiment's files, about 8 for each chunk. `setting`
+  shows what you set on the Librarian page.
 
 A query to try on that file. It finds the five passages that best match two
 words, with BM25 ranking:

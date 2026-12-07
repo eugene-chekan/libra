@@ -20,7 +20,7 @@ Every table and column of the libra database. The main text is in
 read and written by the running application. There are no raw, staging or
 data-mart layers. Section 1.1 of [database.md](database.md) explains why.
 
-**Blocks.** The tables form five blocks:
+**Blocks.** The tables form six blocks:
 
 | Block | Tables | Who owns the rows |
 |---|---|---|
@@ -28,7 +28,8 @@ data-mart layers. Section 1.1 of [database.md](database.md) explains why.
 | Catalogue | `book`, `tag`, `book_tag` | shared by everybody |
 | Reading | `user_book_state`, `shelf`, `note` | one reader |
 | Librarian: chat | `conversation`, `message` | one reader |
-| Librarian: search index | `chunk`, `chunk_vector`, `chunk_fts` | shared; made from the books |
+| Librarian: search index | `chunk`, `chunk_vector`, `chunk_fts`, `descriptor`, `indexfailure` | shared; made from the books |
+| Settings | `setting` | the installation; changed by an admin |
 
 ---
 
@@ -215,8 +216,9 @@ librarian.
 
 | Key | JSON type | Meaning |
 |---|---|---|
-| `tool_call` | object: `summary` (string) | The search step, as one line to show. Example: `Searched your library · 40 books` |
-| `citation` | object: `book_id` (number), `title` (string) | The book the reply points at. Missing when the reply names no book. Planned: a list of passages, each with the book, the chapter title and an excerpt. A single object will then be read as a list of one |
+| `tool_call` | object: `summary` (string) | The search step, as one line to show. Example: `Searched 40 of 40 books · bm25+dense` |
+| `citations` | list of objects: `book_id` (number), `title` (string), `chapter_title` (string or null), `excerpt` (string) | The passages the reply shows, best first. An empty list when no passage is close enough to the question. `excerpt` is the start of the chunk, about 300 characters |
+| `citation` | object: `book_id` (number), `title` (string) | Only in replies stored before 2 December 2026, when a reply named one book. The client reads it as a list of one |
 
 Personal data: `content` is what the reader asked.
 
@@ -224,7 +226,7 @@ Personal data: `content` is what the reader asked.
 
 ## Librarian: search index
 
-These three objects hold the book text for search. How search reads them is
+These five objects hold the book text for search, and the books that could not be indexed. How search reads them is
 in Section 2.9 of [database.md](database.md).
 
 ### `chunk`
@@ -265,18 +267,61 @@ triggers on `chunk` keep it correct.
 | `rowid` | INTEGER | The same number as `chunk.id` | Kept equal by the triggers (DB) |
 | `text` | (indexed text) | The words of `chunk.text` | Tokenizer `porter unicode61`: words are stemmed, so "walked" finds "walk" |
 
-### `descriptor` (planned)
+### `descriptor`
 
-Not built yet. It will hold the short phrases that a language model writes
-about each chunk, for the third search method of the experiment.
+A short phrase that a language model wrote about one chunk, with its
+embedding. The experiment's third search method compares a question with
+these phrases. Only the experiment's 40 books have them: 75,752 rows, about 8
+for each chunk. A reader's own books get none.
 
-| Column | Meaning |
-|---|---|
-| `chunk_id` | The chunk, FK → `chunk.id` |
-| `position` | The descriptor's number for this chunk, 0 to 7 |
-| `text` | The phrase, 2 to 6 words |
-| `prompt_version` | The version of the prompt that produced it |
-| `vector` | The phrase's embedding, stored like `chunk_vector.vector` |
+| Column | Type | Null | Key | Meaning | Rule |
+|---|---|---|---|---|---|
+| `id` | INTEGER | no | PK | The descriptor's number | Given by the database (DB) |
+| `chunk_id` | INTEGER | no | FK → `chunk.id` | The chunk it describes | Indexed (`ix_descriptor_chunk_id`) |
+| `prompt_version` | VARCHAR | no | UQ | The version of the prompt that produced it | `v1` today. A new prompt writes new rows and keeps the old ones (App) |
+| `model` | VARCHAR | no | UQ | The embedding model of `vector` | As in `chunk_vector.model` |
+| `position` | INTEGER | no | UQ | The phrase's place in the model's answer | 0 to 7 (App). The four columns marked UQ are unique together (DB, `uq_descriptor_chunk_prompt_model_position`) |
+| `text` | VARCHAR | no | | The phrase | The prompt asks for 2 to 6 words. 1 to 8 are accepted (App) |
+| `vector` | BLOB | no | | The phrase's embedding | Stored like `chunk_vector.vector` (App) |
+
+Deleting a book deletes its chunks' descriptors first, in the same
+transaction (App).
+
+### `indexfailure`
+
+A library book that could not be indexed, and why. The admin page lists these
+rows, and an admin can ask for them to be tried again.
+
+| Column | Type | Null | Key | Meaning | Rule |
+|---|---|---|---|---|---|
+| `book_id` | INTEGER | no | PK, FK → `book.id` | The book | At most one row for each book (DB, primary key). The row is deleted when the book is indexed later, or deleted (App) |
+| `reason` | VARCHAR | no | | The error, as one line | For example, "it has no body text to search" (App) |
+| `failed_at` | DATETIME | no | | When the last try failed | Set on each failed try (App) |
+
+---
+
+## Settings
+
+### `setting`
+
+One value that an admin changes while the server runs. The first start writes
+every default. After that, only the admin page and the `settings` command
+change them.
+
+| Column | Type | Null | Key | Meaning | Rule |
+|---|---|---|---|---|---|
+| `key` | VARCHAR | no | PK | The setting's name | One of the five names below (App) |
+| `value` | VARCHAR | no | | The value, written as JSON | Read back and checked as a whole, against one model, before it is used or stored (App) |
+
+**The five settings.**
+
+| Key | JSON type | Default | Rule |
+|---|---|---|---|
+| `librarian_enabled` | true or false | `false` | |
+| `llm_model` | string | `deepseek-v4-pro` | Not empty |
+| `llm_api_key` | string or null | `null` | A secret: the API never returns it, only whether it is set. Stored as plain text (Section 2.8 of [database.md](database.md)) |
+| `librarian_passages` | number | `3` | 1 to 10 |
+| `librarian_method` | string | `bm25+dense` | `bm25`, `dense` or `bm25+dense` |
 
 ---
 
@@ -289,4 +334,4 @@ migration tool, reads and writes it. The application never does.
 
 | Column | Type | Null | Key | Meaning |
 |---|---|---|---|---|
-| `version_num` | VARCHAR(32) | no | PK | The revision id, for example `a6a7fa951ca6` |
+| `version_num` | VARCHAR(32) | no | PK | The revision id, for example `d80ab505a009` |

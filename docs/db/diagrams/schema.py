@@ -6,7 +6,7 @@ Run from the repository root, then convert each SVG to PNG with ImageMagick:
     magick -density 150 docs/db/diagrams/blocks.svg docs/db/diagrams/blocks.png
     magick -density 150 docs/db/diagrams/er.svg docs/db/diagrams/er.png
 
-`blocks.svg` is the logical schema: the tables in their five blocks.
+`blocks.svg` is the logical schema: the tables in their six blocks.
 `er.svg` is the ER diagram: the same tables with every column.
 
 TABLES repeats docs/db/schema.sql by hand. Change it after a migration.
@@ -24,6 +24,7 @@ BLOCKS = {
     "read": ("Reading: one reader's rows", "#fef3c7", "#fffbeb", "#b45309"),
     "chat": ("Librarian: chat", "#f3e8ff", "#faf5ff", "#7e22ce"),
     "idx": ("Librarian: search index", "#ffe4e6", "#fff1f2", "#be123c"),
+    "set": ("Settings", "#e5e7eb", "#f9fafb", "#4b5563"),
 }
 
 # table: (block, [(column, type, key, may be empty)])
@@ -168,12 +169,40 @@ TABLES = {
             ("text", "FTS5 index", "", False),
         ],
     ),
+    "descriptor": (
+        "idx",
+        [
+            ("id", "INTEGER", "PK", False),
+            ("chunk_id", "INTEGER", "FK", False),
+            ("prompt_version", "VARCHAR", "UK", False),
+            ("model", "VARCHAR", "UK", False),
+            ("position", "INTEGER", "UK", False),
+            ("text", "VARCHAR", "", False),
+            ("vector", "BLOB", "", False),
+        ],
+    ),
+    "indexfailure": (
+        "idx",
+        [
+            ("book_id", "INTEGER", "PK FK", False),
+            ("reason", "VARCHAR", "", False),
+            ("failed_at", "DATETIME", "", False),
+        ],
+    ),
+    "setting": (
+        "set",
+        [
+            ("key", "VARCHAR", "PK", False),
+            ("value", "VARCHAR", "", False),
+        ],
+    ),
 }
 
 COLUMNS = [
     ["user", "user_session", "conversation", "message"],
-    ["shelf", "user_book_state", "note"],
-    ["book", "book_tag", "tag", "chunk", "chunk_vector", "chunk_fts"],
+    ["setting", "shelf", "user_book_state", "note"],
+    ["book", "book_tag", "tag"],
+    ["indexfailure", "chunk", "chunk_vector", "chunk_fts", "descriptor"],
 ]
 
 TOP = 90
@@ -202,8 +231,14 @@ class Diagram:
                 height = self.head + self.row * len(TABLES[name][1])
                 self.boxes[name] = (x, y, self.width, height)
                 y += height + self.gap
-        self.canvas_w = 2 * self.margin + 3 * self.width + 2 * self.channel
-        self.canvas_h = max(y + h for _, y, _, h in self.boxes.values()) + 40
+        self.canvas_w = 2 * self.margin + 4 * self.width + 3 * self.channel
+        tables_bottom = max(y + h for _, y, _, h in self.boxes.values())
+        legend_bottom = self.legend_top() + (268 if full else 92)
+        self.canvas_h = max(tables_bottom, legend_bottom) + 40
+
+    def legend_top(self):
+        """Return the y of the legend's first row, under the left column."""
+        return self.side("message", "b")[1] + (110 if self.full else 62)
 
     def side(self, name, side, frac=0.5):
         """Return a point on one side of a table's box.
@@ -228,7 +263,7 @@ class Diagram:
         """Return the x of a lane in the gap after column `number` (0 is the left margin)."""
         if number == 0:
             return self.margin - 35
-        if number == 3:
+        if number == len(COLUMNS):
             return self.canvas_w - self.margin + 35
         return self.margin + number * self.width + (number - 1) * self.channel + lane * LANE
 
@@ -272,18 +307,20 @@ class Diagram:
                 cx, cy = at(22, 0)
                 self.parts.append(f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="6" fill="#fff" stroke="#333" stroke-width="2"/>')
 
-    def link(self, points, optional=False, one_to_one=False):
+    def link(self, points, optional=False, one_to_one=False, at_most_one=False):
         """Draw a link from the "one" table to the "many" table.
 
         Args:
             points: the corners of the line, starting at the "one" side.
             optional: the column on the "many" side may be empty.
             one_to_one: both sides are "one".
+            at_most_one: the far side has no row or one row.
         """
         if self.full:
             self.line(points)
             self.end_mark(points[0], points[1], "zero-one" if optional else "one")
-            self.end_mark(points[-1], points[-2], "one" if one_to_one else "many")
+            far = "zero-one" if at_most_one else "one" if one_to_one else "many"
+            self.end_mark(points[-1], points[-2], far)
         else:
             self.line(points, dashed=optional, width=4 if one_to_one else 2)
             self.end_mark(points[-1], points[-2], "arrow")
@@ -293,7 +330,7 @@ class Diagram:
         return [src, (x, src[1]), (x, dst[1]), dst]
 
     def links(self):
-        """Draw the sixteen relationships."""
+        """Draw the eighteen relationships."""
         s, cx = self.side, self.channel_x
         for a, b in (("user", "user_session"), ("conversation", "message"), ("book", "book_tag")):
             self.link([s(a, "b"), s(b, "t")])
@@ -307,8 +344,12 @@ class Diagram:
         self.link(self.elbow(s("user", "r", 0.6), s("note", "l", 0.3), cx(1, 2)))
         self.link(self.elbow(s("book", "l", 0.3), s("user_book_state", "r", 0.3), cx(2, 1)))
         self.link(self.elbow(s("book", "l", 0.6), s("note", "r", 0.3), cx(2, 2)))
-        self.link(self.elbow(s("book", "r"), s("chunk", "r", 0.3), cx(3, 0)))
-        self.link(self.elbow(s("chunk", "r", 0.7), s("chunk_fts", "r"), cx(3, 0)), one_to_one=True)
+        # In the small picture the two boxes are level, so the first line runs straight.
+        level = 0.2 if self.full else 0.5
+        self.link(self.elbow(s("book", "r", level), s("indexfailure", "l"), cx(3, 1)), at_most_one=True)
+        self.link(self.elbow(s("book", "r", level + 0.3), s("chunk", "l", 0.3), cx(3, 2)))
+        self.link(self.elbow(s("chunk", "l", 0.8), s("descriptor", "l"), cx(3, 4)))
+        self.link(self.elbow(s("chunk", "r", 0.7), s("chunk_fts", "r"), cx(4, 0)), one_to_one=True)
 
         over = TOP - 52
         user_top, book_top = s("user", "t"), s("book", "t", 0.85)
@@ -354,13 +395,13 @@ class Diagram:
 
     def legend(self):
         """Explain the marks, in the free corner under the left column."""
-        x = self.margin
-        y = self.side("message", "b")[1] + (110 if self.full else 62)
+        x, y = self.margin, self.legend_top()
         if self.full:
             rows = [
                 ("one", "many", "one row to many rows"),
                 ("zero-one", "many", "the link may be empty"),
                 ("one", "one", "one row to one row"),
+                ("one", "zero-one", "one row to no row or one"),
             ]
             for i, (left, right, label) in enumerate(rows):
                 a, b = (x, y + 44 * i), (x + 110, y + 44 * i)
@@ -374,7 +415,7 @@ class Diagram:
                 "A name in italics may be empty (NULL).",
             ]
             for i, note in enumerate(notes):
-                self.text(x, y + 150 + 32 * i, note, 20)
+                self.text(x, y + 194 + 32 * i, note, 20)
         else:
             rows = [
                 (False, 2, "one row to many rows"),

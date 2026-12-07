@@ -86,19 +86,21 @@ magick -density 150 docs/db/diagrams/blocks.svg docs/db/diagrams/blocks.png
 magick -density 150 docs/db/diagrams/er.svg docs/db/diagrams/er.png
 ```
 
-- `blocks.png` is the logical schema: the tables in their five blocks
+- `blocks.png` is the logical schema: the tables in their six blocks
   (Figure 1, Section 1.2).
 - `er.png` is the ER diagram: every table with its columns and keys
   (Appendix B).
 
 ## What the text rests on
 
-The text describes the code on `main`, and some plans. When one of these
+The text describes the code on `dev`, where the diploma's work is. `main`,
+the product, has neither `descriptor` nor `indexfailure`. When one of these
 changes, read the parts of `database.md` that name it.
 
 | Source | What the text takes from it |
 |---|---|
-| [phase-2-plan.md](../specs/phase-2-plan.md) | Why SQLite and not Chroma, the planned `descriptor` table, and what the panel will show |
+| [phase-2-plan.md](../specs/phase-2-plan.md) | Why SQLite and not Chroma, and the `descriptor` table |
+| [librarian-search.md](../specs/librarian-search.md) | Indexing in the background, `indexfailure`, the settings, and what a reply holds |
 | [librarian-panel.md](../specs/librarian-panel.md) | The design of `conversation` and `message` |
 | [library-organization.md](../specs/library-organization.md) | The data model of the library, and the permissions |
 | Issue #109, open | Finer permissions than reader and admin |
@@ -142,7 +144,7 @@ accounts and their test password are in the comment at the top of
 
 ## The requirements, one by one
 
-Checked on 2026-11-14, against the code on `main`. "Yes" means done and
+Checked on 2026-12-08, against the code on `dev`. "Yes" means done and
 described. "Partly" and "No" are explained, and each has a number in the list
 after the table. The "Where" column names a section of `database.md`.
 
@@ -156,10 +158,10 @@ after the table. The "Where" column names a section of `database.md`.
 | Logical schema, clear, with blocks and colours | Yes | Section 1.2, Figure 1 |
 | DDL script | Yes | `schema.sql` |
 | A modern relational DBMS | Yes | SQLite 3. The choice is argued in Section 1.1 |
-| Normalised to 3NF | Yes | Section 1.4. Four exceptions, each named with its reason |
-| Enough tables, different kinds of relationship | Yes | Section 1.3. 13 tables. 1:N, M:N, M:N with data, optional, 1:1 |
+| Normalised to 3NF | Yes | Section 1.4. Five exceptions, each named with its reason |
+| Enough tables, different kinds of relationship | Yes | Section 1.3. 16 tables. 1:N, M:N, M:N with data, optional, 1:1 |
 | Primary and foreign keys on all tables | Yes | Section 1.5. SQLite checks them on every connection Libra opens |
-| Constraints: NOT NULL, UNIQUE, CHECK | Yes | Section 1.5. Six CHECK constraints, four unique indexes and one unique constraint |
+| Constraints: NOT NULL, UNIQUE, CHECK | Yes | Section 1.5. Six CHECK constraints, four unique indexes and two unique constraints |
 | Meaningful data types | Yes | Section 1.5 |
 | Structure made by a script or migrations | Yes | Section 2.5. Alembic, run at start-up |
 | Scripts and migrations in Git | Yes | `backend/alembic/versions/` |
@@ -170,9 +172,9 @@ after the table. The "Where" column names a section of `database.md`.
 | Permissions updated when objects are added | Yes | A test walks every API route and fails if one is open |
 | Passwords stored hashed, with no old hash method | Yes | Section 2.8. Argon2id |
 | Integrity through constraints and transactions | Yes | Sections 2.1, 2.2 |
-| No plain-text passwords | Yes | |
+| No plain-text passwords | Yes | The LLM API key is not a password, but it is stored as plain text (problem 5) |
 | No CSV or Excel as the only store | Yes | |
-| No loose JSON without a model | Yes | Section 1.6. Two JSON columns, both described and argued |
+| No loose JSON without a model | Yes | Section 1.6. Two JSON columns and one text column of JSON, each described and argued. The settings are checked against one model |
 | Integrity is not ignored | Yes | |
 
 ### Maximum (for 10 points)
@@ -203,6 +205,9 @@ honest about them. When one is fixed, change both places.
    `kindle_email`, and a masked user name in the failed sign-in log line.
 4. **No stored procedures.** SQLite has none. Nothing to fix. The text says
    so.
+5. **The LLM API key is plain text** in `setting`. The server must send the
+   key itself, so a hash cannot be used. *Possible:* keep it in an environment
+   variable instead, as the experiment's own key already is.
 
 Problems 2 and 3 are the two "maximum" requirements that are fully missing
 today.
