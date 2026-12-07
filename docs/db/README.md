@@ -40,7 +40,9 @@ source file is listed in [docs/ba/README.md](../ba/README.md). One thing is
 used only here: a block between two lines of three backticks is written as
 code, in a small fixed-width font.
 
-Keep the text at about 20 pages. On 2026-11-15 it was 21 pages.
+Keep the text at about 20 pages. On 2026-11-15 it was 21 pages. On
+2026-12-08 it grew to 23 pages (counted in LibreOffice) with the three new
+tables, and the author chose to keep it so.
 
 ## What the expert gets
 
