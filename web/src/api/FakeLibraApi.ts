@@ -1,3 +1,4 @@
+import { latestYear, MIN_YEAR } from '../book/BookFields'
 import { checkKindleEmail } from '../widgets/KindleEmailModal'
 import { ApiError } from './errors'
 import {
@@ -237,6 +238,20 @@ function requiredText(value: string): string {
   return trimmed
 }
 
+/** A file's SHA-256 in hex, as the server stores it. */
+async function sha256(file: File): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(await file.arrayBuffer()))
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** The server's rule for a year: none, or inside its range. */
+function plausibleYear(value: number | null): number | null {
+  if (value !== null && (value < MIN_YEAR || value > latestYear())) {
+    throw new ApiError(422, FIELD_CHECK_FAILED)
+  }
+  return value
+}
+
 /** The server's rule for a Kindle address: trimmed, empty means none, and it must look like one. */
 function kindleAddress(value: string | null | undefined): string | null {
   const trimmed = (value ?? '').trim()
@@ -268,6 +283,8 @@ export class FakeLibraApi implements LibraApi {
   coverFailure: string | null
   /** Covers written so far, so each write gets a version that no earlier write had. */
   private coverWrites = 0
+  /** Each uploaded book's file hash, as the server keeps `sha256` in `book_metadata`. */
+  private readonly fileHashes = new Map<number, string>()
   /** Settable mid-test, so each upload in a test can "parse" to something different. */
   uploadMetadata: Partial<FakeBook> | null
   /** Settable mid-test, for the one upload that should fail. */
@@ -639,9 +656,10 @@ export class FakeLibraApi implements LibraApi {
   }
 
   /**
-   * The extension check mirrors the server exactly — it needs no test to configure it. What the
-   * file actually contains, the fake cannot see, so `uploadMetadata`/`uploadFailure` stand in for
-   * parsing the same way `kindleFailure` stands in for a delivery the fake cannot produce.
+   * The extension check and the duplicate check mirror the server exactly — they need no test to
+   * configure them. The fake hashes the bytes but cannot parse them, so `uploadMetadata` and
+   * `uploadFailure` stand in for parsing the same way `kindleFailure` stands in for a delivery the
+   * fake cannot produce.
    */
   async uploadBook(file: File): Promise<Book> {
     this.calls.push('uploadBook')
@@ -653,6 +671,11 @@ export class FakeLibraApi implements LibraApi {
     if (this.uploadFailure) {
       throw new ApiError(this.uploadFailure.status, this.uploadFailure.detail)
     }
+    const hash = await sha256(file)
+    const existing = this.books.find((book) => this.fileHashes.get(book.id) === hash)
+    if (existing) {
+      throw new ApiError(409, `"${existing.title}" is already in the library`, existing.id)
+    }
 
     const created = fakeBook({
       title: file.name.replace(/\.epub$/i, ''),
@@ -660,6 +683,7 @@ export class FakeLibraApi implements LibraApi {
       ...this.uploadMetadata,
     })
     this.books.push(created)
+    this.fileHashes.set(created.id, hash)
     return created
   }
 
@@ -835,7 +859,7 @@ export class FakeLibraApi implements LibraApi {
     const book = this.requireBook(id)
     if (patch.title !== undefined) book.title = requiredText(patch.title)
     if (patch.author !== undefined) book.author = requiredText(patch.author)
-    if ('year' in patch) book.year = patch.year ?? null
+    if ('year' in patch) book.year = plausibleYear(patch.year ?? null)
     if ('pages' in patch) book.pages = patch.pages ?? null
     if ('blurb' in patch) book.blurb = patch.blurb ?? null
     return book

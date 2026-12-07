@@ -165,6 +165,20 @@ describe('HttpLibraApi', () => {
     })
   })
 
+  it('keeps the book a refusal names, as a duplicate upload does', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(409, { detail: '"Dune" is already in the library', book_id: 7 })
+    )
+
+    await expect(new HttpLibraApi().uploadBook(new File(['x'], 'dune.epub'))).rejects.toMatchObject(
+      {
+        status: 409,
+        message: '"Dune" is already in the library',
+        bookId: 7,
+      }
+    )
+  })
+
   it('falls back to a status line when the error body is not the shape it expects', async () => {
     // FastAPI's validation errors answer `{"detail": [...]}` — a list, not a
     // string — and a body that is not JSON at all reaches here the same way.

@@ -106,11 +106,25 @@ export function BookFields({ values, onChange, disabled = false }: BookFieldsPro
   )
 }
 
+/** The earliest year the server accepts, as `MIN_YEAR` in `backend/app/models.py`. */
+export const MIN_YEAR = -3000
+
+/** The latest year the server accepts: next year, as `latest_year()` on the server. */
+export function latestYear(): number {
+  return new Date().getFullYear() + 1
+}
+
 /** The one sentence to show, or null when the form is fit to send. */
 export function checkBookFields({ title, author, year, pages }: BookFieldsValues): string | null {
   if (title.trim() === '') return 'A book needs a title.'
   if (author.trim() === '') return 'A book needs an author. Use "Unknown" if nobody knows.'
-  if (year.trim() !== '' && numberOrNull(year) === null) return 'The year has to be a number.'
+  if (year.trim() !== '') {
+    const value = numberOrNull(year)
+    if (value === null) return 'The year has to be a number.'
+    if (value < MIN_YEAR || value > latestYear()) {
+      return `The year has to be between ${MIN_YEAR} and ${latestYear()}.`
+    }
+  }
   if (pages.trim() !== '') {
     const value = numberOrNull(pages)
     if (value === null || value < 1) return 'Pages has to be a whole number, 1 or more.'

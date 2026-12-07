@@ -7,15 +7,21 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
-from app import experiment, librarian
-from app.auth import current_user, hash_password
 from app.config import Settings, get_settings
-from app.db import get_engine, get_session
-from app.mailer import get_mailer
-from app.main import create_app
-from app.models import User
-from rag.indexer import Indexer
-from tests.fake_embedder import FakeEmbedder
+
+# A developer's backend/.env holds their own instance's settings, which may not
+# even be valid on this branch. The suite must never read it. This runs before
+# `app.main` is imported, because that import builds the settings.
+Settings.model_config["env_file"] = None
+
+from app import experiment, librarian  # noqa: E402
+from app.auth import current_user, hash_password  # noqa: E402
+from app.db import get_engine, get_session  # noqa: E402
+from app.mailer import get_mailer  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.models import User  # noqa: E402
+from rag.indexer import Indexer  # noqa: E402
+from tests.fake_embedder import FakeEmbedder  # noqa: E402
 
 # Known plaintext for the seeded accounts, so tests that exercise the real
 # login path have something to send.

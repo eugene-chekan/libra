@@ -59,6 +59,34 @@ def test_upload_records_sha256_for_later_ingestion(client: TestClient, tmp_path:
     assert body["book_metadata"]["sha256"] == hashlib.sha256(content).hexdigest()
 
 
+def test_the_same_file_twice_is_refused_and_names_the_book_it_has(
+    client: TestClient, tmp_path: Path, library_dir: Path
+) -> None:
+    content = epub_bytes(tmp_path)
+    first = _upload(client, content).json()
+
+    response = _upload(client, content, name="renamed.epub")
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": f'"{first["title"]}" is already in the library',
+        "book_id": first["id"],
+    }
+    assert client.get("/books").json()["total"] == 1
+    assert list(library_dir.iterdir()) == [library_dir / first["file_path"]]
+
+
+def test_a_different_file_of_the_same_book_is_still_added(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """Only the bytes decide: another edition, or a re-saved file, is a new book."""
+    first = epub_bytes(tmp_path, name="a.epub", titles=["Dune"])
+    second = epub_bytes(tmp_path, name="b.epub", titles=["Dune"], creators=["Frank Herbert (ed.)"])
+
+    assert _upload(client, first).status_code == 201
+    assert _upload(client, second).status_code == 201
+
+
 def test_upload_rejects_non_epub_extension(client: TestClient) -> None:
     response = _upload(client, b"whatever", name="book.mobi")
     assert response.status_code == 415

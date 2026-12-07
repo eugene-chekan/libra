@@ -30,6 +30,23 @@ def required_text(value: str | None) -> str:
     return value.strip()
 
 
+# Ancient works have years before 0: Plato's Republic is about -380. The client checks the same
+# range.
+MIN_YEAR = -3000
+
+
+def latest_year() -> int:
+    """The latest year a book may have: next year, for a book dated ahead of its release."""
+    return datetime.now(UTC).year + 1
+
+
+def plausible_year(value: int | None) -> int | None:
+    """Refuse a year outside MIN_YEAR to `latest_year()`; None means no year."""
+    if value is not None and not MIN_YEAR <= value <= latest_year():
+        raise ValueError(f"must be between {MIN_YEAR} and {latest_year()}")
+    return value
+
+
 def kindle_address(value: str | None) -> str | None:
     """Trim a Kindle address, turn an empty one into none, and refuse one that is not an address."""
     if value is None or not value.strip():
@@ -97,6 +114,11 @@ class BookCreate(BookBase):
     def _required(cls, value: str) -> str:
         return required_text(value)
 
+    @field_validator("year")
+    @classmethod
+    def _year(cls, value: int | None) -> int | None:
+        return plausible_year(value)
+
 
 class BookRead(BookBase):
     """A book as one particular reader sees it."""
@@ -140,6 +162,11 @@ class BookUpdate(SQLModel):
     @classmethod
     def _required(cls, value: str | None) -> str:
         return required_text(value)
+
+    @field_validator("year")
+    @classmethod
+    def _year(cls, value: int | None) -> int | None:
+        return plausible_year(value)
 
 
 class User(SQLModel, table=True):

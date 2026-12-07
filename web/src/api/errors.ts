@@ -2,11 +2,14 @@
 export class ApiError extends Error {
   /** The HTTP status the server answered with, or 0 when the request never reached it. */
   readonly status: number
+  /** The book the refusal is about, when the server names one: the copy a duplicate upload hit. */
+  readonly bookId: number | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, bookId: number | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.bookId = bookId
   }
 }
 
@@ -26,19 +29,27 @@ export function messageFor(error: unknown): string {
   return 'Something went wrong.'
 }
 
-/** Pulls the sentence out of a FastAPI error body. */
-async function readDetail(response: Response): Promise<string> {
+/** The sentence and the named book of a FastAPI error body, or what to say when it has none. */
+async function readBody(response: Response): Promise<{ detail: string; bookId: number | null }> {
+  let detail: string | null = null
+  let bookId: number | null = null
   try {
     const body: unknown = await response.json()
-    if (body && typeof body === 'object' && 'detail' in body) {
-      const detail = (body as { detail: unknown }).detail
-      if (typeof detail === 'string') return detail
+    if (body && typeof body === 'object') {
+      const fields = body as { detail?: unknown; book_id?: unknown }
+      if (typeof fields.detail === 'string') detail = fields.detail
+      if (typeof fields.book_id === 'number') bookId = fields.book_id
     }
   } catch {
     // Not JSON.
   }
-  if (response.status >= 500) return 'The server ran into a problem. Try again in a moment.'
-  return `Request failed (${response.status}).`
+  if (detail === null) {
+    detail =
+      response.status >= 500
+        ? 'The server ran into a problem. Try again in a moment.'
+        : `Request failed (${response.status}).`
+  }
+  return { detail, bookId }
 }
 
 /**
@@ -47,7 +58,8 @@ async function readDetail(response: Response): Promise<string> {
  * @param request What was asked, such as `GET /api/books`, for the console line.
  */
 export async function responseFailure(request: string, response: Response): Promise<ApiError> {
-  const error = new ApiError(response.status, await readDetail(response))
+  const { detail, bookId } = await readBody(response)
+  const error = new ApiError(response.status, detail, bookId)
   logFailure(request, error)
   return error
 }

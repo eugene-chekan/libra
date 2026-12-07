@@ -45,8 +45,9 @@ def _alembic(db_path: Path, target: str) -> None:
     work because the models were already loaded.
     """
     result = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", target],
-        cwd=BACKEND,
+        [sys.executable, "-m", "alembic", "-c", str(BACKEND / "alembic.ini"), "upgrade", target],
+        # Beside the database, not in backend/, so a developer's .env is never read.
+        cwd=db_path.parent,
         env={**os.environ, "LIBRA_DATABASE_URL": f"sqlite:///{db_path}"},
         capture_output=True,
         text=True,
