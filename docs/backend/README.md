@@ -11,6 +11,7 @@ requirement of the "Minimum Backend Requirements" rubric is met.
 | The server | the folder [`backend/`](https://github.com/eugene-chekan/libra/tree/main/backend) on the branch `main` |
 | Deployed application | https://libra-production-7f573af6.up.railway.app, on Railway. The interactive API page is at https://libra-production-7f573af6.up.railway.app/docs |
 | API description | [`docs/frontend/api.md`](../frontend/api.md), the live Swagger UI [https://libra-production-7f573af6.up.railway.app/docs](https://libra-production-7f573af6.up.railway.app/docs), and the schema [https://libra-production-7f573af6.up.railway.app/openapi.json](https://libra-production-7f573af6.up.railway.app/openapi.json) |
+| The diploma's work | the branch [`dev`](https://github.com/eugene-chekan/libra/tree/dev/backend), deployed at https://libra-dev.up.railway.app. `main` is the product. It has the first part of `rag/` (chunking, the index, search), but not the experiment or the Librarian's search |
 | This page | the folder `docs/backend/` on the branch `docs/diploma` |
 
 ## Which part is the diploma's work
@@ -21,16 +22,36 @@ diploma topic was set; the diploma adds a retrieval layer to it.
 | Part of the server | Where | Part of the diploma? |
 |---|---|---|
 | Accounts, books, shelves, tags, notes, reading state, Kindle delivery, admin tools | `backend/app/` | No. It is the platform that the diploma builds on |
-| **The retrieval layer**: chunking the book text, the search index, BM25, dense search, rank fusion, the evaluation measures | **[`backend/rag/`](https://github.com/eugene-chekan/libra/tree/main/backend/rag)** on `main` | **Yes** |
-| **The retrieval experiment**: semantic descriptors written by an LLM, the descriptor search, the evaluation run | the branch [`diploma/experiment`](https://github.com/eugene-chekan/libra/tree/diploma/experiment/backend/rag) | **Yes**. It stays off `main` until the experiment ends |
-| **The Librarian endpoint** that shows the found passages | `backend/app/routers/librarian.py` | **Yes**, in Part 2, due on 6 January 2027 |
+| **The retrieval layer**: chunking the book text, the search index, BM25, dense search, rank fusion, the evaluation measures | **[`backend/rag/`](https://github.com/eugene-chekan/libra/tree/dev/backend/rag)** | **Yes** |
+| **The retrieval experiment**: semantic descriptors written by an LLM, the descriptor search, the evaluation run, the Experiment page's API | [`backend/rag/`](https://github.com/eugene-chekan/libra/tree/dev/backend/rag) and [`app/routers/experiment.py`](https://github.com/eugene-chekan/libra/blob/dev/backend/app/routers/experiment.py) on `dev` | **Yes**. Part 1. It was on the branch `diploma/experiment` until 2 December 2026, then moved to `dev` |
+| **The Librarian**: the reply with the found passages, the background indexer, the admin settings | [`app/librarian.py`](https://github.com/eugene-chekan/libra/blob/dev/backend/app/librarian.py), [`rag/indexer.py`](https://github.com/eugene-chekan/libra/blob/dev/backend/rag/indexer.py), [`app/routers/admin_settings.py`](https://github.com/eugene-chekan/libra/blob/dev/backend/app/routers/admin_settings.py) on `dev` | **Yes**. Part 2, built on 2 December 2026; the minimum score on 7 December |
 
-**The Librarian endpoint gives a canned reply today.** The conversation, the
-questions and the replies are real rows in the database, and the reply names a
-real book from the library. But the reply text comes from a template in
-[`app/librarian.py`](https://github.com/eugene-chekan/libra/blob/main/backend/app/librarian.py),
-and the panel says "NOT CONNECTED". Part 2 replaces this one module with a call
-to `rag.search`. Every other endpoint works with real data.
+**How the Librarian answers, on `dev`.** The reader's question goes to
+`POST /api/conversations/{id}/messages`. The reply streams back as events:
+a "searching" status, a "done" status that names the method, the reply text,
+then one citation for each passage.
+[`app/librarian.py`](https://github.com/eugene-chekan/libra/blob/dev/backend/app/librarian.py)
+searches with `rag.search` and the method an admin chose (`bm25+dense` by
+default, the method the experiment chose). It shows the best 3 passages; an
+admin can set 1 to 10.
+
+- **Nothing close enough.** When the cosine between the question and its best
+  passage is below `librarian_min_score` (0.529), the reply says nothing in
+  the library is about the question. The value was measured on the
+  experiment's questions
+  ([`experiment/no-answer/`](https://github.com/eugene-chekan/libra/tree/dev/experiment/no-answer)).
+- **Indexing in the background.** A thread in
+  [`rag/indexer.py`](https://github.com/eugene-chekan/libra/blob/dev/backend/rag/indexer.py)
+  downloads the embedding model once, then indexes each new book. An upload
+  answers before its book is indexed. Until then, search covers the books
+  that are ready, and the reply says how many.
+- **When the model fails.** Search falls back to BM25 over the books indexed
+  before, and the reply says so.
+
+**On `main` the reply is still canned.** `main` is the product: it gets the
+diploma's work only after the diploma, and only the parts it needs. So the
+production copy's reply comes from a template, and its panel says "NOT
+CONNECTED". Every other endpoint works with real data on both branches.
 
 So wherever the retrieval layer has an example of a requirement, the tables
 below name it first, in bold.
@@ -92,7 +113,7 @@ From `backend/`:
 
 | Command | What it runs |
 |---|---|
-| `uv run pytest --cov` | All 730 tests, with the coverage of `app` and `rag`. Fails below 90% |
+| `uv run pytest --cov` | All the tests (730 on `main`, 1,041 on `dev`), with the coverage of `app` and `rag`. Fails below 90% |
 | `uv run ruff check .` | The linter |
 | `uv run ruff format --check .` | The formatter, checking only |
 
@@ -109,7 +130,7 @@ From `backend/`:
 | Global error handling | [Errors](#errors) | One handler turns any error no route handled into JSON |
 | Logging | [Logging](#logging) | One JSON object per line, with named key events |
 | Production deployment | [Deployment](#deployment) | Railway, deployed from `main` |
-| Test coverage of at least 70% | [Tests](#tests) | 96.8%, measured with `pytest-cov` |
+| Test coverage of at least 70% | [Tests](#tests) | 96.8% on `main`, 95.5% on `dev`, measured with `pytest-cov` |
 
 ### Layers
 
@@ -121,6 +142,7 @@ flowchart TB
     end
     subgraph Business["Business logic"]
         L["app/library.py<br/>the library's rules"]
+        LIB["app/librarian.py<br/>the Librarian's reply (dev)"]
         RAG["rag/<br/>chunking, index, search"]
         E["app/epub.py, app/covers.py,<br/>app/mailer.py, app/maintenance.py"]
     end
@@ -133,6 +155,8 @@ flowchart TB
     Files[("Library folder")]
     Client -- "HTTP, JSON" --> R
     R --> L
+    R --> LIB
+    LIB --> RAG
     R --> E
     L --> M
     L --> S
@@ -214,7 +238,9 @@ writes anything to stderr.
   `user_created`, `user_updated`, `user_deleted`, `book_uploaded`,
   `book_updated`, `book_deleted`, `book_sent_to_kindle`,
   `librarian_question`, `sessions_pruned`, `database_vacuumed`,
-  `orphan_deleted`.
+  `orphan_deleted`. On `dev`, the Librarian adds `settings_changed`,
+  `indexing_failed`, `indexing_skipped`, `model_failed`, `model_unloaded`
+  and `librarian_retry`.
 - **Errors**: `unhandled_error` with the traceback, a failed sign-in, a failed
   mail delivery, and a database schema upgrade on start.
 - **Never logged**: a password, a session token, the text of a note or of a
@@ -249,6 +275,13 @@ Every setting is listed in the main README, under
 statements in `app` and `rag`. CI runs it on every pull request, and fails
 below 90%.
 
+On `dev`, with the experiment and the Librarian, it runs **1,041 tests**
+(1,038 passed and 3 skipped on 7 December 2026) and measures **95.5%**. The
+3 skipped tests load the real embedding model; they run with
+`LIBRA_TEST_MODELS=1`. The Librarian's own modules are fully covered:
+**`app/librarian.py` and `app/routers/librarian.py` 100%, `rag/indexer.py`
+98%**.
+
 | Module | Coverage |
 |---|---|
 | **`rag/chunking.py`, `rag/index.py`, `rag/search.py`, `rag/metrics.py`** | **100%** |
@@ -273,7 +306,7 @@ Each new rule is checked by hand: break it, and confirm that a test fails.
 |---|---|
 | Your own encryption | Passwords use Argon2id from `argon2-cffi`; session tokens come from Python's `secrets` and are stored as SHA-256 hashes |
 | Outdated or teaching-only libraries | None. The server is FastAPI on uvicorn |
-| Stubs instead of a real API | Every endpoint works with the database, except the Librarian's reply text, which is canned until Part 2. See [Which part is the diploma's work](#which-part-is-the-diplomas-work) |
+| Stubs instead of a real API | None on `dev`: the Librarian's reply is the passages that search found. On `main`, the product, that one reply is still canned, because the diploma's work stays on `dev` until the diploma ends. See [Which part is the diploma's work](#which-part-is-the-diplomas-work) |
 | All code in one file | 28 modules in `app/` and 9 in `rag/` |
 
 ## The common mistakes, checked
@@ -309,8 +342,11 @@ These are part of the "maximum" list, and already in place:
 
 ## What is not done yet
 
-- **The Librarian's reply is canned** until Part 2 of the diploma connects it
-  to `rag.search`, due on 6 January 2027.
+- **The Librarian's search is on `dev` only.** `main` keeps the canned reply
+  until the diploma ends. Then the parts the product needs move to `main`, each
+  in its own pull request with its tests.
+- **The Librarian does not write answers.** It shows passages. Written answers
+  from an LLM come after the diploma.
 - **`pillow` keeps known issues** until the experiment's freeze ends. Libra
   never runs them. See [Constraints](#constraints).
 - **A few routers still run queries directly**, against the layering rule. See

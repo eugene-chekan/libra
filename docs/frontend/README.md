@@ -13,6 +13,7 @@ The project aims at the **minimum requirements (5 points)**.
 | This page | the folder `docs/frontend/` on the branch `docs/diploma` |
 | The API the client uses | [api.md](api.md), and the live, interactive page **[https://libra-production-7f573af6.up.railway.app/docs](https://libra-production-7f573af6.up.railway.app/docs)** (Swagger UI), which also gives the full schema |
 | **Deployed application** | **[https://libra-production-7f573af6.up.railway.app](https://libra-production-7f573af6.up.railway.app)**, on Railway. Sign in with the demo account that comes with this page |
+| **The diploma's work, deployed** | **[https://libra-dev.up.railway.app](https://libra-dev.up.railway.app)**, built from the branch [`dev`](https://github.com/eugene-chekan/libra/tree/dev/web). The Librarian there searches the library and shows passages |
 
 ## Which part is the diploma's work
 
@@ -24,13 +25,21 @@ the whole application. But only one part of it is the diploma's own work.
 |---|---|---|
 | Library, book page, shelves, tags, notes, reader, accounts, admin pages | Phase 4, August to September 2026, before the diploma topic was set | No. It is the platform that the diploma builds on |
 | **The Librarian panel**: the chat shell, the streamed reply, its errors | Phase 4, 1 September 2026 | It is the place where the diploma's result appears |
-| **The Librarian panel shows the found passages**, each with book and chapter, and opens the book at the passage | Part 2 of the diploma, due for the pre-defense on 6 January 2027 | **Yes. This is the diploma's front-end work** |
+| **The Librarian panel shows the found passages**, each with its excerpt, book and chapter | Part 2 of the diploma, on `dev`, 2 to 7 December 2026 | **Yes. This is the diploma's front-end work** |
+| **The admin page for the Librarian**: on and off, the LLM key, the search method, how many passages, the indexing progress | Part 2 of the diploma, on `dev`, December 2026 | **Yes** |
+| **The Experiment page**: the experiment's results, and one search with each of its six methods | Part 1 of the diploma, on `dev`, December 2026 | **Yes** |
 
-**Today the panel is not connected to search.** It has a "NOT CONNECTED"
-badge and gives fixed example replies. The passage search is built in Part 1
-of the diploma (the retrieval experiment). Part 2 then puts the found passages
-into this panel. The layouts for Part 2 are in the business analysis block,
+**The panel is connected to search on `dev`.** A question gets up to three
+passages, best first, each with an excerpt, the book and the chapter. The
+number is an admin setting, from 1 to 10. When no passage is close enough to
+the question, the panel says "I couldn't find anything in your library about
+that." and shows none. While the books are still being indexed, a line at the
+top says how many are ready. The layouts are in the business analysis block,
 Section 2.5 (stories US-4.1, US-4.2 and US-3.3).
+
+**On `main` the panel is not connected.** `main` is the product, and the
+diploma's work stays on `dev` until the diploma ends. So the production copy
+still has a "NOT CONNECTED" badge and gives fixed example replies.
 
 So wherever the Librarian has an example of a requirement, the tables below
 name it first, in bold.
@@ -44,7 +53,9 @@ page. It runs release 0.2.6, built from `main`, and the library holds a few
 public-domain books. Things to try:
 
 - **The Librarian:** the "Librarian" button in the sidebar opens the panel over
-  the page. Ask a question, and the reply streams in.
+  the page. Ask a question, and the reply streams in. Here the reply is a
+  fixed example; on the `dev` copy, https://libra-dev.up.railway.app, it is
+  the passages that search found.
 - **Forms and validation:** open a book and edit it, or set a Kindle address
   in the account menu.
 - **The phone layout:** make the window narrower than 768 px.
@@ -368,7 +379,7 @@ flowchart TD
 
 ### Flow 3: ask the Librarian (the diploma's part)
 
-The solid boxes work today. The dashed boxes are Part 2 of the diploma.
+The solid boxes work on `dev`. The dashed box is not built yet.
 
 ```mermaid
 flowchart TD
@@ -381,11 +392,12 @@ flowchart TD
     F --> G["'Searching your library…', then the text<br/>arrives piece by piece"]
     G --> H{Reply complete?}
     H -- "no, the server failed" --> H1["Error card: 'The librarian is unavailable'<br/>'Try again' resends the same question"]
-    H -- yes --> I[The reply, with a citation of a book]
-    I --> J["Click the citation: the book page opens<br/>under the panel; the panel stays open"]
-    I -.-> K["Part 2: three passages,<br/>each with book, chapter and excerpt"]:::planned
-    K -.-> L["Part 2: 'Open in the reader' opens<br/>the book at the passage"]:::planned
-    I -.-> M["Part 2: a notice when a simpler<br/>search was used"]:::planned
+    H -- yes --> I{"A passage close enough<br/>to the question?"}
+    I -- no --> I1["'I couldn't find anything in your<br/>library about that.' No passage"]
+    I -- yes --> K["The passages, best first (3 by default),<br/>each with excerpt, book and chapter"]
+    K --> J["Click a book: the book page opens<br/>under the panel; the panel stays open"]
+    K -.-> L["'Open in the reader' opens<br/>the book at the passage"]:::planned
+    G --> M["The search line names the method, and says<br/>when the model was not loaded and only words were searched"]
     classDef planned stroke-dasharray: 5 5
 ```
 
@@ -506,7 +518,10 @@ being logged, and the rule for the level is in one place.
 ## Tests
 
 The client has **82 test files with 731 component tests**, all passing on
-2026-11-24, and **74 end-to-end tests in 11 files**. CI runs the component
+2026-11-24, and **74 end-to-end tests in 11 files**. On `dev`, with the
+Librarian's search and the Experiment page, it has **88 files with 794
+component tests**, and **77 end-to-end tests in 12 files**, all passing on
+2026-12-07. CI runs the component
 tests, the type check, the lint and the format check on every pull request.
 
 **Four key components.** Each test file renders the component with the fake
@@ -514,10 +529,19 @@ service and checks what is on the screen.
 
 | Component | Test file | What the tests check |
 |---|---|---|
-| **LibrarianPanel** | [`LibrarianPanel.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/librarian/LibrarianPanel.test.tsx), 13 tests | The suggestions use a real book title; a suggestion sends, and the reply streams in; the search status, then the citation that opens the book with the panel still open; the load error card; the "unavailable" card, and that "Try again" resends the failed text; Enter and Shift+Enter; closing by button, Escape and outside click |
+| **LibrarianPanel** | [`LibrarianPanel.test.tsx`](https://github.com/eugene-chekan/libra/blob/dev/web/src/librarian/LibrarianPanel.test.tsx), 16 tests on `dev` | The line that says why the librarian is not ready, the count of books ready while indexing, and no line once all are; the suggestions use a real book title; a suggestion sends, and the reply streams in; the search status, then the citation that opens the book with the panel still open; the load error card; the "unavailable" card, and that "Try again" resends the failed text; Enter and Shift+Enter; closing by button, Escape and outside click |
 | LoginScreen | [`LoginScreen.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/screens/LoginScreen.test.tsx), 7 tests | The button is disabled until both fields are filled; a sign-in goes to `next` or to the library; Enter submits; the "session ended" banner shows only after a real session ended |
 | BookEditForm | [`BookEditForm.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/BookEditForm.test.tsx), 9 tests | An empty title, a year that is not a number, and a bad page count are refused before any request; Save writes every field; Cancel writes nothing; a server refusal keeps the form open with the reason |
 | AddBookModal | [`AddBookModal.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/addBook/AddBookModal.test.tsx), 16 tests | Only EPUB files; the busy state during the upload; server refusals, and a link to the book when the file is already in the library; the parsed fields that an admin can change; Done disabled while saving |
+
+On `dev`, [`MessageBubble.test.tsx`](https://github.com/eugene-chekan/libra/blob/dev/web/src/librarian/MessageBubble.test.tsx)
+checks that every passage of a reply shows with its book and chapter, that a
+reply stored before the list still shows its one passage, and that a reply
+with no passage shows none.
+[`AdminLibrarianScreen.test.tsx`](https://github.com/eugene-chekan/libra/blob/dev/web/src/screens/AdminLibrarianScreen.test.tsx),
+8 tests, checks the admin page: turning the librarian on, the key that is
+never shown, the method, the number of passages, and the indexing progress
+with its retry.
 
 The Librarian's state and service have their own tests too:
 [`LibrarianProvider.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/librarian/LibrarianProvider.test.tsx)
@@ -532,7 +556,7 @@ server. Two of them match this requirement best:
 
 | File | What it checks |
 |---|---|
-| **[`librarian.spec.ts`](https://github.com/eugene-chekan/libra/blob/main/web/e2e/librarian.spec.ts), 3 tests** | The panel opens over the library; a question reaches the server, and the reply streams back with a citation; a click on the citation opens the book under the panel; Escape closes the panel |
+| **[`librarian.spec.ts`](https://github.com/eugene-chekan/libra/blob/dev/web/e2e/librarian.spec.ts), 3 tests** | The panel opens over the library; a question reaches the server, and the reply streams back with a citation. On `dev`, CI turns the librarian on with the real embedding model, so the citation comes from a real search; a click on the citation opens the book under the panel; Escape closes the panel |
 | [`auth.spec.ts`](https://github.com/eugene-chekan/libra/blob/main/web/e2e/auth.spec.ts), 4 tests | Signing in and out against the real server, and a wrong password |
 
 The other nine files cover the library, the book page, shelves, tags, the
@@ -540,6 +564,8 @@ upload, the reader, the phone layout and the admin pages.
 
 ## What is not done yet
 
-- **The Librarian panel does not show passages yet.** That is Part 2 of the
-  diploma, due on 6 January 2027. Today the panel gives fixed example replies
-  and says so on screen.
+- **"Open in the reader" at the passage is not built.** A passage links to
+  its book's page, and the reader opens from there at the reader's own
+  place, not at the passage (US-4.2 in the business analysis block).
+- **The passages are on `dev` only.** The production copy, from `main`, still
+  gives fixed example replies and says so on screen.
