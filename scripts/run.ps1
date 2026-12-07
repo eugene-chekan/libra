@@ -220,10 +220,15 @@ $Saved = @{
     Url     = $env:LIBRA_DATABASE_URL
     Library = $env:LIBRA_LIBRARY_DIR
     Build   = $env:LIBRA_BUILD
+    Experiment = $env:LIBRA_EXPERIMENT_DIR
 }
 try {
     if (-not $env:LIBRA_DATABASE_URL) { $env:LIBRA_DATABASE_URL = "sqlite:///$DataNative/libra.db" }
     if (-not $env:LIBRA_LIBRARY_DIR)  { $env:LIBRA_LIBRARY_DIR  = "$DataNative/library" }
+    # The experiment page reads the saved runs from the repository.
+    if (-not $env:LIBRA_EXPERIMENT_DIR) {
+        $env:LIBRA_EXPERIMENT_DIR = (Join-Path $Repo 'experiment') -replace '\\', '/'
+    }
 
     # Which commit is serving, for /health to report. The version alone moves
     # once a phase, so on any ordinary day this is the half that answers "which
@@ -307,4 +312,5 @@ finally:
     $env:LIBRA_DATABASE_URL = $Saved.Url
     $env:LIBRA_LIBRARY_DIR  = $Saved.Library
     $env:LIBRA_BUILD        = $Saved.Build
+    $env:LIBRA_EXPERIMENT_DIR = $Saved.Experiment
 }

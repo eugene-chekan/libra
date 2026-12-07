@@ -205,6 +205,10 @@ docker compose exec -T libra python -m app.cli settings set llm_api_key < key.tx
 `LIBRA_DEEPSEEK_*` belong to the experiment, which runs on a developer's
 machine, not in the container.
 
+On `dev`, the image also sets `LIBRA_EXPERIMENT_DIR=/app/experiment`. That
+folder holds the experiment's saved results (9.5 MB), which the Experiment
+page shows. See "The experiment page" in `experiment/README.md`.
+
 ## Requirements
 
 | | Minimum | Recommended | Why |

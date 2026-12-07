@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-v4-pro"
 
+    # The folder of the experiment's saved files, for the experiment page: the repository's
+    # `experiment/`, or its copy in the Docker image. None hides the page's data.
+    experiment_dir: Path | None = None
+
     auto_upgrade_db: bool = True
 
     cors_origins: list[str] = []

@@ -18,6 +18,7 @@ import { AdminLibrarianScreen } from './screens/AdminLibrarianScreen'
 import { AdminMaintenanceScreen } from './screens/AdminMaintenanceScreen'
 import { AdminUsersScreen } from './screens/AdminUsersScreen'
 import { BookScreen } from './screens/BookScreen'
+import { ExperimentScreen } from './screens/ExperimentScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { ShelvesScreen } from './screens/ShelvesScreen'
 import { LoginScreen } from './screens/LoginScreen'
@@ -41,6 +42,7 @@ export function AppRoutes() {
           <Route path={routes.library} element={<LibraryScreen />} />
           <Route path={routes.book} element={<BookScreen />} />
           <Route path={routes.shelves} element={<ShelvesScreen />} />
+          <Route path={routes.experiment} element={<ExperimentScreen />} />
           <Route element={<RequireAdmin />}>
             <Route element={<AdminLayout />}>
               <Route path={routes.admin} element={<Navigate to={routes.adminUsers} replace />} />

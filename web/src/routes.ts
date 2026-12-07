@@ -3,6 +3,8 @@ export const routes = {
   login: '/login',
   library: '/library',
   shelves: '/shelves',
+  /** The diploma's retrieval experiment: its design, results, and its six search methods. */
+  experiment: '/experiment',
   admin: '/admin',
   adminUsers: '/admin/users',
   adminMaintenance: '/admin/maintenance',
@@ -27,4 +29,5 @@ export function readerPath(id: number): string {
 export const primaryNav = [
   { to: routes.library, label: 'Library', icon: 'grid' },
   { to: routes.shelves, label: 'Shelves', icon: 'shelves' },
+  { to: routes.experiment, label: 'Experiment', icon: 'chart' },
 ] as const

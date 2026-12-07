@@ -63,6 +63,24 @@ describe('HttpLibraApi', () => {
     expect(lastFetchCall()[0]).toBe('/api/librarian/status')
   })
 
+  it('reads the experiment, and posts a search as JSON', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+    const api = new HttpLibraApi()
+
+    await api.getExperiment()
+    expect(lastFetchCall()[0]).toBe('/api/experiment')
+    await api.getExperimentQuestions()
+    expect(lastFetchCall()[0]).toBe('/api/experiment/questions')
+    await api.searchExperiment({ question_id: 'hand-002', methods: ['bm25'], count: 3 })
+    expect(lastFetchCall()[0]).toBe('/api/experiment/search')
+    expect(lastFetchCall()[1].method).toBe('POST')
+    expect(JSON.parse(String(lastFetchCall()[1].body))).toEqual({
+      question_id: 'hand-002',
+      methods: ['bm25'],
+      count: 3,
+    })
+  })
+
   it('asks for health outside the /api prefix, which no other call does', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { status: 'ok', version: '0.1.0' }))
 

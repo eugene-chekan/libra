@@ -93,6 +93,15 @@ ENV LIBRA_MODEL_CACHE_DIR=/app/data/models
 # which a host such as Railway files as errors.
 COPY backend/uvicorn-log.json /app/uvicorn-log.json
 
+# The experiment page's data: the corpus list, the used questions, both descriptor
+# logs and the main run's results (10 MB). The page and the descriptor loading read
+# only these files; the books themselves are not in the image.
+COPY experiment/corpus.csv experiment/corpus-stats.csv experiment/descriptors.jsonl \
+  experiment/query-descriptors.jsonl /app/experiment/
+COPY experiment/questions/hand.jsonl experiment/questions/review.jsonl /app/experiment/questions/
+COPY experiment/runs/2026-11-27-main/ /app/experiment/runs/2026-11-27-main/
+ENV LIBRA_EXPERIMENT_DIR=/app/experiment
+
 EXPOSE 8000
 
 # The slim image has no curl, so Python makes the request.

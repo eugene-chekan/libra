@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from typing import Any
 
 from loguru import logger
 from sqlalchemy import func
@@ -18,6 +19,7 @@ from app.config import Settings, get_settings
 from app.db import get_engine
 from app.logging_config import get_logger
 from app.models import ChunkVector
+from rag import experiment_data
 from rag.corpus import CorpusError
 from rag.embeddings import Embedder, load_model
 from rag.index import books_to_index, index_counts, index_library_book
@@ -81,6 +83,9 @@ class Indexer:
         self._model_lock = threading.Lock()
         self._current_book: str | None = None
         self._vectors: tuple[tuple, VectorIndex] | None = None
+        self._cache: dict[str, tuple[tuple, Any]] = {}
+        # Test books whose descriptors could not be loaded: tried once per process.
+        self._undescribable: set[str] = set()
         self._generation = 0
         self._retry = False
         self._wake = threading.Event()
@@ -146,6 +151,7 @@ class Indexer:
                 return False
             self._model = None
             self._vectors = None
+            self._cache = {}
         gc.collect()
         _release_freed_memory()
         log.info("Unloaded the idle embedding model", extra={"event": "model_unloaded"})
@@ -158,6 +164,20 @@ class Indexer:
     def books_changed(self) -> None:
         """Note that a book's chunks were stored or deleted, so the vectors are loaded again."""
         self._generation += 1
+
+    def cached[T](self, name: str, key: tuple, load: Callable[[], T]) -> T:
+        """A value kept until the model unloads, a book changes, or `key` changes.
+
+        Args:
+            name: Which value.
+            key: What the value depends on, besides the books.
+            load: Makes the value when there is none to reuse.
+        """
+        full = (self._generation, *key)
+        held = self._cache.get(name)
+        if held is None or held[0] != full:
+            self._cache[name] = (full, load())
+        return self._cache[name][1]
 
     def vectors(self, session: Session, settings: Settings) -> VectorIndex | None:
         """Every stored chunk vector in memory, for dense search; None when there is none.
@@ -215,9 +235,16 @@ class Indexer:
         retry, self._retry = self._retry, False
         if not _active(session):
             return 0
+        if retry:
+            self._undescribable.clear()
         todo = books_to_index(session, settings.embedding_model, retry_failed=retry)
         # With nothing to index, the model is loaded only to find out whether it can be.
-        if not todo and self._loaded_once and self._model_error is None:
+        if (
+            not todo
+            and not self._to_describe(session, settings)
+            and self._loaded_once
+            and self._model_error is None
+        ):
             return 0
         tried = 0
         with self.using_model(settings, retry=retry) as model:
@@ -241,7 +268,44 @@ class Indexer:
                 finally:
                     self._current_book = None
                 tried += 1
+            self._describe(session, settings, model)
         return tried
+
+    def _to_describe(self, session: Session, settings: Settings) -> list[experiment_data.BookState]:
+        """The experiment's test books here that are indexed and still lack descriptors."""
+        try:
+            data = experiment_data.load_from(settings)
+        except CorpusError:
+            return []
+        if data is None:
+            return []
+        return [
+            state
+            for state in experiment_data.books_to_describe(session, data, settings.embedding_model)
+            if state.book.file not in self._undescribable
+        ]
+
+    def _describe(self, session: Session, settings: Settings, model: Embedder) -> None:
+        """Load the logged descriptors of each indexed test book, so all six methods work."""
+        todo = self._to_describe(session, settings)
+        data = experiment_data.load_from(settings) if todo else None
+        for state in todo if data else []:
+            if not _active(session):
+                break
+            self._current_book = f"{state.book.title} (descriptors)"
+            try:
+                experiment_data.describe_book(session, data, state, settings, model)
+                self.books_changed()
+            except (CorpusError, IntegrityError) as exc:
+                self._undescribable.add(state.book.file)
+                log.warning(
+                    "Could not load the experiment's descriptors of %s: %s",
+                    state.book.file,
+                    exc,
+                    extra={"event": "descriptors_skipped", "book_id": state.book_id},
+                )
+            finally:
+                self._current_book = None
 
     def status(self, session: Session, settings: Settings) -> Status:
         """The librarian's state and the counts; both panels read this, so they agree."""

@@ -371,7 +371,7 @@ def test_the_command_prints_each_chunk_and_its_descriptors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fake = FakeDeepSeek([CHUNK_ANSWER, CHUNK_ANSWER, QUESTION_ANSWER])
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
     questions = tmp_path / "questions.txt"
     questions.write_text("Why did they leave?\n\n", encoding="utf-8")
 
@@ -413,7 +413,7 @@ def test_the_command_reports_a_failed_request_without_a_traceback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fake = FakeDeepSeek([CHUNK_ANSWER, api_error(status)])
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
 
     assert main([*command, "--sample", "2"]) == 1
 
@@ -441,7 +441,7 @@ def test_the_command_names_a_missing_pilot_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fake = FakeDeepSeek([])
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
     (pilot.folder / "tuning.epub").unlink()
 
     assert main(command) == 1

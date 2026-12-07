@@ -294,3 +294,165 @@ export interface LibrarianProgress extends LibrarianStatus {
   model_error: string | null
   failures: IndexFailure[]
 }
+
+/** The six search methods of the experiment, in the protocol's order. */
+export const EXPERIMENT_METHODS = [
+  'bm25',
+  'dense',
+  'bm25+dense',
+  'descriptors',
+  'dense+descriptors',
+  'all',
+] as const
+
+export type ExperimentMethod = (typeof EXPERIMENT_METHODS)[number]
+
+/** The most passages a search may show for each method; the server refuses more. */
+export const MAX_EXPERIMENT_PASSAGES = 20
+
+/** One test book of the experiment, and how far it is in this library. */
+export interface ExperimentBook {
+  file: string
+  title: string
+  author: string
+  genre: string
+  book_id: number | null
+  indexed: boolean
+  descriptors: boolean
+}
+
+/** The fixed settings of the experiment and of the run the page shows. */
+export interface ExperimentProtocol {
+  protocol: string
+  run: string
+  run_date: string
+  git_commit: string
+  chunker_version: number
+  embedding_model: string
+  descriptor_model: string
+  prompt_version: string
+  chunk_descriptors: number
+  question_descriptors: number
+  depth: number
+  rrf_k: number
+  k_values: number[]
+  mrr_k: number
+  resamples: number
+  seed: number
+  confidence: number
+  alpha: number
+  chunk_prompt: string
+  question_prompt: string
+}
+
+export interface ExperimentSummaryRow {
+  method: string
+  set: string
+  genre: string
+  questions: number
+  recall_5: number
+  recall_10: number
+  mrr_10: number
+}
+
+/** One hypothesis test; `p_holm` is null outside the main family. */
+export interface ExperimentTest {
+  name: string
+  family: string
+  comparison: string
+  questions: number
+  difference: number
+  low: number
+  high: number
+  p: number
+  p_holm: number | null
+}
+
+/** recall@10 of one method in one genre, with its 95% interval. */
+export interface ExperimentRecall {
+  method: string
+  genre: string
+  questions: number
+  recall: number
+  low: number
+  high: number
+}
+
+/** recall@k of one method over one question set; `values[0]` is k = 1. */
+export interface ExperimentCurve {
+  method: string
+  set: string
+  values: number[]
+}
+
+/** What live search can use now. */
+export interface ExperimentSearchState {
+  librarian_on: boolean
+  llm_connected: boolean
+  model_loaded: boolean
+  books_found: number
+  books_indexed: number
+  books_described: number
+}
+
+/** `GET /api/experiment`. Without the saved files, `available` is false and `problem` says why. */
+export interface ExperimentOverview {
+  available: boolean
+  problem: string | null
+  methods: string[]
+  text_methods: string[]
+  protocol: ExperimentProtocol | null
+  books: ExperimentBook[]
+  summary: ExperimentSummaryRow[]
+  tests: ExperimentTest[]
+  recall: ExperimentRecall[]
+  curves: ExperimentCurve[]
+  search: ExperimentSearchState
+}
+
+/** One question the run used. */
+export interface ExperimentQuestion {
+  id: string
+  set: string
+  genre: string
+  kind: string
+  text: string
+  title: string
+}
+
+/** A typed question, or one of the run's by its id. */
+export interface ExperimentSearchRequest {
+  question?: string
+  question_id?: string
+  methods?: ExperimentMethod[]
+  count?: number
+}
+
+export interface ExperimentPassage {
+  rank: number | null
+  chunk_id: number
+  book_id: number
+  title: string
+  author: string | null
+  chapter_title: string | null
+  excerpt: string
+  source: boolean
+}
+
+/** What one method found, and where it put the source chunk: now, and in the run. */
+export interface ExperimentMethodResult {
+  method: string
+  passages: ExperimentPassage[]
+  source_rank: number | null
+  run_rank: number | null
+  error: string | null
+}
+
+export interface ExperimentSearchResult {
+  question: string
+  question_id: string | null
+  source: ExperimentPassage | null
+  descriptors: string[] | null
+  descriptors_note: string | null
+  results: ExperimentMethodResult[]
+}

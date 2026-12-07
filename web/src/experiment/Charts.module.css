@@ -1,0 +1,88 @@
+/* The experiment's charts: thin marks, a recessive grid, text in the text inks. */
+.figure {
+  margin: 0 0 8px;
+}
+.frame {
+  position: relative;
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.grid {
+  stroke: var(--libra-border);
+  stroke-width: 1;
+}
+.tick,
+.label {
+  fill: var(--libra-text-mid);
+  font-family: var(--libra-sans);
+  font-size: 11px;
+}
+.label {
+  fill: var(--libra-text);
+}
+.whisker {
+  stroke: var(--libra-text);
+  stroke-width: 1.5;
+}
+.hit {
+  fill: transparent;
+}
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.dot {
+  stroke: var(--libra-card);
+  stroke-width: 2;
+}
+.crosshair {
+  stroke: var(--libra-text-light);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-family: var(--libra-sans);
+  font-size: 12px;
+  color: var(--libra-text);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  min-width: 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--libra-border);
+  border-radius: 6px;
+  background: var(--libra-card);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  font-family: var(--libra-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--libra-text);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tooltipTitle {
+  font-weight: 600;
+}

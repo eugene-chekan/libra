@@ -43,6 +43,7 @@ fi
 cd "$REPO/backend"
 export LIBRA_DATABASE_URL="sqlite:///../.run/experiment/libra.db"
 export LIBRA_LIBRARY_DIR="../.run/experiment/library"
+export LIBRA_EXPERIMENT_DIR="../experiment"
 
 uv run python -m app.cli create-admin --username admin --if-missing
 
