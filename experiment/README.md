@@ -357,6 +357,56 @@ chunk does not support. With the same two settings as in "The database", from
 With `descriptors.jsonl` as of 2026-11-30, the sample is 27 fiction and 23
 non-fiction chunks, from 30 books.
 
+## The experiment page
+
+libra has a page for the experiment: **Experiment** in the sidebar. Every
+signed-in user can open it. It shows:
+
+- **Design**: the books, the questions, and the six methods.
+- **Settings**: the protocol of the main run: the models, the descriptor
+  prompt, the search depth, the measures, and the statistics settings.
+- **Results**: the scores of the main run, `runs/2026-11-27-main`, as two
+  charts and two tables. A filter picks all questions, the hand-written
+  ones, or the drafted ones.
+- **Try the search**: any of the six methods, side by side, on a question
+  of the run or on your own question.
+- **Books**: the 40 test books, with a link to each one this library has.
+
+The page reads its files from `LIBRA_EXPERIMENT_DIR`. `scripts/run.sh`,
+`scripts/run.ps1`, `serve.sh` and `serve.ps1` set it to this folder. The
+Docker image copies the files it needs (9.5 MB) to `/app/experiment` and
+sets it there. The page checks the sha256 of each file against the run's
+`run.json`, and shows no results if one differs.
+
+### Searching in a library
+
+The search runs on the library's own copy of the 40 test books. A book
+counts only when its sha256 matches `corpus.csv`. To set up a library, for
+example the dev environment on Railway:
+
+1. Download the 40 EPUB files of the GitHub release `experiment-corpus-v1`.
+2. Upload them in libra.
+3. An admin turns the librarian on, and sets the LLM key, on the Librarian
+   page of the admin panel.
+4. Wait. The librarian indexes each book, then loads the experiment's
+   descriptors from `descriptors.jsonl`. It makes no LLM call for them. The
+   page shows the progress and updates itself.
+
+Indexing the 40 books is slow on a small CPU: allow a few hours.
+
+Without the librarian, only `bm25` works. The descriptor methods work only
+when every indexed test book has its descriptors.
+
+A question of the run uses its stored descriptors, so it makes no LLM call.
+The page also shows the source passage, and its rank now and in the run. The
+two ranks are the same when the library has all 40 books.
+
+A typed question gets its five descriptors from the LLM in the admin
+settings, with the experiment's prompt and model, and one request with a
+30-second limit. The server keeps the last 256 answers, so asking the same
+question again makes no new call. The call goes through `httpx2`, so the
+image still has no `openai`.
+
 ## The experiment branch and its build
 
 The experiment's code goes to the branch `dev`, not to `main`.
