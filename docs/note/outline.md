@@ -1,6 +1,9 @@
 # The explanatory note: outline
 
-**Status:** outline, 2026-12-07. Nothing of the note is written yet.
+**Status:** outline, 2026-12-07; updated 2026-12-08. Nothing of the note is
+written yet. Since the first version: defects D-1, D-2 and D-3 are fixed and
+retested, the Librarian has a measured minimum score, and the back-end,
+front-end, database and testing blocks describe `dev` as it is.
 
 The explanatory note (пояснительная записка) is the written part of the
 bachelor project. The rules are the department's "Рекомендации по оформлению
@@ -161,12 +164,12 @@ it gets no ADR here. Its checklist goes to the appendix like the others.
 | Subsection | Words | Source | Decision to write up |
 |---|---|---|---|
 | 3.1 Architecture and stack | ~450 | `docs/architecture.md`, `docs/containers.md` (Architecture, on `dev`) | One service: FastAPI server, React client built into it, SQLite. Why one process and one file |
-| 3.2 Back-end | ~330 | `docs/backend/README.md` (2,513 words) | Routers → `library.py` → storage/epub layers; errors as JSON; structured logs |
-| 3.3 Front-end | ~330 | `docs/frontend/README.md` (4,953 words) | React + TypeScript + Vite + Radix; state per page; the reader |
-| 3.4 Database | ~330 | `docs/db/database.md` (6,478 words) | SQLite with FTS5 and stored vectors, not a server DBMS or a vector database; Alembic migrations |
-| 3.5 AI Assistant and the experiment | ~800 | `experiment/protocol.md`, `experiment/runs/2026-11-27-main/report.md` and `summary.md` on `dev`; `docs/specs/librarian-search.md`; §9 of `docs/testing/README.md` | Which retrieval the Librarian uses, and why: `bm25+dense`, with `bm25` as the fallback |
+| 3.2 Back-end | ~330 | `docs/backend/README.md` (2,890 words) | Routers → `library.py` → storage/epub layers; errors as JSON; structured logs; the Librarian's reply streamed from `app/librarian.py`, with indexing in a background thread |
+| 3.3 Front-end | ~330 | `docs/frontend/README.md` (5,355 words) | React + TypeScript + Vite + Radix; state per page; the reader; the Librarian as a panel over any page, not a page of its own |
+| 3.4 Database | ~330 | `docs/db/database.md` (7,486 words; 16 tables at revision `d80ab505a009` on `dev`) | SQLite with FTS5 and stored vectors, not a server DBMS or a vector database; Alembic migrations; the admin's settings as rows in `setting`, checked by one model |
+| 3.5 AI Assistant and the experiment | ~800 | `experiment/protocol.md`, `experiment/runs/2026-11-27-main/report.md` and `summary.md` on `dev`; `experiment/no-answer/README.md` on `dev`; `docs/specs/librarian-search.md`; §9 of `docs/testing/README.md` | Which retrieval the Librarian uses, and why: `bm25+dense`, with `bm25` as the fallback; and when it shows nothing: a minimum score, measured |
 | 3.6 Containerization | ~330 | `docs/containers/README.md`, `docs/containers.md` on `dev` | One image for amd64 and arm64, `python:3.12-slim`, the model downloaded at first use |
-| 3.7 Testing | ~330 | `docs/testing/README.md` (5,562 words) | The test pyramid: pytest, Vitest, Playwright, 22 manual cases, CI gates |
+| 3.7 Testing | ~330 | `docs/testing/README.md` (6,155 words) | The test pyramid: pytest, Vitest, Playwright, 22 manual cases in two rounds, CI gates. The manual round found 3 defects; each was fixed with tests and retested |
 | 3.8 Deployment | ~200 | `docs/containers.md`, `release.yml` | Docker Compose at home; Railway: `dev` → dev environment, `main` → production |
 
 **3.5 is longer than the others on purpose.** It carries the research part
@@ -185,6 +188,14 @@ meaning. All of it exists:
 - meaning: descriptors did not help (H1, p = 1.00 and 0.75 after Holm), and
   lost clearly to the hybrid (H2, p = 0.001 and 0.003). A negative result is
   allowed when the method is correct (guide 5.3).
+- a second, smaller measurement: when should the Librarian show nothing? The
+  main run had only answerable questions, so manual case TC-19 found that a
+  nonsense question got 3 passages (D-3). 40 unanswerable questions were
+  written, and the rule was fixed before measuring: the lowest score that
+  keeps 95% of a random half of the 415 answerable questions. That gives a
+  cosine of 0.529. On the other half it keeps 95.7%; it refuses 37 of the 40;
+  recall@10 of `bm25+dense` goes from 0.860 to 0.829. About a third of a
+  page. Source: `experiment/no-answer/README.md` on `dev`.
 
 **To decide with the supervisor:** whether this research may be its own
 section, since guide 3.5 allows extra sections only with the supervisor's
@@ -195,8 +206,8 @@ agreement. If not, it stays inside 3.5 as above.
 | Diagram | Exists? | Where |
 |---|---|---|
 | Architecture or components | yes, as Mermaid | `docs/containers.md` on `dev`, section Architecture. Render to PNG |
-| ER diagram | yes | `docs/db/diagrams/er.png`. **Check** that it has the instance settings table from #219 |
-| Sequence: a question to the Librarian | partly | `docs/ba/diagrams/sequence-uc1.png` shows the planned flow. Redraw against the built search |
+| ER diagram | yes | `docs/db/diagrams/er.png`, drawn again on 8 December with `setting`, `descriptor` and `indexfailure` |
+| Sequence: a question to the Librarian | partly | `docs/ba/diagrams/sequence-uc1.png` shows the planned flow. Redraw against the built search: the stream of events, the minimum score, the fallback to `bm25` |
 | Deployment | no | New: the home Docker setup and the two Railway environments |
 | Recall@10 by method | yes | `experiment/runs/2026-11-27-main/recall.png` on `dev` |
 
@@ -215,8 +226,10 @@ Done:
 
 - all seven criteria; the experiment's main family of five tests.
 - Part 2: the Librarian shows the passages search finds (#223, #224 on
-  `dev`). **The back-end and front-end blocks still say this is not done.**
-  Update them, or the reviewer will see two answers.
+  `dev`), and shows none when no passage scores 0.529 (#243). The back-end
+  and front-end blocks say so since 8 December.
+- defects D-1 and D-2 (#235, #236), found by the manual cases, were fixed
+  (#242, #241) and retested on 7 December.
 
 Partly done, and why:
 
@@ -226,11 +239,15 @@ Partly done, and why:
 - H4 (interpretive against factual questions) is secondary. Say whether it
   ran;
 - client test coverage is not measured;
-- the 22 manual cases ran once, by a scripted browser, not by a second
-  person;
-- defects D-1, D-2, D-3 (#235, #236, #237) were fixed and retested on
-  7 December; 3 of 40 unanswerable questions still get passages;
-- the diploma work is on `dev`, not yet released as 0.3.0.
+- the 22 manual cases ran in two rounds (3 and 7 December), both by a
+  scripted browser, not by a second person;
+- defect D-3 (#237) is fixed for the question that found it, and retested.
+  But 3 of 40 unanswerable questions still get passages: "???", "aaaaaaa",
+  and one about the Harry Potter books;
+- "Open in the reader" at the passage (US-4.2) is not built. A passage links
+  to its book's page;
+- the diploma work is on `dev` (version `0.3.0.dev4`), not yet released as
+  0.3.0. `main`, the product, still gives the canned reply.
 
 Compromises:
 
@@ -240,6 +257,11 @@ Compromises:
 - a few routers still query the database directly, against the layering rule;
 - `pillow` is pinned with known issues until the experiment freeze ends;
 - deviation 1 of the protocol: descriptors of 1 to 8 words.
+- the minimum score gives up about 5% of the answerable questions to refuse
+  most of the unanswerable ones. The scores of the two kinds overlap, so no
+  value does both;
+- the LLM API key is stored as plain text in the database, because the
+  server must send it to the provider (`database.md` 2.8 and 2.10).
 
 ### CONCLUSION — 300–450 words
 
@@ -251,7 +273,8 @@ retrospective.
 2. Requirements: the epics and the measured targets.
 3. The retrieval module: chunking, BM25, embeddings, descriptors, RRF.
 4. The comparison: the numbers, and H1–H3 accepted or rejected.
-5. The panel: `bm25+dense` behind the Librarian, `bm25` as the fallback.
+5. The panel: `bm25+dense` behind the Librarian, `bm25` as the fallback,
+   and a measured minimum score below which it shows nothing.
 
 ### REFERENCES
 
@@ -330,6 +353,9 @@ DB blocks: `note.md`, `references.md`, `diagrams/`, built to
 `docs/note/out/`. It stays on `docs/diploma`.
 
 ## Plan to 29 December
+
+Done on 7–8 December, ahead of the plan: the three defects fixed and
+retested, and the four blocks brought up to date with `dev`.
 
 | Week | Work |
 |---|---|
