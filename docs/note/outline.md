@@ -1,0 +1,347 @@
+# The explanatory note: outline
+
+**Status:** outline, 2026-12-07. Nothing of the note is written yet.
+
+The explanatory note (пояснительная записка) is the written part of the
+bachelor project. The rules are the department's "Рекомендации по оформлению
+пояснительной записки (2026-27)". This page calls it **the guide**, and cites
+its points as "guide 4.2". The procedure of EHU (order 01-80) adds only
+deadlines and the defense itself.
+
+This page says what goes into each part of the note, where the text comes
+from, how long the part may be, and what is still to write.
+
+## Dates
+
+| Date | What | Rule |
+|---|---|---|
+| Each week until then | Send the supervisor each part as it is done | guide 9.2 |
+| **29 December 2026** | The final note goes to the supervisor: 5 working days before the pre-defense, with 1 January a holiday | guide 9.3 |
+| 6–9 January 2027 | Pre-defense. Part 2 (the panel shows passages) must work | guide 9.1, 9.4 |
+| 3 weeks before the defense | The supervisor admits the project, or not | guide 9.5 |
+| 2 weeks before the defense | The note goes to the department, electronic only | guide 9.6 |
+| 10 working days before | The reviewer gets the PDF, the repository links and a filled `review-template.docx` | guide 9.8 |
+| 1–6 February 2027 | Defense: 15 minutes of talk, 30 minutes in all | guide 9.1, order 3.4 |
+
+## Length
+
+The main text is **20–30 pages, 36,000–54,000 characters with spaces**
+(guide 6.1). One page is therefore 1,800 characters, about **300 English
+words**. The word budgets below use that number. The title page, the
+declaration, the abstract, the résumé, the references and the appendices do
+not count.
+
+| Part | Guide, pages | Budget, words | Source today | Words today |
+|---|---|---|---|---|
+| INTRODUCTION | 1–2 | 450–600 | `docs/ba/ba.md`, Introduction | 460 |
+| 1. ANALYTICAL PART | 5–6 | 1,500–1,800 | `docs/ba/ba.md`, Chapter 1 | 1,791 |
+| 2. SYSTEM REQUIREMENTS | 6–7 | 1,800–2,100 | `docs/ba/ba.md`, Chapter 2 | 2,680 |
+| 3. TECHNICAL IMPLEMENTATION | 9–10 | 2,700–3,000 | the six criterion blocks, the experiment | 20,000+ |
+| 4. RETROSPECTIVE | 1.5–2 | 450–600 | "What is not done yet" in each block | ~400, scattered |
+| CONCLUSION | 1–1.5 | 300–450 | — | 0 |
+| **Total** | **23.5–28.5** | **7,200–8,550** | | |
+
+Count the characters of the built DOCX in Word, not the words of the
+Markdown. Footnotes and captions count; the guide does not say otherwise.
+
+## The parts, in order
+
+Guide 3.1 fixes the order. Headings are exactly these, in capitals, centred,
+bold, without "Chapter" or "Section" (guide 3.3, 7.4). INTRODUCTION,
+CONCLUSION, REFERENCES and APPENDICES have no number (guide 7.5).
+
+### Title page
+
+From guide, appendix 1. Every line centred, no page number on it.
+
+```
+EUROPEAN HUMANITIES UNIVERSITY
+Academic Department of Informatics
+Informatics
+
+YAUHENI CHEKAN
+4th year student
+
+A PASSAGE RETRIEVAL SYSTEM FOR AN E-BOOK LIBRARY USING
+LLM-GENERATED SEMANTIC DESCRIPTORS
+
+BACHELOR PROJECT
+
+Supervisor: Assoc. Prof., PhD Sergei Audeychik
+
+Vilnius, 2027
+```
+
+- The title must be **exactly** the approved wording.
+- **To check:** the spelling of both names as the university writes them in
+  English, and the form of the supervisor's title and degree. The BA block
+  writes "Assoc. Prof. Audeychik Sergei, Candidate of Technical Sciences
+  (PhD)".
+
+### Declaration
+
+Right after the title page, signed (guide 3.2, 10.1). The English text is in
+guide appendix 3. It does not count in the length.
+
+### Abstract and résumé
+
+Each on its own page, each up to 2,000 characters (guide 2.3, appendix 2).
+Not in CONTENTS, not counted.
+
+- **Abstract** in English: name, title, 3–5 keywords (lower case, italic,
+  in one line, with commas), then the object, subject, goal, objectives,
+  methods and the result with its main numbers.
+- **Résumé** in Russian, the same content. The Russian title is the approved
+  one: «Система поиска фрагментов в электронной библиотеке с использованием
+  семантических дескрипторов, генерируемых большой языковой моделью».
+- Write both last, after the conclusion.
+
+### CONTENTS
+
+Automatic, with page numbers. The builder already makes it.
+
+### ABBREVIATIONS
+
+Needed: the text uses more than one abbreviation 3 times or more (guide 3.1).
+At least: ADR, API, BM25, CI, CPU, DBMS, EPUB, ER, FTS, HTTP, KPI, LLM, MRR,
+RAG, RRF, SQL, UI. Add each term the text cannot explain in one line.
+
+### INTRODUCTION — 450–600 words
+
+Source: the Introduction of `docs/ba/ba.md`. Guide 4.2 lists six items. Three
+are there, three are not.
+
+| Item | State | What to do |
+|---|---|---|
+| Relevance and problem | there | Keep. Trim to about 200 words |
+| Object and subject | **wrong form** | The object must be a process, never the app (guide 4.2). Today it is "the Librarian feature of Libra". A process: *finding the passages of a personal e-book library that answer a reader's question*. The subject: *retrieving those passages with LLM-generated semantic descriptors, compared with keyword, embedding and hybrid search* |
+| Goal and objectives | there | Keep the goal and the 5 objectives word for word. The CONCLUSION answers each one |
+| Research questions and hypotheses | **missing** | Required for a research project (guide 4.2, 5.3). Take H1–H3 from `experiment/protocol.md` §9 on `dev`, and name H4 as secondary |
+| Methods | partly | Add the experiment's methods: a controlled comparison, recall@k and MRR, bootstrap intervals, randomization tests, the Holm correction |
+| Scientific and practical significance | **missing** | New. Scientific: the first measurement of LLM-written descriptors for passage search in books, on fiction and non-fiction, with a frozen protocol. Practical: Libra's Librarian uses the winning method; the corpus, questions and code are public for others to repeat it |
+
+### 1. ANALYTICAL PART — 1,500–1,800 words
+
+Source: Chapter 1 of `docs/ba/ba.md` (1,791 words). The BA expert already
+reviewed it. Little to cut.
+
+- 1.1 Current state; 1.2 Review of sources; 1.3 Analysis of analogs;
+  1.4 Summary.
+- Guide 4.3: the analog table goes to an appendix if it is longer than two
+  thirds of a page. Leave a short conclusion and a reference in the text.
+- Rename "Chapter conclusions" to a short summary paragraph (guide 3.4).
+
+### 2. SYSTEM REQUIREMENTS — 1,800–2,100 words
+
+Source: Chapter 2 of `docs/ba/ba.md` (2,680 words). **Cut about 600 words**,
+by moving tables, not content (guide 4.1, 4.5).
+
+Keep in the text (guide 4.4):
+
+- vision, goals and KPI, stakeholders, scope and the solution concept — short;
+- the list of epics with priorities, and 1–2 key user stories with acceptance
+  criteria;
+- use cases, non-functional and legal requirements, risks — short, and the
+  summary.
+
+Move to appendices: the full backlog (already Appendix A of the BA block), the
+stakeholder table, the risk table, the non-functional requirements table,
+full-size diagrams.
+
+### 3. TECHNICAL IMPLEMENTATION — 2,700–3,000 words
+
+This is the part with the most new writing. Guide 5.1 wants the architecture
+and stack, **one subsection for each claimed criterion, in ADR form** (an ADR,
+an architecture decision record, gives the context, the decision and the
+alternatives considered), about 2,000 characters each, and the deployment.
+
+Seven criteria are claimed. Business Analysis is covered by parts 1 and 2, so
+it gets no ADR here. Its checklist goes to the appendix like the others.
+
+| Subsection | Words | Source | Decision to write up |
+|---|---|---|---|
+| 3.1 Architecture and stack | ~450 | `docs/architecture.md`, `docs/containers.md` (Architecture, on `dev`) | One service: FastAPI server, React client built into it, SQLite. Why one process and one file |
+| 3.2 Back-end | ~330 | `docs/backend/README.md` (2,513 words) | Routers → `library.py` → storage/epub layers; errors as JSON; structured logs |
+| 3.3 Front-end | ~330 | `docs/frontend/README.md` (4,953 words) | React + TypeScript + Vite + Radix; state per page; the reader |
+| 3.4 Database | ~330 | `docs/db/database.md` (6,478 words) | SQLite with FTS5 and stored vectors, not a server DBMS or a vector database; Alembic migrations |
+| 3.5 AI Assistant and the experiment | ~800 | `experiment/protocol.md`, `experiment/runs/2026-11-27-main/report.md` and `summary.md` on `dev`; `docs/specs/librarian-search.md`; §9 of `docs/testing/README.md` | Which retrieval the Librarian uses, and why: `bm25+dense`, with `bm25` as the fallback |
+| 3.6 Containerization | ~330 | `docs/containers/README.md`, `docs/containers.md` on `dev` | One image for amd64 and arm64, `python:3.12-slim`, the model downloaded at first use |
+| 3.7 Testing | ~330 | `docs/testing/README.md` (5,562 words) | The test pyramid: pytest, Vitest, Playwright, 22 manual cases, CI gates |
+| 3.8 Deployment | ~200 | `docs/containers.md`, `release.yml` | Docker Compose at home; Railway: `dev` → dev environment, `main` → production |
+
+**3.5 is longer than the others on purpose.** It carries the research part
+that guide 5.3 requires: the research question, the method, the baseline,
+the success criteria fixed in advance, the results with metrics, and their
+meaning. All of it exists:
+
+- question and hypotheses: protocol §1 and §9;
+- method: 40 books (20 fiction, 20 non-fiction), 415 questions (40 by hand,
+  375 drafted and reviewed), six methods, recall@5, recall@10, MRR@10;
+- baseline: `bm25+dense`, the usual hybrid (H2);
+- criteria fixed in advance: the protocol, frozen as the tag
+  `experiment-protocol-v1`, with its two recorded deviations (§14);
+- results: the six-method recall@10 table, about a third of a page; the rest
+  of `summary.md` goes to an appendix;
+- meaning: descriptors did not help (H1, p = 1.00 and 0.75 after Holm), and
+  lost clearly to the hybrid (H2, p = 0.001 and 0.003). A negative result is
+  allowed when the method is correct (guide 5.3).
+
+**To decide with the supervisor:** whether this research may be its own
+section, since guide 3.5 allows extra sections only with the supervisor's
+agreement. If not, it stays inside 3.5 as above.
+
+**Diagrams** (guide 5.2), all original and about this project:
+
+| Diagram | Exists? | Where |
+|---|---|---|
+| Architecture or components | yes, as Mermaid | `docs/containers.md` on `dev`, section Architecture. Render to PNG |
+| ER diagram | yes | `docs/db/diagrams/er.png`. **Check** that it has the instance settings table from #219 |
+| Sequence: a question to the Librarian | partly | `docs/ba/diagrams/sequence-uc1.png` shows the planned flow. Redraw against the built search |
+| Deployment | no | New: the home Docker setup and the two Railway environments |
+| Recall@10 by method | yes | `experiment/runs/2026-11-27-main/recall.png` on `dev` |
+
+All text in diagrams and screenshots must be English (guide 2.1).
+
+Do not copy framework documentation (guide 5.6). Each ADR is about this
+project's choice: why this, and what else was weighed.
+
+### 4. RETROSPECTIVE — 450–600 words
+
+Source: the "What is not done yet" section of each block, and the list
+below. Guide 5.4: what is done fully, what partly and why, what is left, and
+the technical compromises. Any criterion that is not fully met goes here.
+
+Done:
+
+- all seven criteria; the experiment's main family of five tests.
+- Part 2: the Librarian shows the passages search finds (#223, #224 on
+  `dev`). **The back-end and front-end blocks still say this is not done.**
+  Update them, or the reviewer will see two answers.
+
+Partly done, and why:
+
+- experiment checks 3, 5 and 6 need the author's judgement. Check 3 and 5
+  have their tools (#216, #217); check 6 has its reading sheet. Say which
+  are finished by 29 December;
+- H4 (interpretive against factual questions) is secondary. Say whether it
+  ran;
+- client test coverage is not measured;
+- the 22 manual cases ran once, by a scripted browser, not by a second
+  person;
+- defects D-1, D-2, D-3 (#235, #236, #237) are open, if still true;
+- the diploma work is on `dev`, not yet released as 0.3.0.
+
+Compromises:
+
+- `all` was 2.7 points better than `bm25+dense`, but needs an LLM call for
+  every passage of every new book. The Librarian takes the cheaper method;
+- SQLite: no roles, no views, no stored procedures (`database.md` 2.10);
+- a few routers still query the database directly, against the layering rule;
+- `pillow` is pinned with known issues until the experiment freeze ends;
+- deviation 1 of the protocol: descriptors of 1 to 8 words.
+
+### CONCLUSION — 300–450 words
+
+New. One finding for each of the five objectives in the introduction, in the
+same order (guide 5.5). No repeat of the part summaries or the
+retrospective.
+
+1. Analysis: what retrieval the Librarian needs, what the analogs lack.
+2. Requirements: the epics and the measured targets.
+3. The retrieval module: chunking, BM25, embeddings, descriptors, RRF.
+4. The comparison: the numbers, and H1–H3 accepted or rejected.
+5. The panel: `bm25+dense` behind the Librarian, `bm25` as the fallback.
+
+### REFERENCES
+
+**Chicago style, 16th edition, notes and bibliography** (guide 7.7, 7.8):
+numbered footnotes in the text, "Ibid." for a repeat, and a list in
+alphabetical order, Cyrillic sources first. Hanging indent 1.25 cm.
+
+- Today `docs/ba/references.md` and `docs/db/references.md` are in IEEE
+  style. Convert both, and merge them into one list.
+- Add the sources part 3 needs: BM25 (Robertson), RRF (Cormack), the
+  embedding model's paper, the bootstrap (Efron), the Holm correction, and
+  the main tools (FastAPI, React, SQLite FTS5, Docker).
+- AI-generated text is cited only in a footnote, never in the list (guide
+  appendix 5).
+
+### APPENDICES
+
+Each starts on a new page, "APPENDIX 1" top right, with a title. They are
+numbered in the order the text first refers to them (guide 7.9). Figures and
+tables inside are numbered "П.1.2". The order below is a guess at that order.
+
+| Appendix | Required? | Source |
+|---|---|---|
+| Comparison of analogs | if > 2/3 page | BA, section 1.3 |
+| Stakeholders, risks, non-functional requirements | yes, as large tables | BA, Chapter 2 |
+| Full backlog | **required** | BA, Appendix A |
+| Full-size diagrams | **required** | BA Appendix B, DB, containers |
+| Data dictionary (database schema) | optional | `docs/db/data-dictionary.md` |
+| API reference | optional | `docs/frontend/api.md`, or a link to the live `/docs` |
+| Experiment results in full | optional | `summary.md`, `tests.csv` on `dev` |
+| Manual test cases | optional | `docs/testing/manual-cases.md` |
+| **Checklists, one per criterion** | **required** | the "requirements, one by one" table of each block |
+| **User Guide** | **required** | **does not exist. New** |
+| Statements | **required**, last | BA "Statements", updated |
+
+**The User Guide** is new work. It is for a reader, not an expert: install
+with Docker, the first admin, upload a book, read it, send it to a Kindle,
+ask the Librarian, the admin's Librarian tab. Use screenshots of the real
+app, with English text.
+
+**The Statements** appendix (guide appendix 4) must cover the whole project,
+not only the BA block (guide 4.8). The AI table today lists Claude for the
+text and diagrams of the BA block only. It must also name what AI was used
+for in the code, the tests and the other blocks, and in which parts. The
+project is individual, so there is no contributions table. No organisation's
+data is used.
+
+## Form
+
+Guide section 7, against what `docs/build_docx.py` does today:
+
+| Rule | Guide | Builder today |
+|---|---|---|
+| A4, Times New Roman 12 pt, line spacing 1.5, justified | 7.2 | font yes; **check** spacing and justify |
+| Margins at least: left 25 mm, right 10 mm, top and bottom 20 mm | 7.2 | 30 / 15 / 20 / 20 mm: passes |
+| Tables and captions may be 1–2 pt smaller; footnotes 10 pt, single spacing | 7.2 | tables 10 pt; **no footnotes** |
+| Page numbers top right, from the title page, none shown on it | 7.3 | **bottom**: move to the header |
+| Headings of parts in capitals, bold, centred, each on a new page | 7.4 | **"Chapter 1. …"**: change |
+| Subsection headings like a sentence, with the paragraph indent, no final dot | 7.4 | **check** |
+| Numbering "2.", "2.3.", "1.4.2." | 7.5 | **"1.1"**: add the dots |
+| "Image 1.2." under a figure; "Table 1.2" top right above a table, title above it | 7.6 | **check** the words and places |
+| Citations as Chicago footnotes | 7.7 | **IEEE numbers**: the largest change |
+| Declaration, abstract, résumé pages | 3.1 | **missing** |
+
+python-docx, the library the builder uses, has no API for footnotes. Two ways:
+
+1. Extend `build_docx.py` to write the Word footnotes part itself. Keeps one
+   tool for all blocks; some XML work.
+2. Install pandoc and use a Chicago 16th edition style file, with a reference
+   DOCX for the page setup, then fix the title page with the existing script.
+
+Choose before writing part 3, so the citations are written once.
+
+The source of the note goes in `docs/note/`, in the same form as the BA and
+DB blocks: `note.md`, `references.md`, `diagrams/`, built to
+`docs/note/out/`. It stays on `docs/diploma`.
+
+## Plan to 29 December
+
+| Week | Work |
+|---|---|
+| 7–13 Dec | Choose the citation tool and change the builder. Write INTRODUCTION; cut parts 1 and 2 from the BA block. Send parts 1–2 to the supervisor |
+| 14–20 Dec | Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams. Send part 3 |
+| 21–27 Dec | Part 4, CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
+| 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
+
+## Questions for the supervisor
+
+1. May the experiment be its own section, or does it stay inside 3.5?
+2. The exact English form of the names on the title page.
+3. Does Business Analysis need its own ADR, or do parts 1 and 2 cover it?
+4. Where are `advisors-review.docx` and `review-template.docx`, and the EHU
+   "Правила оформления письменных работ" (2025)? The guide names them but does
+   not include them.
