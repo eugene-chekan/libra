@@ -8,8 +8,12 @@ Run from the repository root:
 import zipfile
 from pathlib import Path
 
-import build_docx
 import pytest
+
+# The pre-push hook runs every test with the backend's libraries, which have no python-docx.
+pytest.importorskip("docx")
+
+import build_docx
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from lxml import etree
