@@ -251,9 +251,11 @@ rather than asking the caller to describe a book it can read for itself.
 2. Stream the body to a temp file inside the library directory, counting bytes
    against `max_upload_bytes` and hashing as we go. Byte counting is done on
    the stream rather than trusting `Content-Length`, which the client controls.
-3. Validate the EPUB structure and parse the OPF (`422` on failure).
-4. Promote the temp file to its permanent name via an atomic rename.
-5. Insert the row; on failure, delete the file so no orphan is left.
+3. Refuse a file whose hash a book already has (`409`). The answer carries
+   that book's `book_id` beside `detail`, so the client can link to it.
+4. Validate the EPUB structure and parse the OPF (`422` on failure).
+5. Promote the temp file to its permanent name via an atomic rename.
+6. Insert the row; on failure, delete the file so no orphan is left.
 
 A malformed upload therefore never lands in the library, and a failed insert
 never leaves a file with no row pointing at it.
@@ -318,7 +320,11 @@ caller-supplied `file_path`.
 
 A `sha256` of every uploaded file is recorded in `book_metadata`. It is free
 to compute while streaming and gives Phase 2 a way to tell whether a file has
-already been ingested into the vector store without re-reading it.
+already been ingested into the vector store without re-reading it. Step 3 uses
+it to refuse the same file twice (#235). Only the bytes count: another edition
+of a book is a new book. The lookup reads the JSON field with no index, which
+is fine at a household's size. Two uploads of one file at the same moment can
+still both pass.
 
 **Metadata ownership**: `PATCH /books/{id}` can edit title, author, format,
 and the metadata dict, but deliberately not `file_path` — the user owns the

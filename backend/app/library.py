@@ -106,6 +106,21 @@ class UnsupportedFormatError(Exception):
     """Only EPUB files can be added in this phase."""
 
 
+class DuplicateBookError(Exception):
+    """The file is byte for byte one the library already has."""
+
+    def __init__(self, book: Book) -> None:
+        super().__init__(f'"{book.title}" is already in the library')
+        self.book_id = book.id
+
+
+def _book_with_file(session: Session, sha256: str) -> Book | None:
+    """The book whose stored file has this SHA-256, if there is one."""
+    return session.exec(
+        select(Book).where(Book.book_metadata["sha256"].as_string() == sha256)
+    ).first()
+
+
 def _custom_cover(book: Book) -> str | None:
     """The stored custom cover's path, when the book has a usable one."""
     path = book.book_metadata.get("custom_cover_path")
@@ -179,12 +194,16 @@ def add_book_from_file(
         UnsupportedFormatError: The name does not end in `.epub`.
         UploadTooLargeError: The file is over `settings.max_upload_bytes`.
         InvalidEpubError: The file is not a usable EPUB.
+        DuplicateBookError: The library already has this exact file.
     """
     if Path(original_name).suffix.lower() != ".epub":
         raise UnsupportedFormatError("Only .epub files are supported in this phase")
 
     staged = storage.stage_upload(source, settings.library_dir, settings.max_upload_bytes)
     try:
+        existing = _book_with_file(session, staged.sha256)
+        if existing is not None:
+            raise DuplicateBookError(existing)
         metadata = epub.read_metadata(staged.path, fallback_title=Path(original_name).stem)
     except BaseException:
         staged.discard()

@@ -638,6 +638,27 @@ describe('FakeLibraApi.uploadBook', () => {
     expect(created).toMatchObject({ title: 'Dune', author: 'Frank Herbert', year: 1965 })
   })
 
+  it('409s the same bytes a second time, naming the book it has, as the server does', async () => {
+    const { api } = signedIn()
+    const first = await api.uploadBook(new File(['epub bytes'], 'dune.epub'))
+
+    await expect(api.uploadBook(new File(['epub bytes'], 'renamed.epub'))).rejects.toMatchObject({
+      status: 409,
+      message: '"dune" is already in the library',
+      bookId: first.id,
+    })
+    expect((await api.listBooks()).total).toBe(1)
+  })
+
+  it('adds a different file even under the same name', async () => {
+    const { api } = signedIn()
+    await api.uploadBook(new File(['one edition'], 'dune.epub'))
+
+    await api.uploadBook(new File(['another edition'], 'dune.epub'))
+
+    expect((await api.listBooks()).total).toBe(2)
+  })
+
   it('415s a file that is not an EPUB, without looking at its content', async () => {
     const { api } = signedIn()
     const file = new File(['not an epub'], 'notes.pdf')

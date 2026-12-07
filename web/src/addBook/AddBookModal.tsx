@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react'
+import { Link } from 'react-router-dom'
 
-import { messageFor } from '../api/errors'
+import { ApiError, messageFor } from '../api/errors'
 import type { Book } from '../api/types'
 import {
   BookFields,
@@ -14,6 +15,7 @@ import { MoveToShelfButton } from '../book/MoveToShelfButton'
 import { useBook, useSetBookState, useUpdateBook } from '../book/useBook'
 import { BookCover } from '../library/BookCover'
 import { useShelves } from '../library/useShelves'
+import { bookPath } from '../routes'
 import { useSession } from '../session/SessionProvider'
 import { ErrorBlock } from '../widgets/ErrorBlock'
 import { Icon } from '../widgets/Icon'
@@ -24,7 +26,7 @@ import { useUploadBook } from './useUploadBook'
 /** Drop an EPUB, then confirm or correct what the server parsed out of it. */
 export function AddBookModal({ onClose }: { onClose: () => void }) {
   const [uploadedId, setUploadedId] = useState<number | null>(null)
-  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [uploadError, setUploadError] = useState<UploadError | null>(null)
   const upload = useUploadBook()
 
   async function handleFile(file: File) {
@@ -33,7 +35,10 @@ export function AddBookModal({ onClose }: { onClose: () => void }) {
       const book = await upload.mutateAsync(file)
       setUploadedId(book.id)
     } catch (caught) {
-      setUploadError(messageFor(caught))
+      setUploadError({
+        message: messageFor(caught),
+        bookId: caught instanceof ApiError ? caught.bookId : null,
+      })
     }
   }
 
@@ -53,9 +58,15 @@ export function AddBookModal({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** Why the upload failed and, for a file the library already has, which book that is. */
+interface UploadError {
+  message: string
+  bookId: number | null
+}
+
 interface DropStepProps {
   uploading: boolean
-  error: string | null
+  error: UploadError | null
   onFile: (file: File) => void
   onCancel: () => void
 }
@@ -104,7 +115,18 @@ function DropStep({ uploading, error, onFile, onCancel }: DropStepProps) {
         </p>
       </label>
 
-      {error && <ErrorBlock message={error} />}
+      {error && (
+        <ErrorBlock
+          message={error.message}
+          action={
+            error.bookId !== null && (
+              <Link to={bookPath(error.bookId)} onClick={onCancel}>
+                Open the book
+              </Link>
+            )
+          }
+        />
+      )}
 
       <ModalFooter>
         <button type="button" className={styles.cancel} onClick={onCancel}>

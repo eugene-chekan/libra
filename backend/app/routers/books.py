@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -54,7 +54,7 @@ def upload_book(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
     user: User = Depends(current_user),
-) -> BookRead:
+) -> BookRead | JSONResponse:
     """Create a book from an uploaded EPUB, deriving metadata from the file."""
     try:
         book = library.add_book_from_file(
@@ -66,6 +66,9 @@ def upload_book(
         raise HTTPException(status_code=413, detail=str(exc)) from exc
     except InvalidEpubError as exc:
         raise HTTPException(status_code=422, detail=f"Invalid EPUB: {exc}") from exc
+    except library.DuplicateBookError as exc:
+        # `book_id` beside `detail`, so the client can link to the copy the library already has.
+        return JSONResponse({"detail": str(exc), "book_id": exc.book_id}, status_code=409)
     log.info(
         "%s added the book %s",
         user.username,
