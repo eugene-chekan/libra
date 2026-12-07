@@ -6,6 +6,7 @@ import json
 import shutil
 from pathlib import Path
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -18,6 +19,7 @@ from app.models import Book, Descriptor, ExperimentSearchRequest
 from rag import experiment_data
 from rag.chunking import CHUNKER_VERSION, chunk_book, chunks_digest
 from rag.corpus import STATS_FIELDS, CorpusError
+from rag.deepseek import HttpChat
 from rag.descriptors import CHUNK_DESCRIPTORS, PROMPT_VERSION, QUESTION_DESCRIPTORS
 from rag.experiment_data import INPUTS, MAIN_RUN
 from rag.indexer import Indexer
@@ -397,3 +399,22 @@ def test_search_refuses_a_bad_request(client: TestClient) -> None:
     )
     assert client.post("/experiment/search", json={"question": "  "}).status_code == 422
     assert client.post("/experiment/search", json={"question": "x", "count": 21}).status_code == 422
+
+
+def test_an_unreachable_llm_is_reported_by_the_error_s_type(
+    session: Session, settings: Settings, ready: list[Book], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("no route", request=request)
+
+    monkeypatch.setattr(
+        experiment,
+        "llm_client",
+        lambda key, url: HttpChat(key, url, 1, transport=httpx2.MockTransport(refuse)),
+    )
+
+    result = experiment.run_search(
+        session, settings, ExperimentSearchRequest(question="who", methods=["descriptors"])
+    )
+
+    assert result.results[0].error == "The LLM could not be reached (ConnectError)."

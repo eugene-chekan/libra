@@ -1,8 +1,8 @@
 """The experiment page: the main run's results, and live search with all six methods."""
 
 from collections import OrderedDict
-from typing import TYPE_CHECKING
 
+import httpx2
 import numpy as np
 from sqlmodel import Session, col, select
 
@@ -29,6 +29,7 @@ from app.models import (
 from rag import experiment_data
 from rag.chunking import CHUNKER_VERSION
 from rag.corpus import CorpusError
+from rag.deepseek import ChatStatusError, HttpChat
 from rag.descriptors import (
     CHUNK_DESCRIPTORS,
     CHUNK_PROMPT,
@@ -59,9 +60,6 @@ KEPT_DESCRIPTIONS = 256
 # A page waits for the LLM this long; the experiment's own runs waited 120 s.
 LIVE_TIMEOUT_SECONDS = 30
 NO_DIR = "LIBRA_EXPERIMENT_DIR is not set, so the experiment's files cannot be found."
-
-if TYPE_CHECKING:
-    import openai
 
 _described: OrderedDict[str, list[str]] = OrderedDict()
 
@@ -220,13 +218,9 @@ def questions(settings: Settings) -> list[ExperimentQuestion]:
     ]
 
 
-def llm_client(key: str, base_url: str) -> "openai.OpenAI":
-    """The SDK client for a typed question: one retry and a short wait, as a page needs."""
-    import openai
-
-    return openai.OpenAI(
-        api_key=key, base_url=base_url, max_retries=1, timeout=LIVE_TIMEOUT_SECONDS
-    )
+def llm_client(key: str, base_url: str) -> HttpChat:
+    """The chat client for a typed question: no retry and a short wait, as a page needs."""
+    return HttpChat(key, base_url, LIVE_TIMEOUT_SECONDS)
 
 
 def _live_descriptors(
@@ -244,8 +238,6 @@ def _live_descriptors(
     if key is None:
         return None, "No LLM key is set, so a new question gets no descriptors."
     # Here, not at the top: the server does not load the SDK until a question needs it.
-    import openai
-
     from rag.deepseek import DeepSeek, InvalidOutputError, StopRunError
 
     deepseek = DeepSeek(
@@ -258,7 +250,7 @@ def _live_descriptors(
         return None, "The LLM gave no valid descriptors for this question."
     except StopRunError:
         return None, "The LLM refused the key, or the account has no balance."
-    except openai.APIError as exc:
+    except (ChatStatusError, httpx2.HTTPError, ValueError, KeyError) as exc:
         # Only the error's type: its message can repeat the request.
         return None, f"The LLM could not be reached ({type(exc).__name__})."
     _described[question] = found
