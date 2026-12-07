@@ -1,8 +1,23 @@
 import { checkKindleEmail } from '../widgets/KindleEmailModal'
 import { ApiError } from './errors'
-import { LIBRARIAN_METHODS, MAX_PASSAGES } from './types'
+import {
+  fakeExperimentAnswer,
+  fakeExperimentOverview,
+  fakeExperimentQuestions,
+  type FakeExperiment,
+} from './fakeExperiment'
+import {
+  EXPERIMENT_METHODS,
+  LIBRARIAN_METHODS,
+  MAX_EXPERIMENT_PASSAGES,
+  MAX_PASSAGES,
+} from './types'
 import type { LibraApi } from './LibraApi'
 import type {
+  ExperimentOverview,
+  ExperimentQuestion,
+  ExperimentSearchRequest,
+  ExperimentSearchResult,
   Book,
   BookList,
   BookPatch,
@@ -188,6 +203,8 @@ interface FakeOptions {
    * the fake has no model and no chunks. `off` and `no_llm` come from `settings`, as on the server.
    */
   librarian?: Partial<FakeLibrarian>
+  /** The experiment page; by default a finished run with one book in the library. */
+  experiment?: Partial<FakeExperiment>
 }
 
 export interface FakeSettings {
@@ -260,6 +277,8 @@ export class FakeLibraApi implements LibraApi {
   settings: FakeSettings
   /** How far indexing has come; settable mid-test. */
   librarian: FakeLibrarian
+  /** The experiment page's data and search; settable mid-test. */
+  experiment: FakeExperiment
 
   /** Every call this fake has answered, in order. */
   readonly calls: string[] = []
@@ -283,6 +302,7 @@ export class FakeLibraApi implements LibraApi {
     uploadFailure = null,
     settings = {},
     librarian = {},
+    experiment = {},
   }: FakeOptions = {}) {
     this.users = users
     this.signedInId = signedInAs?.id ?? null
@@ -315,6 +335,12 @@ export class FakeLibraApi implements LibraApi {
       model_error: null,
       failures: [],
       ...librarian,
+    }
+    this.experiment = {
+      overview: fakeExperimentOverview(),
+      questions: fakeExperimentQuestions(),
+      answer: fakeExperimentAnswer,
+      ...experiment,
     }
   }
 
@@ -366,6 +392,37 @@ export class FakeLibraApi implements LibraApi {
     this.calls.push('retryLibrarian')
     this.requireAdmin()
     return this.progress()
+  }
+
+  async getExperiment(): Promise<ExperimentOverview> {
+    this.calls.push('getExperiment')
+    this.requireSession()
+    return this.experiment.overview
+  }
+
+  async getExperimentQuestions(): Promise<ExperimentQuestion[]> {
+    this.calls.push('getExperimentQuestions')
+    this.requireSession()
+    return this.experiment.overview.available ? this.experiment.questions : []
+  }
+
+  async searchExperiment(request: ExperimentSearchRequest): Promise<ExperimentSearchResult> {
+    this.calls.push('searchExperiment')
+    this.requireSession()
+    const count = request.count ?? 5
+    if (count < 1 || count > MAX_EXPERIMENT_PASSAGES) throw new ApiError(422, FIELD_CHECK_FAILED)
+    const unknown = (request.methods ?? []).find(
+      (method) => !(EXPERIMENT_METHODS as readonly string[]).includes(method)
+    )
+    if (unknown) throw new ApiError(422, `unknown method '${unknown}'`)
+    if (request.question_id !== undefined) {
+      if (!this.experiment.questions.some((q) => q.id === request.question_id)) {
+        throw new ApiError(404, 'No question of the run has this id')
+      }
+    } else if (!request.question?.trim()) {
+      throw new ApiError(422, "type a question, or pick one of the run's")
+    }
+    return this.experiment.answer(request)
   }
 
   async getLibrarianStatus(): Promise<LibrarianStatus> {

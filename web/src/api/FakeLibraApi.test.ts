@@ -1268,3 +1268,49 @@ describe('FakeLibraApi librarian settings', () => {
     })
   })
 })
+
+describe('FakeLibraApi experiment', () => {
+  function readerApi(options: ConstructorParameters<typeof FakeLibraApi>[0] = {}) {
+    const reader = fakeUser()
+    return new FakeLibraApi({ users: [reader], signedInAs: reader, ...options })
+  }
+
+  it('needs a session, as the server does', async () => {
+    const api = new FakeLibraApi()
+
+    await expect(api.getExperiment()).rejects.toMatchObject({ status: 401 })
+    await expect(api.searchExperiment({ question: 'x' })).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('refuses an unknown question, an unknown method, a blank question and a bad count', async () => {
+    const api = readerApi()
+
+    await expect(api.searchExperiment({ question_id: 'hand-999' })).rejects.toMatchObject({
+      status: 404,
+    })
+    await expect(
+      // @ts-expect-error the server refuses what the type already rules out
+      api.searchExperiment({ question: 'x', methods: ['grep'] })
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(api.searchExperiment({ question: '  ' })).rejects.toMatchObject({ status: 422 })
+    await expect(api.searchExperiment({ question: 'x', count: 21 })).rejects.toBeInstanceOf(
+      ApiError
+    )
+  })
+
+  it('lists no questions when the saved results are missing', async () => {
+    const api = readerApi()
+    api.experiment.overview = { ...api.experiment.overview, available: false }
+
+    expect(await api.getExperimentQuestions()).toEqual([])
+  })
+
+  it('answers only the methods asked for', async () => {
+    const api = readerApi()
+
+    const result = await api.searchExperiment({ question_id: 'hand-002', methods: ['dense'] })
+
+    expect(result.results.map((r) => r.method)).toEqual(['dense'])
+    expect(result.source?.source).toBe(true)
+  })
+})

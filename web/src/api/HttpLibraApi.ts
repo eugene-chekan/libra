@@ -11,6 +11,10 @@ import type {
   KindleDelivery,
   InstanceSettings,
   InstanceSettingsPatch,
+  ExperimentOverview,
+  ExperimentQuestion,
+  ExperimentSearchRequest,
+  ExperimentSearchResult,
   LibrarianProgress,
   LibrarianStatus,
   MaintenanceReport,
@@ -99,6 +103,18 @@ export class HttpLibraApi implements LibraApi {
 
   async getLibrarianStatus(): Promise<LibrarianStatus> {
     return this.send<LibrarianStatus>('GET', '/librarian/status')
+  }
+
+  async getExperiment(): Promise<ExperimentOverview> {
+    return this.send<ExperimentOverview>('GET', '/experiment')
+  }
+
+  async getExperimentQuestions(): Promise<ExperimentQuestion[]> {
+    return this.send<ExperimentQuestion[]>('GET', '/experiment/questions')
+  }
+
+  async searchExperiment(request: ExperimentSearchRequest): Promise<ExperimentSearchResult> {
+    return this.send<ExperimentSearchResult>('POST', '/experiment/search', request)
   }
 
   async getMaintenance(): Promise<MaintenanceReport> {

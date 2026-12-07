@@ -9,6 +9,10 @@ import type {
   KindleDelivery,
   InstanceSettings,
   InstanceSettingsPatch,
+  ExperimentOverview,
+  ExperimentQuestion,
+  ExperimentSearchRequest,
+  ExperimentSearchResult,
   LibrarianProgress,
   LibrarianStatus,
   MaintenanceReport,
@@ -83,6 +87,15 @@ export interface LibraApi {
 
   /** `GET /api/librarian/status`. Any reader. */
   getLibrarianStatus(): Promise<LibrarianStatus>
+
+  /** `GET /api/experiment`: the experiment's design, settings and results. Any reader. */
+  getExperiment(): Promise<ExperimentOverview>
+
+  /** `GET /api/experiment/questions`: every question the main run used. Any reader. */
+  getExperimentQuestions(): Promise<ExperimentQuestion[]>
+
+  /** `POST /api/experiment/search`. Refuses an unknown question id (404) or method (422). */
+  searchExperiment(request: ExperimentSearchRequest): Promise<ExperimentSearchResult>
 
   /** `GET /api/books`. */
   listBooks(params?: BookSearchParams): Promise<BookList>
