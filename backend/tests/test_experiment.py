@@ -15,7 +15,7 @@ from app import experiment, instance_settings, library
 from app.config import Settings
 from app.experiment import NO_DIR
 from app.instance_settings import LIBRARIAN_ENABLED, LLM_API_KEY
-from app.models import Book, Descriptor, ExperimentSearchRequest
+from app.models import Book, Chunk, Descriptor, ExperimentSearchRequest
 from rag import experiment_data
 from rag.chunking import CHUNKER_VERSION, chunk_book, chunks_digest
 from rag.corpus import STATS_FIELDS, CorpusError
@@ -311,6 +311,21 @@ def test_a_run_question_is_searched_by_all_six_methods(
     assert bm25["run_rank"] == 3
     descriptors = next(r for r in result["results"] if r["method"] == "descriptors")
     assert descriptors["source_rank"] == 1
+
+
+def test_the_source_is_whole_once_and_an_excerpt_in_each_method(
+    client: TestClient, session: Session, ready: list[Book], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The test chunks are shorter than a real excerpt, so a marker stands in for the cut.
+    monkeypatch.setattr(experiment, "excerpt", lambda text: "cut")
+
+    result = client.post("/experiment/search", json={"question_id": "hand-001"}).json()
+
+    source = session.get(Chunk, result["source"]["chunk_id"])
+    assert result["source"]["excerpt"] == " ".join(source.text.split())
+    found = [p for r in result["results"] for p in r["passages"] if p["source"]]
+    assert found
+    assert {p["excerpt"] for p in found} == {"cut"}
 
 
 def test_search_never_returns_a_book_outside_the_experiment(

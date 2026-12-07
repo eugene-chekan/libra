@@ -261,12 +261,12 @@ def _live_descriptors(
 
 def _passages(
     session: Session, chunk_ids: list[int], source_id: int | None
-) -> dict[int, ExperimentPassage]:
-    """The shown chunks by id, with no rank yet; the source chunk keeps its whole text."""
+) -> tuple[dict[int, ExperimentPassage], ExperimentPassage | None]:
+    """The shown chunks by id, with no rank yet, as short excerpts."""
     rows = session.exec(
         select(Chunk, Book).join(Book, Book.id == Chunk.book_id).where(col(Chunk.id).in_(chunk_ids))
     ).all()
-    return {
+    passages = {
         chunk.id: ExperimentPassage(
             rank=None,
             chunk_id=chunk.id,
@@ -274,11 +274,18 @@ def _passages(
             title=book.title,
             author=book.author,
             chapter_title=chunk.chapter_title,
-            excerpt=excerpt(chunk.text) if chunk.id != source_id else " ".join(chunk.text.split()),
+            excerpt=excerpt(chunk.text),
             source=chunk.id == source_id,
         )
         for chunk, book in rows
     }
+    # The source is shown once in full, above the methods; each method shows the excerpt.
+    texts = {chunk.id: chunk.text for chunk, _ in rows}
+    source = None
+    if source_id in passages:
+        whole = " ".join(texts[source_id].split())
+        source = passages[source_id].model_copy(update={"excerpt": whole})
+    return passages, source
 
 
 def run_search(
@@ -379,7 +386,7 @@ def run_search(
     shown = {chunk_id for ranking in found.values() for chunk_id in ranking[: request.count]}
     if source_id is not None:
         shown.add(source_id)
-    passages = _passages(session, list(shown), source_id)
+    passages, source = _passages(session, list(shown), source_id)
     results = []
     for method in methods:
         ranking = found.get(method, [])
@@ -399,7 +406,7 @@ def run_search(
     return ExperimentSearchResult(
         question=text,
         question_id=question_id,
-        source=passages.get(source_id) if source_id is not None else None,
+        source=source,
         descriptors=descriptors,
         descriptors_note=note,
         results=results,
