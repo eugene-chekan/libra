@@ -4,10 +4,13 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-
-import openai
+from typing import TYPE_CHECKING
 
 from app.config import Settings
+
+# The SDK is imported where a client is made, so the server does not load it at start.
+if TYPE_CHECKING:
+    import openai
 
 KEY_SETTING = "LIBRA_DEEPSEEK_API_KEY"
 JSON_ATTEMPTS = 3
@@ -53,7 +56,7 @@ class InvalidOutputError(Exception):
 class DeepSeek:
     """Asks the configured DeepSeek model for JSON, with thinking off and temperature 0."""
 
-    def __init__(self, settings: Settings, client: openai.OpenAI | None = None) -> None:
+    def __init__(self, settings: Settings, client: "openai.OpenAI | None" = None) -> None:
         """Check the key and build the SDK client.
 
         Args:
@@ -67,6 +70,8 @@ class DeepSeek:
         if key is None or not key.get_secret_value():
             raise MissingKeyError(f"set {KEY_SETTING} to a DeepSeek API key")
         self.model = settings.deepseek_model
+        import openai
+
         self.client = client or openai.OpenAI(
             api_key=key.get_secret_value(),
             base_url=settings.deepseek_base_url,
@@ -123,7 +128,9 @@ class DeepSeek:
             f"no usable answer in {JSON_ATTEMPTS} attempts: {problem}", completion
         )
 
-    def _request(self, system: str, user: str) -> openai.types.chat.ChatCompletion:
+    def _request(self, system: str, user: str) -> "openai.types.chat.ChatCompletion":
+        import openai
+
         try:
             return self.client.chat.completions.create(
                 model=self.model,
@@ -147,7 +154,9 @@ class DeepSeek:
         )
 
 
-def _stops_the_run(exc: openai.APIStatusError) -> bool:
+def _stops_the_run(exc: "openai.APIStatusError") -> bool:
+    import openai
+
     return isinstance(exc, openai.AuthenticationError) or exc.status_code == _PAYMENT_REQUIRED
 
 

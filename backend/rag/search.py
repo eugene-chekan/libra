@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from typing import Self
 
 import numpy as np
-from sqlalchemy import func, text
-from sqlmodel import Session, select
+from sqlalchemy import bindparam, func, text
+from sqlmodel import Session, col, select
 
 from app.models import Chunk, ChunkVector, Descriptor
 from rag.chunking import CHUNKER_VERSION
@@ -23,10 +23,14 @@ DESCRIPTOR_METHODS = ("descriptors", "dense+descriptors", "all")
 METHODS = TEXT_METHODS + DESCRIPTOR_METHODS
 
 _WORD = re.compile(r"\w+")
-_BM25 = text(
+_BM25 = (
     "SELECT chunk_fts.rowid FROM chunk_fts JOIN chunk ON chunk.id = chunk_fts.rowid"
-    " WHERE chunk_fts MATCH :query AND chunk.chunker_version = :version"
+    " WHERE chunk_fts MATCH :query AND chunk.chunker_version = :version{scope}"
     " ORDER BY bm25(chunk_fts), chunk_fts.rowid LIMIT :depth"
+)
+_BM25_ALL = text(_BM25.format(scope=""))
+_BM25_SCOPED = text(_BM25.format(scope=" AND chunk.book_id IN :books")).bindparams(
+    bindparam("books", expanding=True)
 )
 
 
@@ -40,13 +44,21 @@ def fts_query(question: str) -> str | None:
     return " OR ".join(f'"{word}"' for word in words) if words else None
 
 
-def bm25(session: Session, question: str, depth: int = DEPTH) -> list[int]:
-    """Chunk ids by SQLite's BM25 (k1 = 1.2, b = 0.75), best first, ties to the lower id."""
+def bm25(
+    session: Session, question: str, depth: int = DEPTH, books: list[int] | None = None
+) -> list[int]:
+    """Chunk ids by SQLite's BM25 (k1 = 1.2, b = 0.75), best first, ties to the lower id.
+
+    `books` limits the search to those books' chunks; None searches every book.
+    """
     query = fts_query(question)
     if query is None:
         return []
     params = {"query": query, "version": CHUNKER_VERSION, "depth": depth}
-    return list(session.connection().execute(_BM25, params).scalars())
+    if books is None:
+        return list(session.connection().execute(_BM25_ALL, params).scalars())
+    params["books"] = books
+    return list(session.connection().execute(_BM25_SCOPED, params).scalars())
 
 
 @dataclass(frozen=True)
@@ -57,22 +69,25 @@ class VectorIndex:
     matrix: np.ndarray
 
     @classmethod
-    def load(cls, session: Session, model_name: str) -> Self:
+    def load(cls, session: Session, model_name: str, books: list[int] | None = None) -> Self:
         """Read the vectors of `model_name` for the current chunker version.
+
+        `books` limits them to those books' chunks; None reads every book.
 
         Raises:
             CorpusError: Some chunk of that version has no vector by that model, so a
                 search would miss it.
         """
+        scope = [Chunk.chunker_version == CHUNKER_VERSION]
+        if books is not None:
+            scope.append(col(Chunk.book_id).in_(books))
         rows = session.exec(
             select(ChunkVector.chunk_id, ChunkVector.vector)
             .join(Chunk, Chunk.id == ChunkVector.chunk_id)
-            .where(ChunkVector.model == model_name, Chunk.chunker_version == CHUNKER_VERSION)
+            .where(ChunkVector.model == model_name, *scope)
             .order_by(ChunkVector.chunk_id)
         ).all()
-        chunks = session.exec(
-            select(func.count()).select_from(Chunk).where(Chunk.chunker_version == CHUNKER_VERSION)
-        ).one()
+        chunks = session.exec(select(func.count()).select_from(Chunk).where(*scope)).one()
         if not rows or len(rows) != chunks:
             raise CorpusError(
                 f"{len(rows)} of {chunks} chunks have vectors for {model_name}; "
@@ -103,8 +118,16 @@ class DescriptorIndex:
     matrix: np.ndarray
 
     @classmethod
-    def load(cls, session: Session, prompt_version: str, model_name: str) -> Self:
+    def load(
+        cls,
+        session: Session,
+        prompt_version: str,
+        model_name: str,
+        books: list[int] | None = None,
+    ) -> Self:
         """Read the descriptor vectors of the current chunker version.
+
+        `books` limits them to those books' chunks; None reads every book.
 
         Raises:
             CorpusError: There are none for this prompt version and model.
@@ -116,6 +139,7 @@ class DescriptorIndex:
                 Descriptor.prompt_version == prompt_version,
                 Descriptor.model == model_name,
                 Chunk.chunker_version == CHUNKER_VERSION,
+                *([] if books is None else [col(Chunk.book_id).in_(books)]),
             )
             .order_by(Descriptor.chunk_id, Descriptor.position)
         ).all()
@@ -167,6 +191,7 @@ def search(
     depth: int = DEPTH,
     descriptors: DescriptorIndex | None = None,
     query_descriptors: np.ndarray | None = None,
+    books: list[int] | None = None,
 ) -> list[int]:
     """The first `depth` chunk ids one method ranks for a question.
 
@@ -180,6 +205,8 @@ def search(
         descriptors: From `DescriptorIndex.load`; needed by DESCRIPTOR_METHODS.
         query_descriptors: The question's descriptor vectors, no prefix, one per row; may
             have no rows. Needed by DESCRIPTOR_METHODS.
+        books: Limits word search to these books; None searches every book. `vectors` and
+            `descriptors` must be loaded with the same books.
 
     Raises:
         ValueError: The method is not one of METHODS, or a descriptor method lacks
@@ -188,12 +215,12 @@ def search(
     if method not in METHODS:
         raise ValueError(f"unknown method {method!r}; the methods are {', '.join(METHODS)}")
     if method == "bm25":
-        return bm25(session, question, depth)
+        return bm25(session, question, depth, books)
     dense = vectors.top(embed_query(model, question), depth)
     if method == "dense":
         return dense
     if method == "bm25+dense":
-        return rrf([bm25(session, question, depth), dense], depth=depth)[:depth]
+        return rrf([bm25(session, question, depth, books), dense], depth=depth)[:depth]
     if descriptors is None or query_descriptors is None:
         raise ValueError(f"{method} needs the descriptor index and the question's descriptors")
     matched = descriptors.top(query_descriptors, depth)
@@ -201,4 +228,4 @@ def search(
         return matched
     if method == "dense+descriptors":
         return rrf([dense, matched], depth=depth)[:depth]
-    return rrf([bm25(session, question, depth), dense, matched], depth=depth)[:depth]
+    return rrf([bm25(session, question, depth, books), dense, matched], depth=depth)[:depth]

@@ -151,6 +151,8 @@ mkdir -p "$DATA"
 DATA_NATIVE="$(native_path "$DATA")"
 export LIBRA_DATABASE_URL="${LIBRA_DATABASE_URL:-sqlite:///$DATA_NATIVE/libra.db}"
 export LIBRA_LIBRARY_DIR="${LIBRA_LIBRARY_DIR:-$DATA_NATIVE/library}"
+# The experiment page reads the saved runs from the repository.
+export LIBRA_EXPERIMENT_DIR="${LIBRA_EXPERIMENT_DIR:-$(native_path "$REPO/experiment")}"
 
 # Which commit is serving, for /health to report. The version alone moves once
 # a phase, so on any ordinary day this is the half that answers "which build".

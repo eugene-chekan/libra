@@ -22,6 +22,9 @@ dependencies = [
     "numpy>=2.0",
     # fastembed logs why a model download failed through loguru; the indexer reads it.
     "loguru>=0.7",
+    # The DeepSeek client: the experiment's commands, and the experiment page when a
+    # typed question needs descriptors. The server imports it only then.
+    "openai>=3.31.0",
 ]
 
 [dependency-groups]
@@ -36,9 +39,6 @@ dev = [
 ]
 experiment = [
     "matplotlib>=3.11.2",
-    # The DeepSeek client. Only the experiment's commands call DeepSeek, so the
-    # Docker image, which installs no extra group, leaves it out (29 MB).
-    "openai>=3.31.0",
     "scipy>=1.18.1",
 ]
 

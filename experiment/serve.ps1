@@ -66,10 +66,15 @@ if (-not $SkipWeb) {
 
 # $env changes outlive a script in the same window, and scripts\run.ps1 keeps a
 # database URL that is already set. So the old values go back at the end.
-$Saved = @{ Url = $env:LIBRA_DATABASE_URL; Library = $env:LIBRA_LIBRARY_DIR }
+$Saved = @{
+    Url = $env:LIBRA_DATABASE_URL
+    Library = $env:LIBRA_LIBRARY_DIR
+    Experiment = $env:LIBRA_EXPERIMENT_DIR
+}
 $DataNative = $Data -replace '\\', '/'
 $env:LIBRA_DATABASE_URL = "sqlite:///$DataNative/libra.db"
 $env:LIBRA_LIBRARY_DIR  = "$DataNative/library"
+$env:LIBRA_EXPERIMENT_DIR = "../experiment"
 
 Push-Location (Join-Path $Repo 'backend')
 try {
@@ -88,5 +93,6 @@ try {
 } finally {
     $env:LIBRA_DATABASE_URL = $Saved.Url
     $env:LIBRA_LIBRARY_DIR  = $Saved.Library
+    $env:LIBRA_EXPERIMENT_DIR = $Saved.Experiment
     Pop-Location
 }

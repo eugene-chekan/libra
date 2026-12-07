@@ -634,3 +634,161 @@ def _create_chunk_fts(target, connection, **kw) -> None:
     """Build the full-text index wherever `create_all` builds `chunk`, as the tests do."""
     for statement in CHUNK_FTS_DDL:
         connection.execute(text(statement))
+
+
+class ExperimentBook(SQLModel):
+    """One test book of the experiment, and how far it is in this library."""
+
+    file: str
+    title: str
+    author: str
+    genre: str
+    book_id: int | None
+    indexed: bool
+    descriptors: bool
+
+
+class ExperimentProtocol(SQLModel):
+    """The fixed settings of the experiment and of the run the page shows."""
+
+    protocol: str
+    run: str
+    run_date: str
+    git_commit: str
+    chunker_version: int
+    embedding_model: str
+    descriptor_model: str
+    prompt_version: str
+    chunk_descriptors: int
+    question_descriptors: int
+    depth: int
+    rrf_k: int
+    k_values: list[int]
+    mrr_k: int
+    resamples: int
+    seed: int
+    confidence: float
+    alpha: float
+    chunk_prompt: str
+    question_prompt: str
+
+
+class ExperimentSummaryRow(SQLModel):
+    method: str
+    set: str
+    genre: str
+    questions: int
+    recall_5: float
+    recall_10: float
+    mrr_10: float
+
+
+class ExperimentTest(SQLModel):
+    """One hypothesis test of the run's report."""
+
+    name: str
+    family: str
+    comparison: str
+    questions: int
+    difference: float
+    low: float
+    high: float
+    p: float
+    p_holm: float | None
+
+
+class ExperimentRecall(SQLModel):
+    """recall@10 of one method in one genre, with its 95% interval."""
+
+    method: str
+    genre: str
+    questions: int
+    recall: float
+    low: float
+    high: float
+
+
+class ExperimentCurve(SQLModel):
+    """recall@k of one method over one question set, for k = 1, 2, …"""
+
+    method: str
+    set: str
+    values: list[float]
+
+
+class ExperimentSearchState(SQLModel):
+    """What live search can use now."""
+
+    librarian_on: bool
+    llm_connected: bool
+    model_loaded: bool
+    books_found: int
+    books_indexed: int
+    books_described: int
+
+
+class ExperimentOverview(SQLModel):
+    """Everything the experiment page shows, except the questions and live search."""
+
+    available: bool
+    problem: str | None = None
+    methods: list[str]
+    text_methods: list[str]
+    protocol: ExperimentProtocol | None = None
+    books: list[ExperimentBook] = []
+    summary: list[ExperimentSummaryRow] = []
+    tests: list[ExperimentTest] = []
+    recall: list[ExperimentRecall] = []
+    curves: list[ExperimentCurve] = []
+    search: ExperimentSearchState
+
+
+class ExperimentQuestion(SQLModel):
+    """One question the run used."""
+
+    id: str
+    set: str
+    genre: str
+    kind: str
+    text: str
+    title: str
+
+
+class ExperimentSearchRequest(SQLModel):
+    """A question to search: a typed one, or one of the run's by its id."""
+
+    question: str | None = Field(default=None, max_length=1000)
+    question_id: str | None = None
+    methods: list[str] | None = None
+    count: int = Field(default=5, ge=1, le=20)
+
+
+class ExperimentPassage(SQLModel):
+    rank: int | None
+    chunk_id: int
+    book_id: int
+    title: str
+    author: str | None
+    chapter_title: str | None
+    excerpt: str
+    source: bool
+
+
+class ExperimentMethodResult(SQLModel):
+    """What one method found, and where it put the source chunk."""
+
+    method: str
+    passages: list[ExperimentPassage]
+    # The source chunk's rank now, and in the run; None past the depth or with no source.
+    source_rank: int | None
+    run_rank: int | None
+    error: str | None
+
+
+class ExperimentSearchResult(SQLModel):
+    question: str
+    question_id: str | None
+    source: ExperimentPassage | None
+    descriptors: list[str] | None
+    descriptors_note: str | None
+    results: list[ExperimentMethodResult]

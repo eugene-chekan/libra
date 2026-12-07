@@ -481,7 +481,7 @@ def import_descriptors(
                 failed += 1
                 continue
             rows.extend((chunk.id, index, text) for index, text in enumerate(descriptors))
-        _store_descriptors(session, rows, model, settings.embedding_model)
+        store_descriptors(session, rows, model, settings.embedding_model)
         if progress:
             progress(f"{book.file}: {len(rows)} descriptors")
     return len(todo), already, failed
@@ -500,7 +500,7 @@ def _has_descriptors(session: Session, chunk_ids: list[int | None], settings: Se
     return count > 0
 
 
-def _store_descriptors(
+def store_descriptors(
     session: Session, rows: list[tuple[int | None, int, str]], model: Embedder, model_name: str
 ) -> None:
     """Write one book's descriptors and vectors in one transaction: all of them, or none."""

@@ -238,7 +238,7 @@ def test_the_command_shows_each_answer_and_a_summary(
     describe_args: list[str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake = FakeDeepSeek(answers(2))
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
 
     assert main([*describe_args, "--limit", "2"]) == 0
 
@@ -256,7 +256,7 @@ def test_the_command_refuses_a_workers_count_out_of_range(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fake = FakeDeepSeek([])
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
 
     assert main([*describe_args, "--workers", workers]) == 1
 
@@ -268,7 +268,7 @@ def test_the_command_reports_a_failed_request_without_a_traceback(
     describe_args: list[str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake = FakeDeepSeek([CHUNK_ANSWER, api_error(429)])
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
 
     assert main([*describe_args, "--workers", "1"]) == 1
 
@@ -346,7 +346,7 @@ def test_the_question_command_waits_for_the_whole_hand_set(
 ) -> None:
     write_hand(tmp_path / "hand.jsonl", hand_set(HAND_SET_SIZE - 1))
     fake = FakeDeepSeek([])
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
 
     assert main(questions_args) == 1
 
@@ -362,7 +362,7 @@ def test_the_question_command_describes_the_hand_set(
 ) -> None:
     write_hand(tmp_path / "hand.jsonl", hand_set(HAND_SET_SIZE))
     fake = FakeDeepSeek([QUESTION_ANSWER] * HAND_SET_SIZE)
-    monkeypatch.setattr("rag.deepseek.openai.OpenAI", lambda **kwargs: fake)
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: fake)
 
     assert main(questions_args) == 0
 

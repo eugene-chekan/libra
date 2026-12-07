@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
-from app import librarian
+from app import experiment, librarian
 from app.auth import current_user, hash_password
 from app.config import Settings, get_settings
 from app.db import get_engine, get_session
@@ -54,6 +54,7 @@ def quiet_indexer(monkeypatch: pytest.MonkeyPatch) -> Indexer:
     """A fresh indexer for each test: it starts no thread and loads the fake model."""
     fresh = Indexer(lambda _: FakeEmbedder(), background=False)
     monkeypatch.setattr(librarian, "indexer", fresh)
+    monkeypatch.setattr(experiment, "indexer", fresh)
     return fresh
 
 
