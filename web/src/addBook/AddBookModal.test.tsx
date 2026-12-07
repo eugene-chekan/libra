@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiProvider } from '../api/ApiProvider'
 import { fakeShelf, fakeTag, fakeUser, FakeLibraApi } from '../api/FakeLibraApi'
 import { createQueryClient } from '../queryClient'
+import { bookPath } from '../routes'
 import { SessionProvider } from '../session/SessionProvider'
 import { AddBookModal } from './AddBookModal'
 
@@ -112,6 +113,22 @@ describe('AddBookModal, drop step', () => {
       await screen.findByText('Only .epub files are supported in this phase')
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/drag an epub here/i)).toBeInTheDocument()
+  })
+
+  it('says a file is already in the library, and links to that book', async () => {
+    const user = userEvent.setup()
+    const { api, onClose } = renderModal()
+    const existing = await api.uploadBook(epubFile())
+
+    await user.upload(screen.getByLabelText(/drag an epub here/i), epubFile('copy.epub'))
+
+    expect(
+      await screen.findByText(`"${existing.title}" is already in the library`)
+    ).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: 'Open the book' })
+    expect(link).toHaveAttribute('href', bookPath(existing.id))
+    await user.click(link)
+    expect(onClose).toHaveBeenCalled()
   })
 
   it('shows the configured failure for an oversized or malformed upload', async () => {

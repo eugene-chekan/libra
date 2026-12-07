@@ -6,9 +6,10 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 from xml.parsers import expat
+
+from app.models import latest_year
 
 CONTAINER_PATH = "META-INF/container.xml"
 MIMETYPE_PATH = "mimetype"
@@ -244,7 +245,7 @@ def _parse_year(value: str) -> int | None:
         return None
 
     year = int(match.group(1))
-    if not MIN_PLAUSIBLE_YEAR <= year <= datetime.now(tz=UTC).year + 1:
+    if not MIN_PLAUSIBLE_YEAR <= year <= latest_year():
         return None
     return year
 

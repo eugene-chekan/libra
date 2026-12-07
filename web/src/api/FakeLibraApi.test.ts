@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { latestYear } from '../book/BookFields'
 import { ApiError } from './errors'
 import {
   fakeBook,
@@ -317,6 +318,17 @@ describe('FakeLibraApi.updateBook', () => {
     expect(book.title).toBe('Dune')
   })
 
+  it('refuses a year outside the range, as the server does', async () => {
+    const admin = fakeUser({ is_admin: true })
+    const book = fakeBook({ year: 1965 })
+    const api = new FakeLibraApi({ users: [admin], signedInAs: admin, books: [book] })
+
+    await expect(api.updateBook(book.id, { year: latestYear() + 1 })).rejects.toMatchObject({
+      status: 422,
+    })
+    expect(book.year).toBe(1965)
+  })
+
   it('trims the title and the author, as the server does', async () => {
     const admin = fakeUser({ is_admin: true })
     const book = fakeBook({ title: 'Dune' })
@@ -625,6 +637,27 @@ describe('FakeLibraApi.uploadBook', () => {
     const created = await api.uploadBook(file)
 
     expect(created).toMatchObject({ title: 'Dune', author: 'Frank Herbert', year: 1965 })
+  })
+
+  it('409s the same bytes a second time, naming the book it has, as the server does', async () => {
+    const { api } = signedIn()
+    const first = await api.uploadBook(new File(['epub bytes'], 'dune.epub'))
+
+    await expect(api.uploadBook(new File(['epub bytes'], 'renamed.epub'))).rejects.toMatchObject({
+      status: 409,
+      message: '"dune" is already in the library',
+      bookId: first.id,
+    })
+    expect((await api.listBooks()).total).toBe(1)
+  })
+
+  it('adds a different file even under the same name', async () => {
+    const { api } = signedIn()
+    await api.uploadBook(new File(['one edition'], 'dune.epub'))
+
+    await api.uploadBook(new File(['another edition'], 'dune.epub'))
+
+    expect((await api.listBooks()).total).toBe(2)
   })
 
   it('415s a file that is not an EPUB, without looking at its content', async () => {
