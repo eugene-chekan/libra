@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
@@ -25,6 +26,7 @@ from app.librarian import (
     generate_reply,
 )
 from app.models import Book
+from rag.embeddings import embed_query
 from rag.index import index_library_book
 from rag.indexer import IDLE_SECONDS, INDEXING, MODEL_FAILED, NO_LLM, OFF, Indexer
 from rag.search import TEXT_METHODS
@@ -32,6 +34,15 @@ from tests.corpus_helpers import chapters_book
 from tests.fake_embedder import FakeEmbedder
 
 READY_SETTINGS = {LIBRARIAN_ENABLED: True, LLM_API_KEY: "sk-test"}
+
+
+@pytest.fixture(name="settings")
+def settings_fixture(settings: Settings) -> Settings:
+    """No minimum score: the fake model's vectors are random, so its scores mean nothing.
+
+    The tests of the minimum set their own.
+    """
+    return settings.model_copy(update={"librarian_min_score": -1.0})
 
 
 def add(session: Session, settings: Settings, path: Path) -> Book:
@@ -262,3 +273,47 @@ def test_a_question_after_the_model_was_unloaded_loads_it_and_searches_by_meanin
     assert chunks[1]["summary"] == "Searched 1 of 1 books · bm25+dense"
     assert citations(chunks)
     assert quiet_indexer.model_loaded()
+
+
+def _best_score(session: Session, settings: Settings, indexer: Indexer, question: str) -> float:
+    vectors = indexer.vectors(session, settings)
+    return float(np.max(vectors.matrix @ embed_query(indexer._model, question)))
+
+
+def test_a_best_passage_at_the_minimum_score_is_shown(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    best = _best_score(session, settings, quiet_indexer, "dunec2w4")
+    at_minimum = settings.model_copy(update={"librarian_min_score": best})
+
+    chunks = reply(session, at_minimum, "dunec2w4")
+
+    assert text_of(chunks) == FOUND
+    assert citations(chunks)
+
+
+def test_below_the_minimum_score_nothing_is_shown_though_dense_search_finds_passages(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    """Dense search always has nearest passages; the minimum is what says none is about it."""
+    best = _best_score(session, settings, quiet_indexer, "dunec2w4")
+    above_best = settings.model_copy(update={"librarian_min_score": best + 1e-6})
+
+    chunks = reply(session, above_best, "dunec2w4")
+
+    assert text_of(chunks) == NOTHING_FOUND
+    assert citations(chunks) == []
+    assert chunks[1]["summary"] == "Searched 1 of 1 books · bm25+dense"
+
+
+def test_word_search_without_the_model_has_no_score_so_it_shows_what_it_finds(
+    session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
+) -> None:
+    quiet_indexer._model = None
+    quiet_indexer._model_error = "RuntimeError: no network"
+    unreachable = settings.model_copy(update={"librarian_min_score": 2.0})
+
+    chunks = reply(session, unreachable, "dunec1w1")
+
+    assert text_of(chunks) == FOUND
+    assert chunks[1]["summary"].endswith("· bm25 (the model is not loaded)")

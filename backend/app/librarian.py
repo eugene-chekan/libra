@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 
+import numpy as np
 from sqlmodel import Session, col, select
 
 from app import instance_settings
@@ -14,8 +15,9 @@ from app.models import (
     LibrarianProgress,
     LibrarianStatus,
 )
+from rag.embeddings import Embedder, embed_query
 from rag.indexer import DOWNLOADING, INDEXING, MODEL_FAILED, NO_LLM, OFF, READY, indexer
-from rag.search import search
+from rag.search import VectorIndex, search
 
 # What is left when the chosen method needs the embedding model and it is not loaded.
 FALLBACK_METHOD = "bm25"
@@ -47,16 +49,29 @@ def excerpt(text: str, limit: int = EXCERPT_CHARACTERS) -> str:
     return cut + "…"
 
 
+def _best_score(vectors: VectorIndex, model: Embedder, question: str) -> float:
+    """The cosine between the question and the passage most like it."""
+    return float(np.max(vectors.matrix @ embed_query(model, question)))
+
+
 def _passages(
     session: Session, settings: Settings, question: str, count: int, chosen: str
 ) -> tuple[list, str]:
     """The chunks that best answer the question, best first, and the method that ran.
 
-    `chosen` falls back to word search when it needs the model and the model is not loaded.
+    No chunks when no passage scores `settings.librarian_min_score` by the embedding model:
+    nothing in the library is about the question. Word search alone, when the model is not
+    loaded, has no such score, so it always shows what it finds. `chosen` falls back to word
+    search when it needs the model and the model is not loaded.
     """
     with indexer.using_model(settings) as model:
         vectors = indexer.vectors(session, settings) if model is not None else None
         method = chosen if vectors is not None else FALLBACK_METHOD
+        if (
+            vectors is not None
+            and _best_score(vectors, model, question) < settings.librarian_min_score
+        ):
+            return [], method
         # At the experiment's depth, then cut, so a fused method fuses the same lists it did.
         ranked = search(session, vectors, model, question, method)[:count]
     rows = session.exec(

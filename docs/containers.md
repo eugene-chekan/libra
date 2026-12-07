@@ -192,6 +192,7 @@ reason):
 | `LIBRA_SMTP_STARTTLS` | `true` | | |
 | `LIBRA_KINDLE_MAX_ATTACHMENT_BYTES` | `52428800` | | The largest book to email (50 MB) |
 | `LIBRA_EMBEDDING_MODEL` | `BAAI/bge-base-en-v1.5` | | The librarian's model. Do not change it: the stored vectors belong to it |
+| `LIBRA_LIBRARIAN_MIN_SCORE` | `0.529` | | Below this score, the librarian shows no passage. Measured for the model above: `experiment/no-answer/README.md` |
 
 **Not variables.** The librarian's settings, including its LLM API key, are
 stored in the database. An admin sets them on the Librarian page of the admin
