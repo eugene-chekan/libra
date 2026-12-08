@@ -863,6 +863,20 @@ export class FakeLibraApi implements LibraApi {
     return caller
   }
 
+  /**
+   * Test-only: a save made somewhere else, as another tab would make it. Stores a new copy, so a
+   * component still holding the old book sees nothing change.
+   */
+  changeElsewhere(id: number, patch: Partial<FakeBook>): FakeBook {
+    const changed = { ...this.requireBook(id), ...patch }
+    this.books.splice(
+      this.books.findIndex((book) => book.id === id),
+      1,
+      changed
+    )
+    return changed
+  }
+
   private requireBook(id: number): FakeBook {
     const book = this.books.find((b) => b.id === id)
     if (!book) throw new ApiError(404, 'Book not found')

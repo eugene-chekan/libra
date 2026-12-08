@@ -135,12 +135,21 @@ export function buildMalformedEpub(): Buffer {
   return buildZip([{ name: 'readme.txt', data: Buffer.from('not an epub', 'utf8') }])
 }
 
-function chapterXhtml(label: string, index: number, length: number, lead = ''): string {
+function chapterXhtml(
+  label: string,
+  index: number,
+  length: number,
+  lead = '',
+  sentences = 1
+): string {
   // Long enough that a chapter spans several of epub.js's location marks. A chapter shorter
   // than one mark cannot show progress moving inside it, which is the thing worth testing.
   const paragraphs = Array.from(
     { length },
-    (_, n) => `<p>${label}, paragraph ${n + 1}. Something happens, at some length.</p>`
+    (_, n) =>
+      `<p>${label}, paragraph ${n + 1}.` +
+      ' Something happens, at some length.'.repeat(sentences) +
+      '</p>'
   )
 
   // A block element inside a paragraph, a third of the way in. Real books do this — one in the
@@ -258,6 +267,7 @@ export function buildReadableEpub({
   paragraphs = 60,
   note = false,
   hiddenTitle = false,
+  sentences = 1,
 }: {
   title: string
   author: string
@@ -272,6 +282,8 @@ export function buildReadableEpub({
   note?: boolean
   /** Hides the title page's heading far to the left, the way Standard Ebooks does. */
   hiddenTitle?: boolean
+  /** Sentences per paragraph. Many make a page start in the middle of a paragraph, as in a real book. */
+  sentences?: number
 }): Buffer {
   const noteLink = `<p>This sentence has a note.<a id="ref-1" href="notes.xhtml#note-1">1</a></p>`
   return buildZip([
@@ -290,7 +302,7 @@ export function buildReadableEpub({
     ...chapters.map((label, index) => ({
       name: `chapter${index + 1}.xhtml`,
       data: Buffer.from(
-        chapterXhtml(label, index + 1, paragraphs, note && index === 0 ? noteLink : ''),
+        chapterXhtml(label, index + 1, paragraphs, note && index === 0 ? noteLink : '', sentences),
         'utf8'
       ),
     })),
