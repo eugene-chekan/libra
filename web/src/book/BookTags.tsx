@@ -27,7 +27,7 @@ export function BookTags({ book }: { book: Book }) {
   function toggle(tag: Tag) {
     const mine = book.tag_ids.filter((id) => settableIds.has(id))
     const next = mine.includes(tag.id) ? mine.filter((id) => id !== tag.id) : [...mine, tag.id]
-    setState.mutate({ rating: book.rating, progress: book.progress, tag_ids: next })
+    setState.mutate({ tag_ids: next })
   }
 
   return (

@@ -128,10 +128,7 @@ function ViewMode({ book, onEdit }: { book: Book; onEdit: () => void }) {
         <p className={styles.metadata}>{metadataLine(book, shelf?.name ?? null)}</p>
       </header>
 
-      <RatingStars
-        rating={book.rating}
-        onRate={(rating) => setState.mutate({ rating, progress: book.progress })}
-      />
+      <RatingStars rating={book.rating} onRate={(rating) => setState.mutate({ rating })} />
 
       <BookTags book={book} />
 
@@ -144,9 +141,7 @@ function ViewMode({ book, onEdit }: { book: Book; onEdit: () => void }) {
         hasKindleAddress={user?.kindle_email != null}
         onEdit={onEdit}
         onDelete={() => setConfirmingDelete(true)}
-        onMoveToShelf={(shelfId) =>
-          setState.mutate({ rating: book.rating, progress: book.progress, shelf_id: shelfId })
-        }
+        onMoveToShelf={(shelfId) => setState.mutate({ shelf_id: shelfId })}
         onSendToKindle={() => sendToKindle.mutateAsync()}
         onSetUpKindle={() => setKindleModalOpen(true)}
       />
