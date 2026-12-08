@@ -265,7 +265,11 @@ project's choice: why this, and what else was weighed.
 ### 4. RETROSPECTIVE — 450–600 words
 
 Source: the "What is not done yet" section of each block, and the list
-below. Guide 5.4: what is done fully, what partly and why, what is left, and
+below. Each "Partly" and "No" row of appendix 5 (the checklists) needs a line
+here too: the analogs have no screenshots; the book grid has no sort
+control; no reference tables and no database roles; no stored procedures,
+views or masking; no exploratory sessions with charters; check 3 not judged
+yet; the statement on the use of AI not written yet. Guide 5.4: what is done fully, what partly and why, what is left, and
 the technical compromises. Any criterion that is not fully met goes here.
 
 Done:
@@ -348,9 +352,10 @@ writes "A.1.2". The build warns if the order is wrong.
 
 Appendices 1–4 are in `note.md` since 8 December, in this order: full-size
 diagrams, comparison of analogs, stakeholders and the other large tables of
-part 2, the full backlog. Part 3 added two on 9 December: 5, the checklists
-(the heading only, the tables are still to write), and 6, the experiment
-results in full. The ER diagram went into appendix 1. The rest below are
+part 2, the full backlog. Part 3 added two on 9 December: 5, the checklists,
+and 6, the experiment results in full. The ER diagram and the layouts for
+US-3.3 and US-4.2 went into appendix 1, so the BA maximum "layouts for 3–4
+key stories" holds. The rest below are
 still to add, after them.
 
 | Appendix | Required? | Source |
@@ -363,7 +368,7 @@ still to add, after them.
 | API reference | optional | `docs/frontend/api.md`, or a link to the live `/docs` |
 | 6. Experiment results in full | optional | `summary.md`, `checks.md` on `dev` (**done**) |
 | Manual test cases | optional | `docs/testing/manual-cases.md` |
-| **5. Checklists, one per criterion** | **required** | the "requirements, one by one" table of each block (heading only) |
+| **5. Checklists, one per criterion** | **required** | **Done** 9 December: seven tables, from the rubric of each block, checked against `dev` at 70fdd46. Business analysis is checked against the department's BA requirements, and the AI assistant against what the topic application promised, because no rubric of its own was found |
 | **User Guide** | **required** | **does not exist. New** |
 | Statements | **required**, last | BA "Statements", updated |
 
@@ -423,7 +428,7 @@ retested, and the four blocks brought up to date with `dev`.
 | Week | Work |
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
-| 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. The checklists appendix |
+| 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. ~~The checklists appendix~~ (done 9 Dec) |
 | 21–27 Dec | Part 4, CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 

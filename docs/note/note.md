@@ -106,7 +106,7 @@ public for others to repeat the experiment.
 
 # Analytical part
 
-## Current state
+## Current state {#current}
 
 ### The existing system
 
@@ -226,7 +226,7 @@ intervals, randomisation tests and the Holm correction (Epic E5).
 Part 2 follows the BABOK Guide for stakeholder analysis and traceability
 [@babok], and writes user stories in Cohn's form [@cohn2004].
 
-## Analysis of analogs
+## Analysis of analogs {#analogs-section}
 
 No existing product is both a personal e-book library and an AI assistant over
 the reader's own books, so the analogs come from two groups:
@@ -266,7 +266,7 @@ household already uses, so the books are never uploaded again. Libra does not
 take NotebookLM's cloud storage, AnythingLLM's separate copy of the documents,
 or the answers from the model's memory that Calibre's AI gives.
 
-## Summary
+## Summary {#summary-1}
 
 The analysis found five problems. Table [[ref:problems]] links each one to
 the epic of part 2 that solves it and to the KPI that measures it.
@@ -288,7 +288,7 @@ Librarian's tools; and show them in the panel, on a CPU-only home server.
 
 # System requirements
 
-## Vision and goals
+## Vision and goals {#vision}
 
 **Vision statement.** For readers who keep their own e-book library, the Libra
 Librarian answers questions about their books from the books' own text. Unlike
@@ -315,7 +315,7 @@ Table [[ref:kpi]] gives the four KPIs that measure these goals.
 | KPI-3 | LLM cost to index the 40-book library | 0 USD: BM25 + embeddings run locally and need no LLM | ≤ 10 USD in total, ≤ 0.25 USD per book | Token usage saved with every LLM response |
 | KPI-4 | Share of test questions where one of the three passages the panel shows is the source passage (Success@3) | Success@3 of BM25 alone, the keyword search a reader uses today, on the same questions in the same run | Higher than the baseline: the 95% paired bootstrap interval of the difference lies above 0 | `rag evaluate` with k = 3; shown live at the pre-defense on 10 test questions chosen before it |
 
-## Stakeholders and users
+## Stakeholders and users {#stakeholders-section}
 
 Nine stakeholders were found. Table [[ref:stakeholders]] in Appendix
 [[ref:requirements]] gives the interest and influence of each, and Image
@@ -338,7 +338,7 @@ home server with 600 books, and will turn the search on only if it runs on her
 CPU, costs a known one-time amount (about 0.1–0.2 USD a book), and keeps her
 family's questions at home by default.
 
-## Project scope
+## Project scope {#scope}
 
 **In scope (new in the diploma):**
 
@@ -362,7 +362,7 @@ one developer, a CPU-only server, an LLM budget of about 10 USD, and one
 FastAPI server with one SQLite database. All assumptions and constraints are
 in Table [[ref:assumptions]].
 
-## Solution concept
+## Solution concept {#concept}
 
 The retrieval module, the `rag` package of Libra's server, stores each book's
 chunks in the same SQLite database as the books, each with a BM25 entry
@@ -430,7 +430,9 @@ retrieval.
 
 Image [[ref:mockup]] shows the layout for US-4.1. It was made in the running
 application, with a mockup of the panel that shows real passages from the
-test books. Table [[ref:trace]] traces each goal to its KPI, epics and
+test books. The layouts for US-3.3 and US-4.2 are Images
+[[ref:mockup-fallback]] and [[ref:mockup-reader]] in Appendix
+[[ref:diagrams]]. Table [[ref:trace]] traces each goal to its KPI, epics and
 stories.
 
 [[FIGURE: mockup-passages.png | Layout for US-4.1: three passages for a question {#mockup} | 9]]
@@ -443,7 +445,7 @@ stories.
 | G2 One retrieval call for the Librarian | KPI-2 | E1, E3 | US-1.1 – US-1.4, US-3.3, US-3.4 |
 | G3 Retrieval visible in the panel | KPI-2, KPI-3, KPI-4 | E4 | US-4.1 – US-4.5 |
 
-## Use case scenarios
+## Use case scenarios {#use-case-section}
 
 The use case diagram (Image [[ref:use-cases]]) and the system sequence diagram
 for UC-1 (Image [[ref:sequence]]) are in Appendix [[ref:diagrams]].
@@ -481,7 +483,7 @@ failures and the cost. *Alternative flows:* **4a.** A wrong key or an empty
 balance stops the run at once. **4b.** After a crash, the next run skips
 described chunks, so nothing is paid twice.
 
-## Non-functional requirements
+## Non-functional requirements {#nfr-section}
 
 Ten non-functional requirements, each with a measure, are in Table
 [[ref:nfr]]. The ones that shape the design are: search answers in 2 seconds
@@ -492,7 +494,7 @@ without the LLM, with BM25 and embeddings (NFR-07); the Docker image runs on
 identical result files (NFR-10). Their categories follow the ISO/IEC 25010
 model [@iso25010].
 
-## Legal and ethical requirements
+## Legal and ethical requirements {#legal}
 
 **Personal data.** The module adds one kind of personal data: the reader's
 questions. A household running Libra for its own members is a purely personal
@@ -510,7 +512,7 @@ embedding model `bge-base-en-v1.5` and Libra are MIT; `fastembed` is
 Apache 2.0; the DeepSeek API is used under the provider's terms. The panel
 follows WCAG 2.1 level AA [@wcag21] (NFR-09).
 
-## Risks
+## Risks {#risks-section}
 
 Six risks, with their probability, impact and mitigation, are in Table
 [[ref:risks]]. Two are rated high. The schedule may slip (R2), because the
@@ -521,7 +523,7 @@ the LLM may know famous books and describe the answer from memory (R4); the
 test books are less famous, and the prompt holds no title and no author. A
 negative result of the experiment (R1) is a valid result.
 
-## Summary
+## Summary {#summary-2}
 
 The specification fixes three goals and four KPIs, nine stakeholders, a scope
 limited to the retrieval layer, the experiment and the panel, five epics and
@@ -893,6 +895,10 @@ the built system differs from the requirements of part 2.
 
 [[FIGURE: sequence-uc1.png | System sequence diagram for UC-1, full size {#sequence}]]
 
+[[FIGURE: mockup-fallback.png | Layout for US-3.3: the notice that a simpler search was used {#mockup-fallback} | 9]]
+
+[[FIGURE: mockup-reader.png | Layout for US-4.2: “Open in the reader” opens the book at the passage {#mockup-reader} | 9]]
+
 [[FIGURE: er.png | ER diagram of the database on `dev`, revision `d80ab505a009` {#er}]]
 
 # Appendix: Comparison of analogs {#analogs-appendix}
@@ -999,7 +1005,139 @@ question kind. Nothing promised in the topic application moves.
 
 # Appendix: Checklists, one per criterion {#checklists}
 
-[TODO: one table for each of the seven criteria, from the "requirements, one by one" table of each block. See "APPENDICES" in outline.md.]
+Each table checks one of the seven claimed criteria, one requirement at a
+time. The requirements are the department's rubric for the criterion. The
+AI assistant table checks what the topic application promised for it.
+“Yes” means the requirement is met and described. “Partly” and “No” say
+what is missing, and part 4 says why. The state was checked against `dev` at
+commit 70fdd46, on 9 December 2026. The code is on the branch `dev`. The
+folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
+
+[[TABLE: Business analysis {#check-ba}]]
+
+| Requirement | Where | State |
+|---|---|---|
+| Relevance and problem; the goal and 3–5 objectives; object and subject; methods | Introduction | Yes |
+| How the task is solved today, who takes part, where time is lost; an AS-IS diagram and a short TO-BE | Section [[ref:current]], Table [[ref:roles]], Image [[ref:as-is]] | Yes |
+| 10 or more sources, 3 or more scientific, one citation style; recent sources and standards | Section [[ref:sources]]; the list of references, in Chicago style | Yes |
+| 3 or more analogs, a table of 5 or more criteria, and what is missing | Section [[ref:analogs-section]], Table [[ref:analogs]] | Yes |
+| The analogs tried out, with screenshots | Section [[ref:analogs-section]] | Partly. Compared from their documentation and code; no screenshots |
+| The problems found, each linked to an epic or a KPI | Table [[ref:problems]] | Yes |
+| Vision and business goals; 2–4 KPIs with a baseline and a target | Section [[ref:vision]], Table [[ref:kpi]] | Yes |
+| Stakeholders with interest and influence; the users; 1–2 personas | Section [[ref:stakeholders-section]], Table [[ref:stakeholders]], Image [[ref:matrix]] | Yes |
+| In scope and out of scope; 3–5 assumptions and constraints | Section [[ref:scope]], Table [[ref:assumptions]] | Yes |
+| The solution and a context diagram; two alternatives with a reason | Section [[ref:concept]], Image [[ref:context]], Table [[ref:index-alternatives]] | Yes |
+| Epics, user stories, MoSCoW, Given/When/Then criteria for every Must story | Section [[ref:functional]], Table [[ref:epics]], Appendix [[ref:backlog]] | Yes |
+| Layouts for 3–4 key stories; traceability from goal to epic to story | Images [[ref:mockup]], [[ref:mockup-fallback]] and [[ref:mockup-reader]]; Table [[ref:trace]] | Yes |
+| Two use cases with actor, precondition, main and other flows; a sequence diagram | Section [[ref:use-case-section]], Images [[ref:use-cases]] and [[ref:sequence]] | Yes |
+| Measurable non-functional requirements, linked to KPIs and stories | Section [[ref:nfr-section]], Table [[ref:nfr]] | Yes |
+| Personal data and its legal basis, licences; WCAG 2.1 AA | Section [[ref:legal]] | Yes |
+| 5 or more risks with probability, impact, mitigation and dependency | Section [[ref:risks-section]], Table [[ref:risks]] | Yes |
+| What the requirements fix, and how the result is checked against the KPIs | Section [[ref:summary-2]] | Yes |
+| The full backlog; the diagrams at full size | Appendices [[ref:backlog]] and [[ref:diagrams]] | Yes |
+| A statement on the use of AI | The last appendix | Not written yet |
+
+[[TABLE: Back-end {#check-backend}]]
+
+| Requirement | Where | State |
+|---|---|---|
+| A modern framework | FastAPI on uvicorn, section [[ref:arch]] | Yes |
+| A database and an ORM | SQLite; SQLModel on SQLAlchemy; Alembic migrations | Yes |
+| Layered architecture | Section [[ref:backend]], Image [[ref:architecture]] | Yes. A few older routers still query the database directly |
+| SOLID | `storage.py` and `epub.py` (single responsibility); `rrf()` in `rag/search.py` (open/closed); `FakeEmbedder` (Liskov); the `Embedder` protocol (interface segregation); FastAPI `Depends` (dependency inversion) | Yes |
+| API description | The OpenAPI page `/docs` and `/openapi.json`, made from the code | Yes |
+| Global error handling | One handler: status 500 with a fixed sentence, logged with its traceback; named exceptions become 404, 409 and others | Yes |
+| Logging | One JSON object per line, with named events; no passwords, tokens or questions in the log | Yes |
+| Production deployment | Railway, section [[ref:deploy]] | Yes |
+| Test coverage of at least 70% | 95.5% on `dev`, 96.8% on `main`, by `pytest-cov`; CI fails below 90% | Yes |
+
+[[TABLE: Front-end {#check-frontend}]]
+
+| Requirement | Where | State |
+|---|---|---|
+| Architecture diagram, approach, and why this stack | Section [[ref:frontend]], Image [[ref:architecture]], Table [[ref:stack]] | Yes |
+| API documentation; user flows | The OpenAPI page `/docs`; the Librarian's flow in Image [[ref:sequence-question]] | Yes |
+| Components, pages, services and hooks | `web/src/`: 73 component files in 15 folders; three services, each with a real and a fake version | Yes |
+| Routing with 3–4 routes or more | React Router: ten pages, two redirects and two guards that check the session and the admin role | Yes |
+| Local and global state | TanStack Query for server data; two React contexts | Yes |
+| A real API, data types, one place for requests | `request()` in `HttpLibraApi.ts` for every call; `api/types.ts`; TypeScript in strict mode | Yes |
+| A bundler; reusable and layout components; a UI kit | Vite; `widgets/`; `AppShell` and `AdminLayout`; Radix UI with Libra's own styles | Yes |
+| Controlled forms and validation | The question box; `BookEditForm` with `checkBookFields` | Yes |
+| Lists, search, filters and sorting | The message list and the book grid; search by title or author; filters by shelf and tag | Partly. No sort control: the grid is sorted by title |
+| Responsive layout | Below 768 px the sidebar is a drawer and the panel fills the screen; `e2e/shell.spec.ts` | Yes |
+| ESLint, Prettier, basic logging | CI fails on a lint error or a bad format; failed requests and crashes go to the console | Yes |
+| A global error handler, clear messages, 401, 403, 404 and 500 | `request()`, `ErrorBoundary`, `messageFor()`, `ErrorBlock` | Yes |
+| A loading state for every action | `Skeleton`; the streamed reply | Yes |
+| Unit tests of 3 or more key components | `LibrarianPanel`, `LoginScreen`, `BookEditForm`, `AddBookModal`; 808 tests in 89 files | Yes |
+| 1–2 end-to-end tests | `librarian.spec.ts`, `auth.spec.ts`; 79 tests in 13 files | Yes |
+| Forms, states and API logic tested | `BookEditForm.test.tsx`, `LibrarianPanel.test.tsx`, `HttpLibrarianService.test.ts` | Yes |
+| No inline styles without a reason; a CSS architecture | One CSS Module per component, shared values in `tokens.css`; 15 inline styles, each a value computed at run time | Yes |
+| No secrets in the code, no `any`, no unhandled API errors, no static pages | The session is an `HttpOnly` cookie; ESLint forbids `any`; every request goes through `request()` | Yes |
+
+[[TABLE: AI assistant {#check-ai}]]
+
+| Promised in the topic application | Where | State |
+|---|---|---|
+| Book text cut into chunks | `rag/chunking.py`: whole paragraphs, about 250 words, never across a chapter | Yes |
+| BM25 full-text search with stemming | SQLite FTS5 with the `porter` tokenizer, section [[ref:database]] | Yes |
+| Text embeddings | `bge-base-en-v1.5` through fastembed, on the CPU | Yes |
+| Semantic descriptors written by an LLM | `rag/descriptors.py`: 75,752 descriptors for the 40 test books, by DeepSeek | Yes, in the experiment. The Librarian does not use them (section [[ref:ai]]) |
+| Hybrid ranking by reciprocal rank fusion | `rrf()` in `rag/search.py`; three hybrid methods | Yes |
+| The best method in the interface | The Librarian searches with `bm25+dense`, the best method that needs no LLM | Yes |
+| The panel answers a question with the passages found | Image [[ref:panel]], Image [[ref:sequence-question]]; no passage below the score 0.529 | Yes |
+| The embedding model works in the Docker image, on `amd64` and `arm64` | Section [[ref:containers]]; CI's browser tests on `dev` use the real model | Yes |
+
+[[TABLE: Database {#check-database}]]
+
+| Requirement | Where | State |
+|---|---|---|
+| Data dictionary; ER diagram; a clear logical schema | Image [[ref:logical-schema]], Image [[ref:er]]; `docs/db/data-dictionary.md` | Yes |
+| A DDL script; the structure made by migrations, kept in Git | `docs/db/schema.sql`; Alembic, `backend/alembic/versions/`, run at start-up | Yes |
+| A modern relational DBMS, with the choice argued | SQLite 3, section [[ref:database]] and Table [[ref:index-alternatives]] | Yes |
+| Third normal form; enough tables and kinds of relationship | 16 tables: one to many, many to many, optional, one to one | Yes |
+| Primary and foreign keys; NOT NULL, UNIQUE, CHECK; meaningful types | Six CHECK constraints, four unique indexes, two unique constraints | Yes |
+| How integrity and transactions are kept | One transaction deletes a book with its chunks; foreign keys on every connection | Yes |
+| Test data with edge cases; scripts for reference tables | `docs/db/test-data.sql`, the tests, the 40 experiment books | Partly. Libra has no reference tables |
+| Roles `app_read`, `app_write`, `admin` | Roles exist in the application | Partly. SQLite has no database roles |
+| No superuser; rights kept up to date; hashed passwords | The server runs as the user `libra`; a test fails if an API route is left open; Argon2id | Yes |
+| No plain-text passwords; no loose JSON without a model | The JSON columns each have a model | Yes. The LLM key is plain text in the file |
+| Several DBMS or data layers, if needed, with reasons | Not needed: Table [[ref:index-alternatives]] | Yes |
+| Indexes, triggers and user-defined functions | Indexes with reasons; three triggers keep the FTS5 index in step; a replaced `lower()` | Yes |
+| Stored procedures, views, masking of personal data | — | No. SQLite has no stored procedures; views and masking are not done |
+
+[[TABLE: Containerization {#check-containers}]]
+
+| Requirement | Where | State |
+|---|---|---|
+| A Dockerfile for each service | `backend/Dockerfile`: Libra is one service, section [[ref:arch]] | Yes |
+| `.dockerignore`, `docker-compose.yml`, `.env.example` | The repository root | Yes |
+| No keys or passwords in the repository | `.env` is ignored by Git; every secret in `.env.example` is empty | Yes |
+| Each image: purpose, base and why, size, optimizations | Section [[ref:containers]]: `python:3.12-slim`, 561 MB, four build stages | Yes |
+| Each container: role, ports, volumes, variables, health check, limits | Section [[ref:containers]]; `docs/containers.md` lists every variable | Yes |
+| Health check; resource limits; not running as root | `HEALTHCHECK` on `/health`; 2 GiB memory limit; the user `libra` | Yes |
+| An architecture scheme | Images [[ref:architecture]] and [[ref:deployment]] | Yes |
+| Minimum RAM and CPU | 1 CPU core and 1 GB of RAM; 2 cores and 2 GB recommended | Yes |
+| Metrics: build time, size before and after, cold start | Section [[ref:containers]]: 561 MB, against 3,017 MB for a one-stage build; a cold start of 1.52–2.04 s | Yes |
+| The image checked on every pull request | The `docker` job in `.github/workflows/ci.yml` | Yes |
+
+[[TABLE: Testing {#check-testing}]]
+
+| Requirement | Where | State |
+|---|---|---|
+| A structured workflow, qualitative and quantitative | Section [[ref:testing]], Table [[ref:tests]]; CI on every pull request | Yes |
+| Scope, goals, entry and exit criteria, from risk | The test plan, `docs/testing/README.md` section 3 | Yes |
+| A breakdown of the system into testable parts | The same, section 2 | Yes |
+| Manual cases with preconditions, steps, expected results, priority | 22 cases in `docs/testing/manual-cases.md` | Yes |
+| Several metrics, measured; qualitative findings | Coverage, pass rate, run time, test counts, recall; defects D-1 to D-3 with screenshots | Yes |
+| An execution report: defects, environment, retests | The round of 3 December and the retest of 7 December | Yes |
+| A professional tool, its setup and purpose; a repository to reproduce | pytest, Vitest, Playwright, GitHub Actions | Yes |
+| A combined strategy; test design techniques; risk-based priority | Equivalence classes, boundary values, a decision table, a state diagram, error guessing | Yes |
+| Metrics shown, collected by a script, compared over cycles | `docs/testing/collect_metrics.py`; CI by month; two manual rounds; six search methods | Yes |
+| Exploratory sessions with charters | — | No. Three cases were exploratory, but not run as timed sessions |
+| Automated checks with CI, logs and artifacts | Three test levels, ruff, ESLint, tsc; four CI jobs | Yes |
+| Comparing the methods, with recommendations | `docs/testing/README.md` section 10 | Yes |
+| Promised: the experiment with six methods, recall@5, recall@10, MRR@10, bootstrap intervals, the randomisation test with the Holm correction | Section [[ref:ai]], Appendix [[ref:results]] | Yes |
+| Promised: on a random sample, every relevant passage marked by hand | Check 3 of the protocol: the pool of 1,500 passages is ready | Partly. The author's judgements are not done yet |
 
 # Appendix: Experiment results in full {#results}
 
