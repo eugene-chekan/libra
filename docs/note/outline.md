@@ -1,8 +1,8 @@
 # The explanatory note: outline
 
 **Status:** outline, 2026-12-07; updated 2026-12-09. The INTRODUCTION is
-written, parts 1 and 2 are moved from the BA block into `note.md`, and part 3
-is written against `dev` at 70fdd46 (version `0.3.0.dev5`). Since the first version: defects D-1, D-2 and D-3 are fixed and
+written, parts 1 and 2 are moved from the BA block into `note.md`, and parts
+3 and 4 are written against `dev` at 70fdd46 (version `0.3.0.dev5`). Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
@@ -43,7 +43,7 @@ not count.
 | 1. ANALYTICAL PART | 5–6 | 1,500–1,800 | **moved** to `note.md` | 1,825 (1,259 of prose) |
 | 2. SYSTEM REQUIREMENTS | 6–7 | 1,800–2,100 | **moved** to `note.md` | 2,080 (1,611 of prose) |
 | 3. TECHNICAL IMPLEMENTATION | 9–10 | 2,700–3,000 | **written** in `note.md` | 2,765 |
-| 4. RETROSPECTIVE | 1.5–2 | 450–600 | "What is not done yet" in each block | ~400, scattered |
+| 4. RETROSPECTIVE | 1.5–2 | 450–600 | **written** in `note.md` | 619 with the table, about 535 of prose |
 | CONCLUSION | 1–1.5 | 300–450 | — | 0 |
 | **Total** | **23.5–28.5** | **7,200–8,550** | | |
 
@@ -264,6 +264,30 @@ project's choice: why this, and what else was weighed.
 
 ### 4. RETROSPECTIVE — 450–600 words
 
+**Written on 9 December.** Pages 31–32 of the build, 1.6 pages. It opens
+with the four KPIs measured, then what is done, what is partly done and why,
+the compromises, and a summary.
+
+**The KPIs were measured on 9 December**, by a scratch script that is not in
+the repository. It opened the experiment database read-only, as
+`experiment/no-answer/measure.py` does:
+
+- KPI-2: `bm25+dense` with the minimum-score check, 100 questions, on the
+  author's computer (AMD, 16 logical CPUs): median 60 ms, p95 86 ms. NFR-01
+  names a 4-core CPU; that machine was not used.
+- KPI-3: the token counts of `descriptors.jsonl`, `query-descriptors.jsonl`
+  and `questions/drafts.jsonl`, at $0.66 and $1.98 per million tokens: about
+  $5.11, cached tokens counted at the full price. DeepSeek's own usage report
+  is the final check.
+- KPI-4: Success@3 from `ranks.csv` of the main run: `bm25+dense` 0.735,
+  `bm25` 0.742, difference −0.7 points, percentile bootstrap −4.6 to +3.1
+  (10,000 resamples, seed 20261122). **Not met.**
+
+To repeat them, the script belongs in `experiment/` on `dev`, with its
+output.
+
+The plan was:
+
 Source: the "What is not done yet" section of each block, and the list
 below. Each "Partly" and "No" row of appendix 5 (the checklists) needs a line
 here too: the analogs have no screenshots; the book grid has no sort
@@ -429,7 +453,7 @@ retested, and the four blocks brought up to date with `dev`.
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
 | 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. ~~The checklists appendix~~ (done 9 Dec) |
-| 21–27 Dec | Part 4, CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
+| 21–27 Dec | ~~Part 4~~ (done 9 Dec), CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 
 ## Questions for the supervisor

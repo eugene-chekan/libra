@@ -871,7 +871,81 @@ the built system differs from the requirements of part 2.
 
 # Retrospective
 
-[TODO: see "4. RETROSPECTIVE" in outline.md.]
+This part compares what part 2 planned with what was built and measured on
+`dev` at commit 70fdd46. Appendix [[ref:checklists]] checks each criterion
+requirement by requirement.
+
+## Results against the KPIs {#kpi-results}
+
+Table [[ref:kpi-table]] gives the four KPIs of Table [[ref:kpi]]. The last
+three were measured on 9 December: KPI-2 on the author's computer, with 16
+logical CPUs; KPI-3 from the token counts in the logs, at DeepSeek's
+off-peak prices; KPI-4 from the ranks of the main run, with a paired
+bootstrap.
+
+[[TABLE: The KPIs, measured {#kpi-table}]]
+
+| KPI | Target | Result | Met |
+|---|---|---|---|
+| KPI-1 | Recall@10 above `bm25+dense` | The method under test: −16.8 and −11.6 points (H2) | No |
+| KPI-2 | ≤ 2 s at the 95th percentile | 86 ms, over 100 questions | Yes |
+| KPI-3 | ≤ 10 USD; ≤ 0.25 USD per book | About 5.1 USD; 0.13 USD per book | Yes |
+| KPI-4 | Success@3 above `bm25` | 0.735 against 0.742: −0.7 points, interval −4.6 to +3.1 | No |
+
+Both quality KPIs were missed. KPI-1 was missed because descriptors did not
+help (section [[ref:ai]]), so the panel uses the baseline itself. KPI-4
+shows that in the first three results, the hybrid finds no more source
+passages than word search alone. The hybrid is a little ahead at ten results
+(0.860 against 0.843), but the panel shows three. An admin can switch the
+method to `bm25`; a larger set of real questions should decide the default.
+
+## What is done
+
+- All seven criteria: each requirement is met, or its gap is named.
+- The experiment, as frozen, with two recorded deviations.
+- The Librarian shows the passages search finds, and none below a measured
+  minimum score.
+- The three defects of the manual cases: fixed with a test first, and
+  retested.
+
+## What is partly done, and why
+
+- **US-4.2, a Must story.** A passage opens its book's page, not the reader
+  at the passage. The citation holds the chapter's title but not its place
+  in the file, so the reader cannot open there yet.
+- **Checks 3, 5 and 6 of the protocol** need the author's judgement. Their
+  tools are ready: a pool of 1,500 passages for check 3 and a sheet of 34
+  questions for check 6. The judgements are due by 29 December.
+- **The minimum score** refuses 37 of the 40 questions with no answer. The
+  scores of the two kinds overlap, so “???”, “aaaaaaa” and a question about
+  the Harry Potter books still get passages.
+- **Testing.** The client's coverage is not measured. The manual cases ran
+  twice, through a scripted browser, never by a second person.
+- **The `arm64` image** is built by CI, but CI does not run it.
+- **Changed from part 2.** The Librarian calls no LLM. So UC-1 asks for no
+  descriptors, and US-3.3 falls back to `bm25` when the embedding model is
+  not loaded, not when the LLM is slow.
+- **Not released.** The work is on `dev` (`0.3.0.dev5`); `main` still gives a
+  fixed reply.
+
+## Technical compromises
+
+- The choice of `bm25+dense` over `all`, and the minimum score, are the
+  trade-offs of section [[ref:ai]].
+- SQLite has no database roles, views or stored procedures. The LLM key is
+  plain text in the file, because the server must send it to the provider.
+- The older routers that list users and edit a book still query the
+  database directly, against the layering rule.
+- `pillow` stays at a version with known issues while the experiment's
+  `fastembed` 0.9.0 is frozen. Libra never passes it an image.
+
+## Summary
+
+The search is fast and cheap: 86 ms for a search, and about 5 USD for the
+descriptors of 40 books. Both quality KPIs were missed for one reason: an
+LLM's description of a passage did not find it better than its own words.
+The largest open items are the link from a passage to its place in the
+reader, and the judgements for checks 3, 5 and 6.
 
 # Conclusion {-}
 
