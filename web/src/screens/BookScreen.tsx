@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
-import { ApiError, messageFor } from '../api/errors'
+import { messageFor } from '../api/errors'
 import type { Book } from '../api/types'
 import { BookActions } from '../book/BookActions'
 import { BookEditForm } from '../book/BookEditForm'
@@ -12,6 +12,7 @@ import { NotesPanel } from '../book/NotesPanel'
 import { ProgressPanel } from '../book/ProgressPanel'
 import { RatingStars } from '../book/RatingStars'
 import {
+  bookLoadFailure,
   useBook,
   useDeleteBook,
   useSendToKindle,
@@ -62,14 +63,13 @@ function LoadedBookScreen({ bookId }: { bookId: number }) {
   }
 
   if (book.isError) {
-    const gone = book.error instanceof ApiError && book.error.status === 404
+    const failure = bookLoadFailure(book.error)
     return (
       <>
         <BackLink />
         <ErrorBlock
-          message={gone ? 'That book is not in this library.' : messageFor(book.error)}
-          // A 404 will 404 again, and offering a retry would say otherwise.
-          onRetry={gone ? undefined : () => void book.refetch()}
+          message={failure.message}
+          onRetry={failure.retryable ? () => void book.refetch() : undefined}
         />
       </>
     )
@@ -128,10 +128,7 @@ function ViewMode({ book, onEdit }: { book: Book; onEdit: () => void }) {
         <p className={styles.metadata}>{metadataLine(book, shelf?.name ?? null)}</p>
       </header>
 
-      <RatingStars
-        rating={book.rating}
-        onRate={(rating) => setState.mutate({ rating, progress: book.progress })}
-      />
+      <RatingStars rating={book.rating} onRate={(rating) => setState.mutate({ rating })} />
 
       <BookTags book={book} />
 
@@ -144,9 +141,7 @@ function ViewMode({ book, onEdit }: { book: Book; onEdit: () => void }) {
         hasKindleAddress={user?.kindle_email != null}
         onEdit={onEdit}
         onDelete={() => setConfirmingDelete(true)}
-        onMoveToShelf={(shelfId) =>
-          setState.mutate({ rating: book.rating, progress: book.progress, shelf_id: shelfId })
-        }
+        onMoveToShelf={(shelfId) => setState.mutate({ shelf_id: shelfId })}
         onSendToKindle={() => sendToKindle.mutateAsync()}
         onSetUpKindle={() => setKindleModalOpen(true)}
       />

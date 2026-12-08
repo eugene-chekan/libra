@@ -105,38 +105,44 @@ describe('BookScreen', () => {
     expect(await screen.findByText(/Reading Now/)).toBeInTheDocument()
   })
 
-  it('writes a rating the moment a star is clicked, keeping progress as it was', async () => {
+  it('writes a rating the moment a star is clicked, and only the rating', async () => {
     const user = userEvent.setup()
     const book = fakeBook({ id: 4, title: 'Dune', progress: 0.5 })
     const api = apiFor(fakeUser(), { books: [book] })
 
     renderScreen(api, bookPath(4))
     await screen.findByRole('heading', { name: 'Dune', level: 1 })
+    // Read further meanwhile in another tab. The page still shows 0.5.
+    api.changeElsewhere(4, { progress: 0.8 })
+    const stored = () => api.books.find((each) => each.id === 4)
 
     await user.click(screen.getByRole('button', { name: 'Rate 4 out of 5' }))
 
-    // The endpoint is a PUT. Sending the rating alone would have set progress
-    // back to zero — which is the whole reason both fields are required.
-    await waitFor(() => expect(book.rating).toBe(4))
-    expect(book.progress).toBe(0.5)
+    await waitFor(() => expect(stored()?.rating).toBe(4))
+    expect(stored()?.progress).toBe(0.8)
   })
 
   it('moves the book to a shelf, and takes it off again', async () => {
     const user = userEvent.setup()
     const shelf = fakeShelf({ id: 2, name: 'Reading Now', owner_id: 1, editable: true })
-    const book = fakeBook({ id: 4, title: 'Dune' })
+    const book = fakeBook({ id: 4, title: 'Dune', rating: 3, progress: 0.5 })
     const api = apiFor(fakeUser({ id: 1 }), { books: [book], shelves: [shelf] })
 
     renderScreen(api, bookPath(4))
     await screen.findByRole('heading', { name: 'Dune', level: 1 })
+    // Saved meanwhile in another tab. A shelf move must not put the old values back.
+    api.changeElsewhere(4, { rating: 5, progress: 0.8 })
+    const stored = () => api.books.find((each) => each.id === 4)
 
     await user.click(screen.getByRole('button', { name: /Move to Shelf/ }))
     await user.click(await screen.findByRole('menuitem', { name: 'Reading Now' }))
-    await waitFor(() => expect(book.shelf_id).toBe(2))
+    await waitFor(() => expect(stored()?.shelf_id).toBe(2))
+    expect(stored()?.rating).toBe(5)
+    expect(stored()?.progress).toBe(0.8)
 
     await user.click(screen.getByRole('button', { name: /Move to Shelf/ }))
     await user.click(await screen.findByRole('menuitem', { name: /Remove from shelf/ }))
-    await waitFor(() => expect(book.shelf_id).toBeNull())
+    await waitFor(() => expect(stored()?.shelf_id).toBeNull())
   })
 
   it('shows the tags on the book as filters back into the library', async () => {

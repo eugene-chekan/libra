@@ -75,18 +75,19 @@ describe('BookTags', () => {
     await waitFor(() => expect(book.tag_ids).toEqual([]))
   })
 
-  it('keeps the rating and progress it was not asked to change', async () => {
-    // `PUT /state` is a PUT: a field left out is set to zero, not left alone.
+  it('leaves alone a rating and progress saved after the book was loaded', async () => {
     const user = userEvent.setup()
     const book = fakeBook({ id: 1, tag_ids: [], rating: 4, progress: 0.5 })
-    renderTags(book, [personal(7, 'lent-out')])
+    const api = renderTags(book, [personal(7, 'lent-out')])
+    const stored = () => api.books.find((each) => each.id === 1)
+    api.changeElsewhere(1, { rating: 2, progress: 0.8 })
 
     await user.click(screen.getByRole('button', { name: /Add Tag/ }))
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'lent-out' }))
 
-    await waitFor(() => expect(book.tag_ids).toEqual([7]))
-    expect(book.rating).toBe(4)
-    expect(book.progress).toBe(0.5)
+    await waitFor(() => expect(stored()?.tag_ids).toEqual([7]))
+    expect(stored()?.rating).toBe(2)
+    expect(stored()?.progress).toBe(0.8)
   })
 
   it('offers an ordinary reader no shared tag, because the server would refuse it', async () => {

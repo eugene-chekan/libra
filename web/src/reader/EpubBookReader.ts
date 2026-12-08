@@ -78,6 +78,14 @@ interface RelocatedLocation {
   atEnd?: boolean
 }
 
+/** Why an open stopped: the book was closed, or opened again, before it was ready. */
+class ReaderClosed extends Error {
+  constructor() {
+    super('The book was closed before it finished opening.')
+    this.name = 'ReaderClosed'
+  }
+}
+
 /** epub.js over the whole archive, fetched once and parsed in the browser. */
 export class EpubBookReader implements BookReader {
   private book: Book | null = null
@@ -89,11 +97,19 @@ export class EpubBookReader implements BookReader {
   private current: ReaderPosition = NOWHERE
   private measured: Promise<boolean> = Promise.resolve(false)
   private isMeasured = false
+  /** Counts opens and closes, so an open that a close overtook knows to stop. */
+  private generation = 0
 
   constructor(private readonly api: LibraApi) {}
 
   async open(bookId: number, host: HTMLElement): Promise<OpenBook> {
+    const generation = ++this.generation
+    // Each wait below is a moment where `destroy()` or a newer `open()` can run. An open that
+    // carried on after that drew a second book view into the same host, on top of the live one.
+    const overtaken = (): boolean => generation !== this.generation
+
     const bytes = await this.download(bookId)
+    if (overtaken()) throw new ReaderClosed()
 
     let book: Book
     try {
@@ -101,6 +117,10 @@ export class EpubBookReader implements BookReader {
       await book.ready
     } catch {
       throw new ReaderError('parse', 'This file is not a readable EPUB.')
+    }
+    if (overtaken()) {
+      book.destroy()
+      throw new ReaderClosed()
     }
     this.book = book
 
@@ -138,6 +158,8 @@ export class EpubBookReader implements BookReader {
       if (pullInOffPage(contents.document) > 0) (contents as unknown as Expandable).expand()
     })
     await rendition.display()
+    // A close during that wait has already destroyed this book and its view.
+    if (overtaken()) throw new ReaderClosed()
 
     // epub.js watches the window for resizes itself, but its own handler calls `resize()` with
     // no arguments and then writes the string "undefined" as the width, so the page never
@@ -255,6 +277,7 @@ export class EpubBookReader implements BookReader {
   }
 
   destroy(): void {
+    this.generation++
     this.watcher?.disconnect()
     this.watcher = null
     this.listeners = []
