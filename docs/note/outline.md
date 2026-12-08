@@ -1,7 +1,7 @@
 # The explanatory note: outline
 
-**Status:** outline, 2026-12-07; updated 2026-12-08. Nothing of the note is
-written yet. Since the first version: defects D-1, D-2 and D-3 are fixed and
+**Status:** outline, 2026-12-07; updated 2026-12-08. The INTRODUCTION is
+written, and parts 1 and 2 are moved from the BA block into `note.md`. Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
@@ -39,8 +39,8 @@ not count.
 | Part | Guide, pages | Budget, words | Source today | Words today |
 |---|---|---|---|---|
 | INTRODUCTION | 1–2 | 450–600 | **written** in `note.md` | 616 |
-| 1. ANALYTICAL PART | 5–6 | 1,500–1,800 | `docs/ba/ba.md`, Chapter 1 | 1,791 |
-| 2. SYSTEM REQUIREMENTS | 6–7 | 1,800–2,100 | `docs/ba/ba.md`, Chapter 2 | 2,680 |
+| 1. ANALYTICAL PART | 5–6 | 1,500–1,800 | **moved** to `note.md` | 1,825 (1,259 of prose) |
+| 2. SYSTEM REQUIREMENTS | 6–7 | 1,800–2,100 | **moved** to `note.md` | 2,080 (1,611 of prose) |
 | 3. TECHNICAL IMPLEMENTATION | 9–10 | 2,700–3,000 | the six criterion blocks, the experiment | 20,000+ |
 | 4. RETROSPECTIVE | 1.5–2 | 450–600 | "What is not done yet" in each block | ~400, scattered |
 | CONCLUSION | 1–1.5 | 300–450 | — | 0 |
@@ -136,8 +136,16 @@ are there, three are not.
 
 ### 1. ANALYTICAL PART — 1,500–1,800 words
 
-Source: Chapter 1 of `docs/ba/ba.md` (1,791 words). The BA expert already
-reviewed it. Little to cut.
+**Moved on 8 December.** Pages 9–13 of the build, 5 pages. What changed
+from Chapter 1 of `docs/ba/ba.md`:
+
+- the analog table filled 0.65 of a page, close to the limit of guide 4.3.
+  It is now the appendix "Comparison of analogs", and the text keeps its
+  conclusion;
+- the summary has the problems table, and the text is in the past tense
+  where it tells what was before the project.
+
+The plan was:
 
 - 1.1 Current state; 1.2 Review of sources; 1.3 Analysis of analogs;
   1.4 Summary.
@@ -147,8 +155,24 @@ reviewed it. Little to cut.
 
 ### 2. SYSTEM REQUIREMENTS — 1,800–2,100 words
 
-Source: Chapter 2 of `docs/ba/ba.md` (2,680 words). **Cut about 600 words**,
-by moving tables, not content (guide 4.1, 4.5).
+**Moved on 8 December.** Pages 14–20 of the build, 7 pages. What changed
+from Chapter 2 of `docs/ba/ba.md`:
+
+- the stakeholder, assumption, non-functional and risk tables are the
+  appendix "Stakeholders, constraints, non-functional requirements and
+  risks". The text keeps a short summary of each;
+- the key stories are US-4.1 and US-3.4. The full backlog is its own
+  appendix;
+- one mockup stays, the panel with passages. The fallback and the reader
+  mockups are dropped;
+- use cases UC-1 and UC-2 are shorter.
+
+**Part 4 must name what changed since.** These parts state what was
+specified. UC-1 asks the LLM for descriptors, and US-3.3 has a fallback. The
+Librarian that was built uses `bm25+dense`, the cheaper method (see
+"Compromises" under part 4).
+
+The plan was:
 
 Keep in the text (guide 4.4):
 
@@ -307,14 +331,18 @@ alphabetical order, Cyrillic sources first. Hanging indent 1.25 cm.
 Each starts on a new page, "APPENDIX 1" top right, with a title. They are
 numbered in the order the text first refers to them (guide 7.9). Figures and
 tables inside are numbered "П.1.2"; the note is in English, so the build
-writes "A.1.2". The order below is a guess at that order.
+writes "A.1.2". The build warns if the order is wrong.
+
+Appendices 1–4 are in `note.md` since 8 December, in this order: full-size
+diagrams, comparison of analogs, stakeholders and the other large tables of
+part 2, the full backlog. The rest below are still to add, after them.
 
 | Appendix | Required? | Source |
 |---|---|---|
-| Comparison of analogs | if > 2/3 page | BA, section 1.3 |
-| Stakeholders, risks, non-functional requirements | yes, as large tables | BA, Chapter 2 |
-| Full backlog | **required** | BA, Appendix A |
-| Full-size diagrams | **required** | BA Appendix B, DB, containers |
+| 1. Full-size diagrams | **required** | BA Appendix B (**done**); DB and containers still to add |
+| 2. Comparison of analogs | if > 2/3 page | BA, section 1.3 (**done**) |
+| 3. Stakeholders, constraints, non-functional requirements and risks | yes, as large tables | BA, Chapter 2 (**done**) |
+| 4. Full backlog | **required** | BA, Appendix A (**done**) |
 | Data dictionary (database schema) | optional | `docs/db/data-dictionary.md` |
 | API reference | optional | `docs/frontend/api.md`, or a link to the live `/docs` |
 | Experiment results in full | optional | `summary.md`, `tests.csv` on `dev` |
@@ -353,6 +381,12 @@ Each rule of guide section 7, and how the build meets it, is in the table in
 `docs/test_chicago.py` checks the forms against the guide's own examples
 (appendix 5), and `docs/test_build_docx.py` builds a small note.
 
+The text refers to a figure, a table or an appendix by a name, not by its
+number: `{#kpi}` names it, `[[ref:kpi]]` writes its number. So the numbers
+stay right when a table moves to an appendix. Table column widths come from
+the printed text, so no word breaks in the middle. Both are in
+[README.md](README.md#what-notemd-understands).
+
 Still to do by hand:
 
 | Rule | Guide | What is left |
@@ -372,7 +406,7 @@ retested, and the four blocks brought up to date with `dev`.
 
 | Week | Work |
 |---|---|
-| 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). Cut parts 1 and 2 from the BA block. Send parts 1–2 to the supervisor |
+| 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
 | 14–20 Dec | Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams. Send part 3 |
 | 21–27 Dec | Part 4, CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
