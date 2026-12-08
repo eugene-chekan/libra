@@ -350,3 +350,22 @@ author: Bayer, Mike
 title: Alembic Documentation
 accessed: 2026-11-15
 url: https://alembic.sqlalchemy.org/en/latest/
+
+@efron1993
+type: book
+author: Efron, Bradley; Tibshirani, Robert J.
+title: An Introduction to the Bootstrap
+place: New York
+publisher: Chapman & Hall
+year: 1993
+
+@holm1979
+type: article
+author: Holm, Sture
+title: A Simple Sequentially Rejective Multiple Test Procedure
+short: Sequentially Rejective Multiple Test
+container: Scandinavian Journal of Statistics
+volume: 6
+issue: 2
+year: 1979
+pages: 65–70
