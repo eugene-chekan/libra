@@ -216,11 +216,16 @@ describe('AddBookModal, confirm step', () => {
   it('puts the freshly uploaded book on a shelf', async () => {
     const shelf = fakeShelf({ id: 3, name: 'To Read', owner_id: 1, editable: true })
     const { user, api } = await uploadAndConfirm({ shelves: [shelf] })
+    const id = api.books[0]?.id ?? -1
+    const stored = () => api.books.find((each) => each.id === id)
+    // Opened and read meanwhile in another tab.
+    api.changeElsewhere(id, { progress: 0.3 })
 
     await user.click(screen.getByRole('button', { name: /Move to Shelf/ }))
     await user.click(await screen.findByRole('menuitem', { name: 'To Read' }))
 
-    await waitFor(() => expect(api.books[0]?.shelf_id).toBe(3))
+    await waitFor(() => expect(stored()?.shelf_id).toBe(3))
+    expect(stored()?.progress).toBe(0.3)
   })
 
   it('adds a tag to the freshly uploaded book', async () => {

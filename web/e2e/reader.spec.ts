@@ -22,7 +22,13 @@ const LONG_BOOK = Array.from({ length: 12 }, (_, n) => `Chapter ${n + 1}`)
 async function uploadBook(
   request: APIRequestContext,
   title: string,
-  shape: { chapters?: string[]; paragraphs?: number; note?: boolean; hiddenTitle?: boolean } = {}
+  shape: {
+    chapters?: string[]
+    paragraphs?: number
+    sentences?: number
+    note?: boolean
+    hiddenTitle?: boolean
+  } = {}
 ): Promise<number> {
   const response = await request.post('/api/books/upload', {
     multipart: {
@@ -34,6 +40,7 @@ async function uploadBook(
           author: 'E2E Author',
           chapters: shape.chapters ?? CHAPTERS,
           paragraphs: shape.paragraphs,
+          sentences: shape.sentences,
           note: shape.note,
           hiddenTitle: shape.hiddenTitle,
         }),
@@ -117,6 +124,45 @@ async function columnCount(page: Page): Promise<number> {
     // gone. Answering 0 makes the caller poll again rather than fail on the gap.
     return 0
   }
+}
+
+/**
+ * What the reader sees: the first paragraph with any part on the page, and how many book views
+ * are drawn. Read from the screen, not from the bar, because the bar can be right while the
+ * page is wrong.
+ */
+async function onScreen(page: Page): Promise<{ views: number; first: string | null }> {
+  const views = page.locator('.epub-container')
+  const count = await views.count()
+  const view = views.first()
+  const box = await view.boundingBox()
+  if (!box) return { views: count, first: null }
+
+  let first: { x: number; y: number; text: string } | null = null
+  for (const handle of await view.locator('iframe').elementHandles()) {
+    const frameBox = await handle.boundingBox()
+    const frame = await handle.contentFrame()
+    if (!frameBox || !frame) continue
+    // A paragraph split across columns has one box per column.
+    const pieces = await frame.evaluate(() =>
+      [...document.querySelectorAll('h1, p')].flatMap((element) =>
+        [...element.getClientRects()].map((rect) => ({
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          text: element.textContent?.trim().slice(0, 40) ?? '',
+        }))
+      )
+    )
+    for (const piece of pieces) {
+      const x = frameBox.x + piece.x
+      if (piece.width <= 0 || x + piece.width <= box.x + 1 || x >= box.x + box.width - 1) continue
+      const earlier =
+        first === null || x < first.x - 5 || (Math.abs(x - first.x) <= 5 && piece.y < first.y)
+      if (earlier) first = { x, y: piece.y, text: piece.text }
+    }
+  }
+  return { views: count, first: first?.text ?? null }
 }
 
 test.describe('the reader, in a real browser', () => {
@@ -428,6 +474,44 @@ test.describe('the reader, in a real browser', () => {
     const back = await storedState(request, id)
     expect(back.position).toBe(left.position)
     expect(back.progress).toBe(left.progress)
+  })
+
+  test('Continue Reading on a wide window shows the page that was left', async ({
+    page,
+    request,
+  }) => {
+    // Through the app's own link, not a reload: then the book's record is already loaded, and
+    // the reader opens the book at once. In development React mounts the screen twice, and the
+    // first open used to finish after it was closed, leaving a second book view on top of the
+    // real one. The bar was right and the page showed the start of the book.
+    const title = `E2E Reader Continue ${Date.now()}`
+    const id = await uploadBook(request, title, {
+      chapters: LONG_BOOK,
+      paragraphs: 60,
+      sentences: 25,
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+
+    await openReader(page, id, title)
+    await waitForMeasured(page)
+    await page.getByRole('button', { name: 'Contents' }).click()
+    await page.getByRole('button', { name: 'Chapter 5' }).click()
+    for (let turn = 0; turn < 3; turn++) {
+      await page.getByRole('button', { name: 'Next page' }).click()
+    }
+    await expect
+      .poll(async () => (await storedState(request, id)).position, { timeout: 15_000 })
+      .not.toBeNull()
+    const left = await onScreen(page)
+    expect(left.first).toMatch(/^Chapter 5, paragraph/)
+
+    await page.getByRole('link', { name: 'Back' }).click()
+    await page.getByRole('link', { name: 'Continue Reading' }).click()
+    await waitForMeasured(page)
+
+    await expect
+      .poll(() => onScreen(page), { timeout: 20_000 })
+      .toEqual({ views: 1, first: left.first })
   })
 
   test('the last page finishes the book', async ({ page, request }) => {
