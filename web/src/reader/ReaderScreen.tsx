@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import { useBook, useWriteProgress } from '../book/useBook'
-import { bookPath } from '../routes'
+import { bookLoadFailure, MISSING_BOOK, useBook, useWriteProgress } from '../book/useBook'
+import { bookPath, routes } from '../routes'
 import { ErrorBlock } from '../widgets/ErrorBlock'
 import { AppearanceMenu } from './AppearanceMenu'
 import { loadAppearance, saveAppearance } from './appearance'
@@ -36,6 +36,23 @@ const TAP_ZONE = 1 / 3
 export function ReaderScreen() {
   const { id } = useParams()
   const bookId = Number(id)
+
+  if (!Number.isInteger(bookId)) {
+    return (
+      <div className={styles.screen}>
+        <div className={styles.overlay}>
+          <div className={styles.overlayColumn}>
+            <ErrorBlock message={MISSING_BOOK} action={<BackToLibrary />} />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return <BookOnScreen bookId={bookId} />
+}
+
+function BookOnScreen({ bookId }: { bookId: number }) {
   const reader = useBookReader()
   const isPhone = useIsPhone()
   const book = useBook(bookId)
@@ -263,7 +280,9 @@ export function ReaderScreen() {
         {(failure !== null || open === null) && (
           <div className={styles.overlay}>
             <div className={styles.overlayColumn}>
-              {failure ? (
+              {book.isError ? (
+                <BookNotLoaded error={book.error} onRetry={() => void book.refetch()} />
+              ) : failure ? (
                 <ErrorBlock
                   message={failure.message}
                   onRetry={failure.kind === 'download' ? retry : undefined}
@@ -283,6 +302,24 @@ export function ReaderScreen() {
         )}
       </div>
     </div>
+  )
+}
+
+function BackToLibrary() {
+  return (
+    <Link className={styles.backLink} to={routes.library}>
+      Back to the library
+    </Link>
+  )
+}
+
+/** The book's record could not be fetched, so there is nothing to open. */
+function BookNotLoaded({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const { message, retryable } = bookLoadFailure(error)
+  return retryable ? (
+    <ErrorBlock message={message} onRetry={onRetry} />
+  ) : (
+    <ErrorBlock message={message} action={<BackToLibrary />} />
   )
 }
 

@@ -2,9 +2,10 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ApiProvider } from '../api/ApiProvider'
+import { ApiError } from '../api/errors'
 import { fakeBook, fakeUser, FakeLibraApi } from '../api/FakeLibraApi'
 import { FakeLibrarianService } from '../librarian/FakeLibrarianService'
 import { LibrarianProvider } from '../librarian/LibrarianProvider'
@@ -41,12 +42,16 @@ function onlyBook(api: FakeLibraApi) {
   return book
 }
 
-function renderReader(reader: BookReader, api: FakeLibraApi = signedInApi()) {
+function renderReader(
+  reader: BookReader,
+  api: FakeLibraApi = signedInApi(),
+  path: string = readerPath(1)
+) {
   return render(
     <ApiProvider api={api}>
       <QueryClientProvider client={createQueryClient()}>
         <LibrarianServiceProvider service={new FakeLibrarianService()}>
-          <MemoryRouter initialEntries={[readerPath(1)]}>
+          <MemoryRouter initialEntries={[path]}>
             <SessionProvider>
               <LibrarianProvider>
                 <BookReaderProvider reader={reader}>
@@ -79,6 +84,39 @@ describe('ReaderScreen', () => {
     renderReader(new FakeBookReader())
 
     expect(screen.getByRole('region', { name: 'Book' })).toHaveAttribute('aria-busy', 'true')
+
+    expect(await opened()).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('says a book is not in this library, and links back, instead of loading forever', async () => {
+    const reader = new FakeBookReader()
+    renderReader(reader, signedInApi(), readerPath(99))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That book is not in this library.')
+    // A 404 will 404 again, so there is nothing to retry.
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to the library' })).toHaveAttribute(
+      'href',
+      routes.library
+    )
+    expect(reader.calls).not.toContain('open:99')
+  })
+
+  it('treats an address that is not a book id as a missing book', async () => {
+    const api = signedInApi()
+    renderReader(new FakeBookReader(), api, '/books/abc/read')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That book is not in this library.')
+    expect(api.calls.filter((call) => call.startsWith('getBook'))).toHaveLength(0)
+  })
+
+  it('offers a retry when the book could not be fetched for another reason', async () => {
+    const api = signedInApi()
+    vi.spyOn(api, 'getBook').mockRejectedValueOnce(new ApiError(0, 'Could not reach the server.'))
+    renderReader(new FakeBookReader(), api)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server.')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await opened()).toHaveAttribute('aria-busy', 'false')
   })
