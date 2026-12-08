@@ -44,6 +44,12 @@ FULL_WIDTH_CM, FULL_HEIGHT_CM = 16, 23
 # The note only: the guide's section 7.
 NOTE_HEADING_PT = 14
 CAPTION_PT = 11
+# Rough widths of Times New Roman letters, as a share of the font size, and what bold adds.
+NARROW_LETTERS, WIDE_LETTERS = set("iljtfrI.,;:!'()[]-/|"), set("mwMW")
+NARROW_EM, WIDE_EM, CAPITAL_EM, OTHER_EM, BOLD = 0.3, 0.85, 0.7, 0.5, 1.05
+TABLE_EM_CM = TABLE_PT * 2.54 / 72
+# Both margins of a table cell, and a little more so that a word just fits.
+CELL_MARGIN_CM = 0.4
 INDENT_CM = 1.25
 # The guide writes "П.1.2", after "Приложение"; the note is in English, so "A" for "Appendix".
 APPENDIX_PREFIX = "A."
@@ -367,10 +373,13 @@ class Builder:
         """Write "Table 3. Title" above a table."""
         self.caption(f"Table {self.tables}. {text}")
 
-    def figure_label(self):
-        """Count one more figure and give its label, such as "Figure 3."."""
+    def figure_label(self, caption):
+        """Count one more figure; give its label, such as "Figure 3.", and its caption."""
         self.figures += 1
-        return f"Figure {self.figures}."
+        return f"Figure {self.figures}.", caption
+
+    def column_widths(self, rows, cols):
+        return column_widths(rows, cols)
 
     def table(self, rows):
         """Write a pipe table; the first row is the header."""
@@ -383,7 +392,7 @@ class Builder:
         table.style = "Table Grid"
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
         table.autofit = False
-        widths = column_widths(rows, cols)
+        widths = self.column_widths(rows, cols)
         for column, width in zip(table.columns, widths):
             column.width = width
         for r, cells in enumerate(rows):
@@ -400,7 +409,7 @@ class Builder:
 
     def figure(self, filename, caption, max_height=None):
         """Insert a diagram, or a highlighted placeholder until it exists."""
-        label = self.figure_label()
+        label, caption = self.figure_label(caption)
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if caption.endswith("full size"):
@@ -415,7 +424,7 @@ class Builder:
         table = self.doc.add_table(rows=2, cols=2)
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
         for col, (filename, caption) in enumerate((left, right)):
-            label = self.figure_label()
+            label, caption = self.figure_label(caption)
             picture = table.cell(0, col).paragraphs[0]
             picture.alignment = WD_ALIGN_PARAGRAPH.CENTER
             self.picture(picture, filename, PAIR_WIDTH_CM, FULL_HEIGHT_CM)
@@ -509,6 +518,10 @@ class Builder:
 # Pandoc's heading attributes: `{-}` or `{.unnumbered}` gives a heading no number, and
 # `{.unlisted}` also keeps it out of CONTENTS.
 ATTRIBUTES = re.compile(r"\s*\{([^}]*)\}$")
+# `{#id}` at the end of a caption or an appendix heading, or among a heading's attributes,
+# names it; `[[ref:id]]` in the text is then replaced by its number, such as "1.2".
+LABEL = re.compile(r"\s*\{#([\w-]+)\}$")
+REF = re.compile(r"\[\[ref:([\w-]+)\]\]")
 FOOTNOTE = r"\^\[[^\]]+\]"
 NO_SOURCE = (None, None)
 # A note goes after the punctuation, with no space before it: "turnout.¹", not "turnout ¹.".
@@ -523,25 +536,60 @@ FOOTNOTES_XML = (
 )
 
 
+def word_cm(word, bold=False):
+    """About how wide a word is in a table cell, in cm."""
+    ems = sum(
+        NARROW_EM
+        if ch in NARROW_LETTERS
+        else WIDE_EM
+        if ch in WIDE_LETTERS
+        else CAPITAL_EM
+        if ch.isupper()
+        else OTHER_EM
+        for ch in word
+    )
+    return ems * (BOLD if bold else 1) * TABLE_EM_CM
+
+
+def words(text):
+    """The parts of a text that a line cannot break: a hyphen before a letter ends one.
+
+    "Calibre-Web" may break after its hyphen; "US-1.1" and "NFR-01" stay whole.
+    """
+    return [part for word in text.split() for part in re.split(r"(?<=-)(?=[A-Za-z])", word)]
+
+
+def printed(text):
+    """A cell's text as it prints: no citations, no Markdown marks."""
+    return re.sub(r"[`*]", "", NOTE_PLACE.sub("", text))
+
+
 def split_attributes(text):
     """Split a heading's `{...}` attributes off its text.
 
     Returns:
-        The text, whether the heading is numbered, and whether CONTENTS lists it.
+        The text, whether the heading is numbered, whether CONTENTS lists it, and its
+        `#id` without the "#", or None.
     """
     m = ATTRIBUTES.search(text)
     if not m:
-        return text, True, True
+        return text, True, True, None
     names = m.group(1).split()
     unlisted = ".unlisted" in names
     numbered = not (unlisted or "-" in names or ".unnumbered" in names)
-    return text[: m.start()], numbered, not unlisted
+    label = next((n[1:] for n in names if n.startswith("#")), None)
+    return text[: m.start()], numbered, not unlisted, label
 
 
 class NoteBuilder(Builder):
     """Builds the explanatory note: the form of the guide's section 7, with Chicago footnotes."""
 
-    def __init__(self, meta, citations, sources, diagrams):
+    def __init__(self, meta, citations, sources, diagrams, known=None):
+        # The numbers of the labels, from a first build; None while that build runs.
+        self.known = known
+        self.labels = {}
+        self.appendix_labels = set()
+        self.refs_in_order = []
         self.notes = 0
         self.cited_before = set()
         # The source and page of the note before, when it cited one source: for "Ibid.".
@@ -620,10 +668,10 @@ class NoteBuilder(Builder):
 
     def heading(self, text, level):
         """Number a heading "2.", "2.3." or "2.3.1."; a part's heading is in capitals."""
-        text, numbered, listed = split_attributes(text)
         if level == 1 and (m := re.fullmatch(r"Appendix:\s*(.+)", text)):
             self.appendix(m.group(1))
             return
+        text, numbered, listed, label = split_attributes(text)
         if level == 1:
             self.part_figures = self.part_tables = 0
             self.subsections = [0, 0]
@@ -631,10 +679,15 @@ class NoteBuilder(Builder):
             self.parts += numbered
             self.label = str(self.parts) if numbered else ""
             text = f"{self.parts}. {text.upper()}" if numbered else text.upper()
+            if label and numbered:
+                self.labels[label] = str(self.parts)
         elif numbered and self.numbered_part:
             self.subsections[level - 2] += 1
             self.subsections[level - 1 :] = [0] * (2 - (level - 1))
-            text = ".".join(map(str, [self.parts, *self.subsections[: level - 1]])) + f". {text}"
+            number = ".".join(map(str, [self.parts, *self.subsections[: level - 1]]))
+            text = f"{number}. {text}"
+            if label:
+                self.labels[label] = number
         if listed:
             super().heading(text, level)
             return
@@ -647,6 +700,9 @@ class NoteBuilder(Builder):
     def appendix(self, title):
         """Start an appendix: "APPENDIX 1" at the top right of a new page, then its title."""
         self.appendices += 1
+        title, label = self.labelled(title, str(self.appendices))
+        if label:
+            self.appendix_labels.add(label)
         self.label = f"{APPENDIX_PREFIX}{self.appendices}"
         self.part_figures = self.part_tables = 0
         self.numbered_part = False
@@ -672,19 +728,62 @@ class NoteBuilder(Builder):
         super().numbered(number, text)
         self.doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
+    def column_widths(self, rows, cols):
+        """The blocks' widths, measured on the printed text, with no word cut in two.
+
+        A header word is never cut. A word of the body is not cut either, unless the
+        longest words of all the columns together are wider than the page.
+        """
+        rows = [[printed(cell) for cell in row] for row in rows]
+        widths = [w.cm for w in column_widths(rows, cols)]
+
+        def widest(cells, bold):
+            return max((word_cm(w, bold) for cell in cells for w in words(cell)), default=0)
+
+        header = [widest(rows[0][c : c + 1], True) + CELL_MARGIN_CM for c in range(cols)]
+        body = [widest((row[c] for row in rows[1:] if c < len(row)), False) for c in range(cols)]
+        least = [max(h, b + CELL_MARGIN_CM) for h, b in zip(header, body)]
+        if sum(least) >= TEXT_WIDTH_CM:
+            least = header
+        if sum(least) >= TEXT_WIDTH_CM:
+            return [Cm(TEXT_WIDTH_CM * w / sum(least)) for w in least]
+        narrow = {c for c in range(cols) if widths[c] < least[c]}
+        while True:
+            room = TEXT_WIDTH_CM - sum(least[c] for c in narrow)
+            wide = sum(widths[c] for c in range(cols) if c not in narrow)
+            fitted = [least[c] if c in narrow else widths[c] * room / wide for c in range(cols)]
+            more = {c for c in range(cols) if fitted[c] < least[c]} - narrow
+            if not more:
+                return [Cm(w) for w in fitted]
+            narrow |= more
+
     def number_in_part(self, n):
         """"1.2" in part 1, "A.1.2" in appendix 1, "2" outside a numbered part."""
         return f"{self.label}.{n}" if self.label else str(n)
 
-    def figure_label(self):
-        """Count one more figure and give its label, such as "Image 1.2."."""
+    def labelled(self, text, number):
+        """Take a `{#id}` off the end of a text, and keep its number for `[[ref:id]]`.
+
+        Returns:
+            The text without the label, and the id, or None.
+        """
+        m = LABEL.search(text)
+        if not m:
+            return text, None
+        self.labels[m.group(1)] = number
+        return text[: m.start()], m.group(1)
+
+    def figure_label(self, caption):
+        """Count one more figure; give its label, such as "Image 1.2.", and its caption."""
         self.figures += 1
         self.part_figures += 1
-        return f"Image {self.number_in_part(self.part_figures)}."
+        number = self.number_in_part(self.part_figures)
+        return f"Image {number}.", self.labelled(caption, number)[0]
 
     def table_caption(self, text):
         """Write "Table 1.2" at the right, then the table's title, both above it."""
         self.part_tables += 1
+        text = self.labelled(text, self.number_in_part(self.part_tables))[0]
         for line, alignment, bold in (
             (f"Table {self.number_in_part(self.part_tables)}", WD_ALIGN_PARAGRAPH.RIGHT, False),
             (text, WD_ALIGN_PARAGRAPH.CENTER, True),
@@ -695,7 +794,19 @@ class NoteBuilder(Builder):
             self.inline(p, line, size=CAPTION_PT, bold=bold)
 
     def inline(self, paragraph, text, size=None, highlight=False, bold=False):
-        super().inline(paragraph, NOTE_PLACE.sub(r"\2\1", text), size, highlight, bold)
+        text = REF.sub(self.resolve, NOTE_PLACE.sub(r"\2\1", text))
+        super().inline(paragraph, text, size, highlight, bold)
+
+    def resolve(self, m):
+        """The number of a `[[ref:id]]`; "0" in the first build, which finds the numbers."""
+        if self.known is None:
+            return "0"
+        key = m.group(1)
+        if key not in self.known:
+            sys.exit(f"Unknown label: [[ref:{key}]]")
+        if key not in self.refs_in_order:
+            self.refs_in_order.append(key)
+        return self.known[key]
 
     def cite(self, paragraph, text, size, highlight, bold):
         """Write a citation as a footnote: the full note first, then short ones, or "Ibid."."""
@@ -762,8 +873,17 @@ def build(source):
         refs = chicago.read_sources(references.read_text(encoding="utf-8")) if references.exists() else {}
     else:
         kind, refs = Builder, read_references(references)
-    builder = kind(meta, number_citations(body, refs), refs, source.parent / "diagrams")
+    citations = number_citations(body, refs)
+    builder = kind(meta, citations, refs, source.parent / "diagrams")
     builder.build(body)
+    if kind is NoteBuilder:
+        # The first build found the number of every label; the second writes them.
+        first = builder
+        builder = NoteBuilder(meta, citations, refs, source.parent / "diagrams", known=first.labels)
+        builder.build(body)
+        order = [int(first.labels[k]) for k in builder.refs_in_order if k in first.appendix_labels]
+        if order != sorted(order):
+            print("warning: the appendices are not in the order the text first refers to them")
     out = source.parent / "out" / meta.get("file", f"{source.stem}.docx")
     out.parent.mkdir(exist_ok=True)
     builder.doc.save(out)

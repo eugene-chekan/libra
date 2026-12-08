@@ -59,6 +59,20 @@ Everything `docs/ba/README.md` lists, and these:
 - A figure is "Image 1.2." under it. A table has "Table 1.2" at the right and
   its title above it. The numbers count inside each part, and "A.1.2" inside
   appendix 1.
+- `{#id}` names a figure, a table, a heading or an appendix, so the text can
+  refer to it. Put it at the end of the caption or the appendix title, or
+  with the heading's other marks: `## Functional requirements {#functional}`.
+- `[[ref:id]]` writes that number and nothing else: "1.2", "A.3.1", "3". So
+  write the word yourself: `Table [[ref:kpi]]`, `Appendix [[ref:backlog]]`.
+  A reference may come before its label; the build runs twice to find it. An
+  unknown name stops the build.
+- The build warns when the appendices are not in the order the text first
+  refers to them (guide 7.9). Move the appendices, not the text.
+- A table's columns get widths from their printed text. Each column is at
+  least as wide as its longest word, so no word breaks in the middle. If all
+  of them cannot fit, the header words are kept whole first. A word may
+  break only after a hyphen that a letter follows: "full-size" may break,
+  "US-4.1" does not.
 
 ## The form, against guide section 7
 

@@ -164,3 +164,81 @@ def test_the_page_number_is_in_the_header_at_the_right(built: Path) -> None:
 
     assert section.header.paragraphs[0].alignment == WD_ALIGN_PARAGRAPH.RIGHT
     assert section.different_first_page_header_footer
+
+
+def build_text(tmp_path: Path, body: str) -> tuple[list[str], str]:
+    (tmp_path / "note.md").write_text(
+        f"---\nstyle: note\nfile: n.docx\n---\n\n{body}", encoding="utf-8"
+    )
+    out, _ = build_docx.build(tmp_path / "note.md")
+    return paragraphs(out), out
+
+
+def test_a_reference_names_the_number_of_a_later_table_section_and_appendix(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    text, _ = build_text(
+        tmp_path,
+        "# Part\n\n## Sources {#sources}\n\n"
+        "See Table [[ref:methods]], section [[ref:sources]] and Appendix [[ref:backlog]].\n\n"
+        "[[TABLE: Methods {#methods}]]\n| A |\n|---|\n| 1 |\n\n"
+        "# Appendix: Backlog {#backlog}\n",
+    )
+
+    assert "See Table 1.1, section 1.1 and Appendix 1." in text
+    assert "Methods" in text
+    assert "Backlog" in text
+    assert "warning" not in capsys.readouterr().out
+
+
+def test_appendices_out_of_the_order_of_first_reference_are_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    build_text(
+        tmp_path,
+        "# Part\n\nSee Appendix [[ref:b]], then Appendix [[ref:a]].\n\n"
+        "# Appendix: A {#a}\n\n# Appendix: B {#b}\n",
+    )
+
+    assert "not in the order the text first refers to them" in capsys.readouterr().out
+
+
+def test_an_unknown_reference_stops_the_build(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="Unknown label"):
+        build_text(tmp_path, "# Part\n\nSee [[ref:nothing]].\n")
+
+
+def test_a_column_fits_its_longest_printed_word_and_the_table_fits_the_page() -> None:
+    rows = [
+        ["Criterion", "NotebookLM (B)", "Other"],
+        [
+            "Accepts files",
+            "Yes [@a-very-long-citation-key-that-never-prints]",
+            "x " * 200,
+        ],
+    ]
+
+    widths = [w.cm for w in build_docx.NoteBuilder.column_widths(None, rows, 3)]
+
+    assert sum(widths) == pytest.approx(build_docx.TEXT_WIDTH_CM)
+    assert widths[1] >= build_docx.word_cm("NotebookLM", bold=True)
+    assert widths[1] < 4
+
+
+def test_a_header_word_stays_whole_when_the_body_words_cannot_all_fit() -> None:
+    rows = [
+        ["MoSCoW", "Story", "Criteria"],
+        ["Must", "experiment-protocol-v1-" * 3, "x-" * 60],
+    ]
+
+    widths = [w.cm for w in build_docx.NoteBuilder.column_widths(None, rows, 3)]
+
+    assert sum(widths) == pytest.approx(build_docx.TEXT_WIDTH_CM)
+    assert widths[0] >= build_docx.word_cm("MoSCoW", bold=True)
+
+
+def test_a_wide_letter_counts_more_than_a_narrow_one_and_a_hyphen_may_break() -> None:
+    assert build_docx.word_cm("MMMM") > 2 * build_docx.word_cm("iiii")
+    assert build_docx.word_cm("Ab", bold=True) > build_docx.word_cm("Ab")
+    assert build_docx.words("Calibre-Web (A)") == ["Calibre-", "Web", "(A)"]
+    assert build_docx.words("US-1.1 and NFR-01") == ["US-1.1", "and", "NFR-01"]
