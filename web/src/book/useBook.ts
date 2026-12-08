@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query'
 
 import { useApi } from '../api/ApiProvider'
+import { ApiError, messageFor } from '../api/errors'
 import type { Book, BookPatch, BookStateWrite, KindleDelivery } from '../api/types'
 import { queryKeys } from '../queryKeys'
 
@@ -18,6 +19,18 @@ export function useBook(id: number): UseQueryResult<Book> {
     queryFn: () => api.getBook(id),
   })
 }
+
+/** What to say when a book could not be loaded, and whether trying again can help. */
+export function bookLoadFailure(error: unknown): { message: string; retryable: boolean } {
+  // A 404 will 404 again, and offering a retry would say otherwise.
+  if (error instanceof ApiError && error.status === 404) {
+    return { message: MISSING_BOOK, retryable: false }
+  }
+  return { message: messageFor(error), retryable: true }
+}
+
+/** The one sentence for a book id that names nothing. */
+export const MISSING_BOOK = 'That book is not in this library.'
 
 /** Marks everything a write to this book can have changed as out of date. */
 export function useBookRefresh(id: number): () => void {
