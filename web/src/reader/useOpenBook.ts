@@ -50,7 +50,10 @@ export function useOpenBook(bookId: number, host: RefObject<HTMLElement | null>)
     }
   }, [reader, bookId, attempt, loaded, host])
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), [])
+  const retry = useCallback(() => {
+    setFailure(null)
+    setAttempt((n) => n + 1)
+  }, [])
 
   return { open, failure, retry }
 }

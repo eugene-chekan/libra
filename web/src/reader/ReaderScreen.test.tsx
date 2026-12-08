@@ -146,6 +146,16 @@ describe('ReaderScreen', () => {
     await waitFor(() => expect(reader.calls.filter((c) => c === 'open:1')).toHaveLength(2))
   })
 
+  it('shows the book, and no error, when Try again works', async () => {
+    renderReader(new FakeBookReader({ failOnce: true }))
+    await screen.findByRole('button', { name: 'Try again' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await opened()).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('releases the book when it unmounts', async () => {
     const reader = new FakeBookReader()
     const { unmount } = renderReader(reader)
