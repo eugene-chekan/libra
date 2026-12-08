@@ -25,6 +25,8 @@ const PAGES = 10
 interface FakeOptions {
   /** Makes `open` reject, so the screen's two error shapes can both be tested. */
   failWith?: 'download' | 'parse'
+  /** Makes only the first `open` fail to download, the way a network blip does. */
+  failOnce?: boolean
   title?: string
   chapters?: Chapter[]
   /**
@@ -52,7 +54,8 @@ export class FakeBookReader implements BookReader {
 
   open(bookId: number, _host: HTMLElement): Promise<OpenBook> {
     this.calls.push(`open:${bookId}`)
-    if (this.options.failWith === 'download') {
+    const first = this.calls.filter((call) => call.startsWith('open:')).length === 1
+    if (this.options.failWith === 'download' || (this.options.failOnce && first)) {
       return Promise.reject(new ReaderError('download', 'Could not reach the server.'))
     }
     if (this.options.failWith === 'parse') {
