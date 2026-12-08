@@ -9,7 +9,7 @@ what goes in each part, and the rules of the department's guide (`guide.txt`).
 |---|---|
 | `note.md` | The text. Edit this, not the DOCX. `style: note` at the top gives it the form of guide section 7 |
 | `references.md` | The sources, one block of fields each. Its top explains the fields |
-| `diagrams/` | The pictures. The build puts each one where `note.md` names it |
+| `diagrams/` | The pictures. The build puts each one where `note.md` names it. `part3.py` draws three of them as SVG; its top says how to make the PNG files. The others are copied from the BA, DB and testing blocks and from the experiment on `dev` |
 | `../build_docx.py` | Shared with the BA and DB blocks. Turns `note.md` into `out/Note_Chekan_Yauheni.docx` |
 | `../chicago.py` | Writes each source as a full note, a short note, and a list entry, in Chicago style |
 

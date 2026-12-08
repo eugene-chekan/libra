@@ -369,3 +369,54 @@ volume: 6
 issue: 2
 year: 1979
 pages: 65–70
+
+@nygard2011
+type: web
+author: Nygard, Michael
+title: Documenting Architecture Decisions
+container: Cognitect Blog
+date: 2011-11-15
+url: https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+
+@fastapi
+type: web
+author: Ramírez, Sebastián
+title: FastAPI
+accessed: 2026-12-09
+url: https://fastapi.tiangolo.com/
+
+@tanstackquery
+type: web
+author: TanStack
+title: TanStack Query: Overview
+accessed: 2026-12-09
+url: https://tanstack.com/query/latest/docs/framework/react/overview
+
+@radix
+type: web
+author: WorkOS
+title: Radix Primitives: Introduction
+accessed: 2026-12-09
+url: https://www.radix-ui.com/primitives/docs/overview/introduction
+
+@dockermultistage
+type: web
+author: Docker
+title: Multi-Stage Builds
+accessed: 2026-12-09
+url: https://docs.docker.com/build/building/multi-stage/
+
+@vocke2018
+type: web
+author: Vocke, Ham
+title: The Practical Test Pyramid
+container: martinfowler.com
+date: 2018-02-26
+url: https://martinfowler.com/articles/practical-test-pyramid.html
+
+@railway
+type: web
+author: Railway
+title: Environments
+accessed: 2026-12-09
+url: https://docs.railway.com/reference/environments

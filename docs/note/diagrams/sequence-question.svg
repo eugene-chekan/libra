@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1222" viewBox="0 0 1440 1222">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="15" y="20" width="190" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="110.0" y="57.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">Reader</text>
+<line x1="110" y1="80" x2="110" y2="1202" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="215" y="20" width="190" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="310.0" y="57.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">Librarian panel</text>
+<line x1="310" y1="80" x2="310" y2="1202" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="415" y="20" width="190" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="510.0" y="57.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">API, routers</text>
+<line x1="510" y1="80" x2="510" y2="1202" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="615" y="20" width="190" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="710.0" y="57.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">librarian.py</text>
+<line x1="710" y1="80" x2="710" y2="1202" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="815" y="20" width="190" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="910.0" y="57.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">Indexer</text>
+<line x1="910" y1="80" x2="910" y2="1202" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="1015" y="20" width="190" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="1110.0" y="57.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">rag.search</text>
+<line x1="1110" y1="80" x2="1110" y2="1202" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="1215" y="20" width="190" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="1310.0" y="57.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">SQLite</text>
+<line x1="1310" y1="80" x2="1310" y2="1202" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
+<polyline points="110,130 310,130" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="310.0,130.0 296.0,136.0 296.0,124.0" fill="#1f2937"/>
+<text x="210.0" y="121" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">type a question, send</text>
+<polyline points="310,182 510,182" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="510.0,182.0 496.0,188.0 496.0,176.0" fill="#1f2937"/>
+<text x="410.0" y="173" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">POST /api/conversations/{id}/messages</text>
+<polyline points="510,234 1310,234" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="1310.0,234.0 1296.0,240.0 1296.0,228.0" fill="#1f2937"/>
+<text x="910.0" y="225" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">save and commit the question</text>
+<polyline points="510,286 710,286" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="710.0,286.0 696.0,292.0 696.0,280.0" fill="#1f2937"/>
+<text x="610.0" y="277" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">generate_reply(question)</text>
+<polyline points="510,338 310,338" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="310.0,338.0 324.0,332.0 324.0,344.0" fill="#1f2937"/>
+<text x="410.0" y="329" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">event: searching</text>
+<polyline points="710,390 910,390" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="910.0,390.0 896.0,396.0 896.0,384.0" fill="#1f2937"/>
+<text x="810.0" y="381" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">ready? the embedding model, loaded while used</text>
+<polyline points="710,428 750,428 750,448 714,448" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="714.0,448.0 728.0,442.0 728.0,454.0" fill="#1f2937"/>
+<text x="762" y="442" font-family="Arial" font-size="22" text-anchor="start" font-weight="normal" font-style="normal" fill="#1f2937">best cosine of the question with every chunk vector</text>
+<text x="616" y="484" font-family="Arial" font-size="22" text-anchor="start" font-weight="normal" font-style="italic" fill="#1f2937">[model loaded, best score ≥ 0.529]</text>
+<polyline points="710,542 1110,542" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="1110.0,542.0 1096.0,548.0 1096.0,536.0" fill="#1f2937"/>
+<text x="910.0" y="533" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">search(question, bm25+dense)</text>
+<polyline points="1110,594 1310,594" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="1310.0,594.0 1296.0,600.0 1296.0,588.0" fill="#1f2937"/>
+<text x="1210.0" y="585" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">BM25 query on chunk_fts</text>
+<polyline points="1110,632 1150,632 1150,652 1114,652" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="1114.0,652.0 1128.0,646.0 1128.0,658.0" fill="#1f2937"/>
+<text x="1098" y="646" font-family="Arial" font-size="22" text-anchor="end" font-weight="normal" font-style="normal" fill="#1f2937">cosine with every vector, then RRF</text>
+<polyline points="1110,698 710,698" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="710.0,698.0 724.0,692.0 724.0,704.0" fill="#1f2937"/>
+<text x="910.0" y="689" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">the best 3 chunks</text>
+<line x1="560" y1="716" x2="1410" y2="716" stroke="#1f2937" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="570" y="740" font-family="Arial" font-size="22" text-anchor="start" font-weight="normal" font-style="italic" fill="#1f2937">[model loaded, best score &lt; 0.529]</text>
+<polyline points="710,784 750,784 750,804 714,804" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="714.0,804.0 728.0,798.0 728.0,810.0" fill="#1f2937"/>
+<text x="762" y="798" font-family="Arial" font-size="22" text-anchor="start" font-weight="normal" font-style="normal" fill="#1f2937">no passages: “I couldn't find anything…”</text>
+<line x1="560" y1="816" x2="1410" y2="816" stroke="#1f2937" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="570" y="840" font-family="Arial" font-size="22" text-anchor="start" font-weight="normal" font-style="italic" fill="#1f2937">[model not loaded]</text>
+<polyline points="710,898 1110,898" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="1110.0,898.0 1096.0,904.0 1096.0,892.0" fill="#1f2937"/>
+<text x="910.0" y="889" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">search(question, bm25)</text>
+<rect x="560" y="460" width="850" height="456" fill="none" stroke="#1f2937" stroke-width="1.5"/>
+<rect x="560" y="460" width="46" height="28" fill="#1f2937"/>
+<text x="583" y="480" font-family="Arial" font-size="18" text-anchor="middle" font-weight="bold" fill="#ffffff">alt</text>
+<polyline points="710,980 510,980" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="510.0,980.0 524.0,974.0 524.0,986.0" fill="#1f2937"/>
+<text x="610.0" y="971" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">done “Searched 12 of 40 books · bm25+dense”, citations</text>
+<polyline points="510,1032 310,1032" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="310.0,1032.0 324.0,1026.0 324.0,1038.0" fill="#1f2937"/>
+<text x="410.0" y="1023" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">events: status, text, one citation per passage</text>
+<polyline points="510,1084 1310,1084" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="1310.0,1084.0 1296.0,1090.0 1296.0,1078.0" fill="#1f2937"/>
+<text x="910.0" y="1075" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">save the reply, with its steps</text>
+<polyline points="310,1136 110,1136" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="110.0,1136.0 124.0,1130.0 124.0,1142.0" fill="#1f2937"/>
+<text x="210.0" y="1127" font-family="Arial" font-size="22" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">passages: book, chapter, excerpt</text>
+</svg>

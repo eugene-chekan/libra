@@ -1,7 +1,8 @@
 # The explanatory note: outline
 
-**Status:** outline, 2026-12-07; updated 2026-12-08. The INTRODUCTION is
-written, and parts 1 and 2 are moved from the BA block into `note.md`. Since the first version: defects D-1, D-2 and D-3 are fixed and
+**Status:** outline, 2026-12-07; updated 2026-12-09. The INTRODUCTION is
+written, parts 1 and 2 are moved from the BA block into `note.md`, and part 3
+is written against `dev` at 70fdd46 (version `0.3.0.dev5`). Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
@@ -41,7 +42,7 @@ not count.
 | INTRODUCTION | 1–2 | 450–600 | **written** in `note.md` | 616 |
 | 1. ANALYTICAL PART | 5–6 | 1,500–1,800 | **moved** to `note.md` | 1,825 (1,259 of prose) |
 | 2. SYSTEM REQUIREMENTS | 6–7 | 1,800–2,100 | **moved** to `note.md` | 2,080 (1,611 of prose) |
-| 3. TECHNICAL IMPLEMENTATION | 9–10 | 2,700–3,000 | the six criterion blocks, the experiment | 20,000+ |
+| 3. TECHNICAL IMPLEMENTATION | 9–10 | 2,700–3,000 | **written** in `note.md` | 2,765 |
 | 4. RETROSPECTIVE | 1.5–2 | 450–600 | "What is not done yet" in each block | ~400, scattered |
 | CONCLUSION | 1–1.5 | 300–450 | — | 0 |
 | **Total** | **23.5–28.5** | **7,200–8,550** | | |
@@ -188,6 +189,16 @@ full-size diagrams.
 
 ### 3. TECHNICAL IMPLEMENTATION — 2,700–3,000 words
 
+**Written on 9 December**, against `dev` at 70fdd46. Pages 21–30 of the
+build, 10 pages, with six figures and four tables. Each criterion is an ADR
+with bold "Context.", "Decision." and "Alternatives." paragraphs. The
+numbers in it were counted again that day: 1,041 server tests, 808
+component tests in 89 files, 79 browser tests in 13 files, all passing in CI
+on 70fdd46. Section 3.3 names the reader's new hooks (#251). Section 3.4
+refers to Table 2.2, and does not repeat it.
+
+The plan was:
+
 This is the part with the most new writing. Guide 5.1 wants the architecture
 and stack, **one subsection for each claimed criterion, in ADR form** (an ADR,
 an architecture decision record, gives the context, the decision and the
@@ -240,11 +251,11 @@ agreement. If not, it stays inside 3.5 as above.
 
 | Diagram | Exists? | Where |
 |---|---|---|
-| Architecture or components | yes, as Mermaid | `docs/containers.md` on `dev`, section Architecture. Render to PNG |
-| ER diagram | yes | `docs/db/diagrams/er.png`, drawn again on 8 December with `setting`, `descriptor` and `indexfailure` |
-| Sequence: a question to the Librarian | partly | `docs/ba/diagrams/sequence-uc1.png` shows the planned flow. Redraw against the built search: the stream of events, the minimum score, the fallback to `bm25` |
-| Deployment | no | New: the home Docker setup and the two Railway environments |
-| Recall@10 by method | yes | `experiment/runs/2026-11-27-main/recall.png` on `dev` |
+| Architecture or components | **done** | `diagrams/architecture.png`, drawn by `diagrams/part3.py` |
+| ER diagram | **done** | The logical schema `blocks.png` in 3.4, and `er.png` full size in appendix 1. Both copied from `docs/db/diagrams/` |
+| Sequence: a question to the Librarian | **done** | `diagrams/sequence-question.png`, drawn by `part3.py` from `app/librarian.py` on `dev` |
+| Deployment | **done** | `diagrams/deployment.png`, drawn by `part3.py` |
+| Recall@10 by method | **done** | `diagrams/recall.png`, copied from `experiment/runs/2026-11-27-main/` on `dev` |
 
 All text in diagrams and screenshots must be English (guide 2.1).
 
@@ -320,9 +331,11 @@ alphabetical order, Cyrillic sources first. Hanging indent 1.25 cm.
 - Done on 8 December: `docs/note/references.md` holds the 39 sources of the
   BA and DB blocks, merged, as fields. The build writes them in Chicago
   style. The two blocks keep their own IEEE lists.
-- Add the sources part 3 needs: BM25 (Robertson), RRF (Cormack), the
-  embedding model's paper, the bootstrap (Efron), the Holm correction, and
-  the main tools (FastAPI, React, SQLite FTS5, Docker).
+- Done on 9 December: the sources part 3 needs. Part 3 cites RRF, the
+  embedding model's paper, the bootstrap, the significance tests, the Holm
+  correction, SQLite FTS5, Alembic, and seven new ones: the ADR form
+  (Nygard), FastAPI, TanStack Query, Radix, Docker's multi-stage builds, the
+  test pyramid (Vocke) and Railway's environments.
 - AI-generated text is cited only in a footnote, never in the list (guide
   appendix 5).
 
@@ -335,19 +348,22 @@ writes "A.1.2". The build warns if the order is wrong.
 
 Appendices 1–4 are in `note.md` since 8 December, in this order: full-size
 diagrams, comparison of analogs, stakeholders and the other large tables of
-part 2, the full backlog. The rest below are still to add, after them.
+part 2, the full backlog. Part 3 added two on 9 December: 5, the checklists
+(the heading only, the tables are still to write), and 6, the experiment
+results in full. The ER diagram went into appendix 1. The rest below are
+still to add, after them.
 
 | Appendix | Required? | Source |
 |---|---|---|
-| 1. Full-size diagrams | **required** | BA Appendix B (**done**); DB and containers still to add |
+| 1. Full-size diagrams | **required** | BA Appendix B and the ER diagram (**done**) |
 | 2. Comparison of analogs | if > 2/3 page | BA, section 1.3 (**done**) |
 | 3. Stakeholders, constraints, non-functional requirements and risks | yes, as large tables | BA, Chapter 2 (**done**) |
 | 4. Full backlog | **required** | BA, Appendix A (**done**) |
 | Data dictionary (database schema) | optional | `docs/db/data-dictionary.md` |
 | API reference | optional | `docs/frontend/api.md`, or a link to the live `/docs` |
-| Experiment results in full | optional | `summary.md`, `tests.csv` on `dev` |
+| 6. Experiment results in full | optional | `summary.md`, `checks.md` on `dev` (**done**) |
 | Manual test cases | optional | `docs/testing/manual-cases.md` |
-| **Checklists, one per criterion** | **required** | the "requirements, one by one" table of each block |
+| **5. Checklists, one per criterion** | **required** | the "requirements, one by one" table of each block (heading only) |
 | **User Guide** | **required** | **does not exist. New** |
 | Statements | **required**, last | BA "Statements", updated |
 
@@ -407,7 +423,7 @@ retested, and the four blocks brought up to date with `dev`.
 | Week | Work |
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
-| 14–20 Dec | Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams. Send part 3 |
+| 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. The checklists appendix |
 | 21–27 Dec | Part 4, CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 

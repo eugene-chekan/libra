@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="700" viewBox="0 0 1700 700">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="20" y="200" width="300" height="300" rx="8" fill="#f9fafb" stroke="#4b5563" stroke-width="2"/>
+<text x="34" y="228" font-family="Arial" font-size="21" text-anchor="start" font-weight="bold" font-style="normal" fill="#1f2937">GitHub repository</text>
+<rect x="45" y="255" width="250" height="85" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="170.0" y="291.20000000000005" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">main</text>
+<text x="170.0" y="318.50000000000006" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">the product</text>
+<rect x="45" y="380" width="250" height="85" rx="8" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="170.0" y="416.20000000000005" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">dev</text>
+<text x="170.0" y="443.50000000000006" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">the diploma's work</text>
+<rect x="420" y="120" width="430" height="440" rx="8" fill="#f9fafb" stroke="#4b5563" stroke-width="2"/>
+<text x="434" y="148" font-family="Arial" font-size="21" text-anchor="start" font-weight="bold" font-style="normal" fill="#1f2937">GitHub Actions</text>
+<rect x="445" y="170" width="380" height="120" rx="8" fill="#ffffff" stroke="#4b5563" stroke-width="2"/>
+<text x="635.0" y="210.04999999999998" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">ci.yml, on every pull request</text>
+<text x="635.0" y="237.35" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">server, client and browser tests,</text>
+<text x="635.0" y="264.65" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">the image build</text>
+<rect x="445" y="310" width="380" height="100" rx="8" fill="#ffffff" stroke="#4b5563" stroke-width="2"/>
+<text x="635.0" y="353.70000000000005" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">release.yml, on main</text>
+<text x="635.0" y="381.00000000000006" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">a new version: tag, release, image</text>
+<rect x="445" y="430" width="380" height="100" rx="8" fill="#ffffff" stroke="#4b5563" stroke-width="2"/>
+<text x="635.0" y="473.70000000000005" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">experimental.yml, on dev</text>
+<text x="635.0" y="501.00000000000006" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">an image after every merge</text>
+<rect x="950" y="40" width="340" height="230" rx="8" fill="#f9fafb" stroke="#4b5563" stroke-width="2"/>
+<text x="964" y="68" font-family="Arial" font-size="21" text-anchor="start" font-weight="bold" font-style="normal" fill="#1f2937">GitHub Container Registry</text>
+<rect x="975" y="85" width="290" height="75" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="1120.0" y="116.19999999999999" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">…/libra</text>
+<text x="1120.0" y="143.5" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">releases, amd64 and arm64</text>
+<rect x="975" y="175" width="290" height="75" rx="8" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="1120.0" y="206.2" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">…/libra-experimental</text>
+<text x="1120.0" y="233.5" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">builds of dev</text>
+<rect x="950" y="320" width="340" height="340" rx="8" fill="#f9fafb" stroke="#4b5563" stroke-width="2"/>
+<text x="964" y="348" font-family="Arial" font-size="21" text-anchor="start" font-weight="bold" font-style="normal" fill="#1f2937">Railway</text>
+<rect x="975" y="370" width="290" height="90" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="1120.0" y="408.70000000000005" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">production environment</text>
+<text x="1120.0" y="436.00000000000006" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">builds main</text>
+<rect x="975" y="480" width="290" height="90" rx="8" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="1120.0" y="518.7" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">dev environment</text>
+<text x="1120.0" y="546.0" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">builds dev, for the demo</text>
+<text x="1120" y="610" font-family="Arial" font-size="16" text-anchor="middle" font-weight="normal" font-style="italic" fill="#1f2937">each: a volume at /app/data</text>
+<text x="1120" y="634" font-family="Arial" font-size="16" text-anchor="middle" font-weight="normal" font-style="italic" fill="#1f2937">deploys only after CI passes</text>
+<rect x="1380" y="40" width="300" height="230" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+<text x="1394" y="68" font-family="Arial" font-size="21" text-anchor="start" font-weight="bold" font-style="normal" fill="#1f2937">A home computer</text>
+<rect x="1400" y="85" width="260" height="160" rx="8" fill="#ffffff" stroke="#4b5563" stroke-width="2"/>
+<text x="1530.0" y="131.4" font-family="Arial" font-size="21" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1f2937">docker compose up -d</text>
+<text x="1530.0" y="158.70000000000002" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">one container,</text>
+<text x="1530.0" y="186.0" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">volume libra_data,</text>
+<text x="1530.0" y="213.3" font-family="Arial" font-size="21" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1f2937">port 8000</text>
+<polyline points="320,350 420,350" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="420.0,350.0 406.0,356.0 406.0,344.0" fill="#1f2937"/>
+<text x="370" y="305" font-family="Arial" font-size="16" text-anchor="middle" font-weight="normal" font-style="italic" fill="#1f2937">push,</text>
+<text x="370" y="325" font-family="Arial" font-size="16" text-anchor="middle" font-weight="normal" font-style="italic" fill="#1f2937">pull request</text>
+<polyline points="825,360 900,360 900,122 975,122" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="975.0,122.0 961.0,128.0 961.0,116.0" fill="#1f2937"/>
+<polyline points="825,480 920,480 920,212 975,212" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="975.0,212.0 961.0,218.0 961.0,206.0" fill="#1f2937"/>
+<polyline points="1290,160 1400,160" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="1400.0,160.0 1386.0,166.0 1386.0,154.0" fill="#1f2937"/>
+<text x="1345" y="145" font-family="Arial" font-size="16" text-anchor="middle" font-weight="normal" font-style="italic" fill="#1f2937">pull</text>
+<polyline points="170,500 170,600 950,600" fill="none" stroke="#1f2937" stroke-width="2"/>
+<polygon points="950.0,600.0 936.0,606.0 936.0,594.0" fill="#1f2937"/>
+<text x="560" y="588" font-family="Arial" font-size="16" text-anchor="middle" font-weight="normal" font-style="italic" fill="#1f2937">Railway builds backend/Dockerfile from the branch</text>
+</svg>

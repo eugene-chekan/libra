@@ -536,7 +536,336 @@ checked by automated tests and by the pre-defense demo.
 
 # Technical implementation
 
-[TODO: see "3. TECHNICAL IMPLEMENTATION" in outline.md.]
+This part describes how Libra and its Librarian were built. Section
+[[ref:arch]] gives the architecture and the stack. Sections [[ref:backend]]
+to [[ref:testing]] take one claimed criterion each, in the form of an
+architecture decision record (ADR): the context, the decision, and the
+alternatives that were weighed [@nygard2011]. Business analysis, the seventh
+criterion, is parts 1 and 2. Section [[ref:deploy]] describes the
+deployment. Appendix [[ref:checklists]] checks the requirements of each
+criterion one by one.
+
+The code is in a public repository [@librarepo]. The diploma's work is on
+the branch `dev`, version `0.3.0.dev5`. The branch `main` is the released
+product, version 0.2.8.
+
+## Architecture and stack {#arch}
+
+Libra is one service (Image [[ref:architecture]]). A FastAPI server answers
+the API under `/api` and also sends the built web client, so the browser
+talks to one address [@fastapi]. The data is one SQLite file and one folder
+of EPUB files, both on one volume. The Librarian's indexer is a thread inside
+the same server, not a second service.
+
+[[FIGURE: architecture.png | The architecture: the client in the browser, and the layers of the server in one container {#architecture}]]
+
+**Why one process and one file.** Libra runs in a household, on one
+computer, for a few readers. A person installs it with one command, and a
+backup is a copy of one folder. A database server, a search service or a
+task queue would each be one more thing to install, secure and back up, and
+none of them is needed at this size. The cost is scale: one transaction
+writes at a time, and exact vector search stays fast up to about 500 books
+(section [[ref:database]]).
+
+Table [[ref:stack]] lists the main tools. All of them are free and open
+source.
+
+[[TABLE: The technology stack {#stack}]]
+
+| Layer | Tools |
+|---|---|
+| Server | Python 3.12, FastAPI, uvicorn, SQLModel and SQLAlchemy, Alembic, argon2-cffi |
+| Retrieval | SQLite FTS5 for BM25, fastembed with `bge-base-en-v1.5` on the CPU, NumPy |
+| Experiment only | The DeepSeek API through the `openai` SDK, SciPy |
+| Client | TypeScript, React 19, Vite, React Router, TanStack Query, Radix UI, epub.js |
+| Tests | pytest, Vitest and Testing Library, Playwright |
+| Delivery | Docker, GitHub Actions, GitHub Container Registry, Railway |
+
+The `rag` package is the core of the diploma. It cuts a book into chunks,
+stores each chunk with its BM25 entry and its vector, and ranks the chunks
+by each method. The experiment and the Librarian call the same `search()`
+function, so the numbers of the experiment describe the code a reader uses.
+
+## Back-end {#backend}
+
+**Context.** The server existed before the diploma: accounts, books,
+shelves, notes, reading progress and Kindle delivery. The diploma adds the
+retrieval layer and the Librarian's reply. The reply must find passages in a
+few seconds, also while new books are being indexed, and it must not block
+other requests.
+
+**Decision.** Three layers (Image [[ref:architecture]]). The routers in
+`app/routers/` read a request and turn named exceptions into HTTP status
+codes. `app/library.py` and `app/librarian.py` hold the rules and know
+nothing about HTTP. SQLModel sessions and `app/storage.py` reach the data. An
+error that no route handles becomes status 500 with a fixed sentence, and it
+is logged with its traceback; every log line is one JSON object.
+
+The Librarian's reply is a stream of server-sent events (Image
+[[ref:sequence-question]]): a “searching” status, a “done” status that names
+the method and the number of books searched, the text, and one citation for
+each passage. The question is saved before the search starts, so a failed
+reply loses nothing. Indexing runs in a background thread: an upload answers
+at once, and search covers the books that are ready. When the embedding model
+cannot be loaded, search falls back to BM25, and the status says so.
+
+[[FIGURE: sequence-question.png | A question to the Librarian, as the server on `dev` answers it {#sequence-question} | 14]]
+
+**Alternatives.** A task queue such as Celery was rejected for indexing. It
+needs a broker and a second process for a job that one thread does.
+WebSockets were rejected for the reply: the reply goes one way, and
+server-sent events need only one HTTP response. A repository layer over
+SQLModel was not added, because a session already is one. A few older
+routers still query the database directly; part 4 names them.
+
+## Front-end {#frontend}
+
+**Context.** Readers use the library in a browser, on a laptop or a tablet.
+The Librarian must be reachable from any page, and a citation must open the
+book without losing the conversation.
+
+**Decision.** A single-page application in React and TypeScript, built by
+Vite. A page never calls the network itself. It calls a hook, and the hook
+calls one of three services: `LibraApi`, `LibrarianService` or
+`BookReader`. Each service is an interface with a real and a fake version.
+The fake follows the server's rules, so every component test runs with no
+server. Server data lives in the TanStack Query cache [@tanstackquery]. Only
+the session and the Librarian's conversation are global client state, in two
+React contexts. The reading page follows the same rule since 8 December: its
+logic moved into two hooks, `useOpenBook` and `useReadingPlace`, and the page
+only draws. The base components come from Radix UI, which gives correct
+keyboard and screen reader behaviour, restyled with Libra's own CSS
+[@radix].
+
+The Librarian is a panel over any page, not a page of its own (Image
+[[ref:panel]]). A citation opens the book under the panel, and the panel
+stays open.
+
+[[FIGURE: librarian-panel.png | The Librarian panel over the library on `dev`: a nonsense question gets no passage, and a real question gets passages with their book and chapter {#panel} | 15]]
+
+**Alternatives.** Redux and Zustand were rejected. Almost all state is
+server data, which the query cache already keeps and refreshes, and a store
+would hold a second copy that could disagree with it. A Librarian page was
+rejected, because the reader would leave the book or the shelf they were
+looking at. The browser's `EventSource` was not used: it cannot send a
+question in a POST request, so `HttpLibrarianService` reads the stream
+itself.
+
+## Database {#database}
+
+**Context.** The database keeps the shared catalogue, each reader's own
+rows, the accounts and sessions, the Librarian's conversations, and the
+search index. A household installs it with no administrator.
+
+**Decision.** SQLite, with 16 tables in six groups (Image
+[[ref:logical-schema]]; the ER diagram is Image [[ref:er]] in Appendix
+[[ref:diagrams]]). The search index lives in the same file as the books
+(Table [[ref:index-alternatives]]). `chunk` holds the text, `chunk_fts` is
+the FTS5 index that triggers keep in step with it [@sqlitefts5], and
+`chunk_vector` holds one vector of 768 numbers for each chunk. So one
+transaction deletes a book and everything that points at it. A chunk's
+identity includes `chunker_version`, so chunks cut by old and new code never
+mix, and search refuses to run on an incomplete index. Only Alembic
+migrations, kept in Git, create the schema [@alembic]; `dev` is at revision
+`d80ab505a009`. The Librarian's settings are rows in `setting`, read and
+checked by one model, so an admin changes them while the server runs.
+
+[[FIGURE: blocks.png | The logical schema: 16 tables in six groups {#logical-schema}]]
+
+**Alternatives.** PostgreSQL was rejected: it is a second service, with a
+port and a password, for a household of a few readers [@sqliteuse]. A vector
+database next to SQLite was rejected for the reasons in Table
+[[ref:index-alternatives]]. The limits are recorded: SQLite has no roles, no
+views and no stored procedures, and the LLM key is plain text in the file.
+Only the server opens the file, and that is its only protection.
+
+## AI assistant: search and the experiment {#ai}
+
+This is the research part of the work. It asks whether descriptors help, and
+the answer decides how the Librarian searches.
+
+**Context.** The plan was to search with LLM-written semantic descriptors:
+eight short phrases for each passage, matched with five phrases for the
+question. A reader's question and the passage that answers it often share no
+words [@furnas1987], and descriptors could bridge that gap. But they cost an
+LLM call for every passage of every book, so the method had to beat cheaper
+ones.
+
+**Research question.** Do descriptors help find the passage that answers a
+question, compared with BM25, text embeddings and their usual hybrid? Four
+hypotheses were tested on recall@10, the share of questions whose source
+passage is in the first 10 results (Table [[ref:hypotheses]]).
+
+**Method.** 40 public-domain books from Standard Ebooks, 20 fiction and 20
+non-fiction, were cut into 9,476 chunks of about 250 words. Each of the 415
+questions was written from one known chunk: 40 by hand, and 375 drafted by
+an LLM and reviewed by the author. Six methods scored every chunk exactly:
+`bm25`, `dense`, `descriptors`, and three fusions by reciprocal rank fusion
+[@cormack2009]. `dense+descriptors` was the method under test, and
+`bm25+dense` the baseline; `all` fuses all three. The embedding model was
+`bge-base-en-v1.5` [@xiao2023], and DeepSeek wrote the descriptors at
+temperature 0. Recall@5, recall@10 and MRR@10 were measured, with paired
+bootstrap intervals [@efron1993] and randomisation tests [@smucker2007], and
+the Holm correction over the five main tests [@holm1979].
+
+**Criteria fixed in advance.** A protocol fixed the books, the chunks, the
+prompts, the methods, the hypotheses and the statistics before any result
+existed. It was frozen as the git tag `experiment-protocol-v1` on
+22 November 2026. Two later changes are recorded as deviations, each with its date and
+reason: a descriptor may have 1 to 8 words, not 2 to 6, and one review takes
+14 questions, not 20.
+
+**Results.** Table [[ref:hypotheses]] and Image [[ref:recall]] give the main
+results. The full tables are in Appendix [[ref:results]].
+
+[[TABLE: The hypotheses: differences of recall@10, in points {#hypotheses}]]
+
+| Test | Comparison | Difference | 95% interval | p, Holm |
+|---|---|---|---|---|
+| H1 fiction | `dense+descriptors` vs `dense` | −1.4 | −8.2 to +5.3 | 1.00 |
+| H1 non-fiction | the same | −4.3 | −11.1 to +1.9 | 0.75 |
+| H2 fiction | `dense+descriptors` vs `bm25+dense` | −16.8 | −23.1 to −10.6 | 0.001 |
+| H2 non-fiction | the same | −11.6 | −18.4 to −5.3 | 0.003 |
+| H3 | H1 gain, fiction vs non-fiction | +2.9 | −6.3 to +12.1 | 1.00 |
+| H4, secondary | H1 gain, interpretive vs factual | +7.8 | −1.4 to +17.0 | 0.12, not corrected |
+
+[[FIGURE: recall.png | Recall@10 by method and genre, with 95% intervals, 415 questions {#recall} | 9]]
+
+**Meaning.** Descriptors did not help: added to dense search, they changed
+recall@10 by −1.4 and −4.3 points, and both intervals include zero (H1).
+The method lost clearly to the usual hybrid in both genres (H2), and no
+difference between the genres was found (H3). `bm25+dense` found the source
+passage in the first 10 for 86.0% of the questions, and descriptors alone for
+41.4%. `all` reached 88.7%, but it needs the descriptors and their cost. One
+reason for the strong BM25 is in the data: on average, 60% of a question's
+words are in its source chunk. A real reader's questions may share fewer
+words. The result is negative, but it is valid, because the method was fixed
+before the data was seen.
+
+**Decision.** The Librarian searches with `bm25+dense`. It is a setting, and
+an admin can change it to `bm25` or `dense`. The Librarian calls no LLM, so
+it has no API cost and does not wait for one. `bm25` is the fallback when
+the model is not loaded.
+
+**When to show nothing.** Dense search always returns its nearest passages,
+even for a question no book is about. A manual test case found this: a
+nonsense question got three passages (section [[ref:testing]]). So a minimum
+score was measured, with the rule fixed before measuring: the lowest cosine
+that keeps 95% of a random half of the 415 answerable questions. That cosine
+is 0.529. Table [[ref:no-answer]] checks it on the other half and on 40 new
+questions that no book answers.
+
+[[TABLE: The minimum score 0.529, checked {#no-answer}]]
+
+| Questions | Result | Recall@10 of `bm25+dense` |
+|---|---|---|
+| Half a, 207, chose the score | 197 kept, 95.2% | 0.845 → 0.816 |
+| Half b, 208, checks it | 199 kept, 95.7% | 0.875 → 0.841 |
+| No answer in the books, 40 | 37 refused | — |
+
+The scores of the two kinds of question overlap, so no minimum refuses every
+question with no answer and keeps every other one. Three still get passages:
+“???”, “aaaaaaa”, and a question about the Harry Potter books.
+
+**Alternatives.** `dense+descriptors` was the plan, and the data rejected
+it. `all` was 2.7 points better than `bm25+dense`, but no hypothesis tested
+that difference, and it needs an LLM call for every passage of every new
+book. An LLM that writes the answer in its own words is left for after the
+diploma. The panel shows the passages themselves, so the reader can check
+them.
+
+## Containerization {#containers}
+
+**Context.** Libra must install with one command on a home computer, on
+`x86_64` or `arm64`, and run on Railway. The image holds a Python server, a
+built React client and the library that runs the embedding model.
+
+**Decision.** One image, built from `backend/Dockerfile` in four stages
+[@dockermultistage]. The first builds the client with Node. The second
+builds a wheel with the client inside. The third installs the dependencies
+from `uv.lock`. The fourth, the image itself, has no Node, no uv and no
+source code. The base is `python:3.12-slim`. The image is 561 MB on disk and
+133 MB to download. A rebuild after a server code change takes 3.4–4.5 s and
+adds a layer of 2.5 MB. The container runs as the user `libra`, not `root`.
+It has a health check on `/health` and a memory limit of 2 GiB in
+`docker-compose.yml`, and it keeps the database, the books and the model on
+one volume. Idle, the server uses 79 MiB; while it indexes books, up to
+719 MiB. The model, 0.21 GB, is downloaded at first use and unloaded after 5
+minutes without use. Secrets live only in `.env`, which Git ignores.
+
+**Alternatives.** Alpine was rejected: `onnxruntime`, which runs the model,
+has no package for Alpine's C library. The full `python:3.12` image is
+1,602 MB, against 177 MB for the slim one, and nothing needs its compilers. A
+one-stage build on the full image, kept only to be measured, gave 3,017 MB.
+Separate containers for the client and the database were rejected for the
+reasons in section [[ref:arch]]. A model built into the image would add
+0.21 GB to every download, also for users who never turn the Librarian on.
+
+## Testing {#testing}
+
+**Context.** Libra accepts untrusted files and passwords. Its main feature
+returns answers whose quality no pass/fail test can judge. So risk decides
+the depth: the upload, the sign-in and the search get the most tests.
+
+**Decision.** Five kinds of test (Table [[ref:tests]]), in the shape of the
+test pyramid: many fast tests at the bottom, few slow ones at the top
+[@vocke2018]. The three automated levels run in CI on every pull request. On
+`main`, GitHub refuses a merge until all three pass. Server tests have a coverage gate of 90%.
+Component tests run against the fake services. Browser tests run against a
+real server, and on `dev` with the real embedding model. Each new rule is
+checked by hand: break it, and see a test fail.
+
+[[TABLE: The tests on `dev`, 9 December 2026 {#tests}]]
+
+| Kind | Tool | Tests | Result |
+|---|---|---|---|
+| Server unit and API | pytest | 1,041 | 95.5% coverage |
+| Client components | Vitest, Testing Library | 808 in 89 files | All pass |
+| Browser, with a real server | Playwright, Chromium | 79 in 13 files | All pass in CI |
+| Manual cases | A written script, screenshots | 22 | 3 defects, fixed and retested |
+| Search quality | The experiment | 415 questions | Section [[ref:ai]] |
+
+The manual round on 3 December found three defects that the automated tests
+had missed: the same book uploaded twice, a year such as 99999, and a
+nonsense question that got “matching” passages. Each input is valid in form
+but wrong in meaning. Each defect was fixed with a test first, and the retest
+round on 7 December passed all 22 cases. The third defect led to the minimum
+score of section [[ref:ai]].
+
+**Alternatives.** Page objects were not used in the browser tests: shared
+fixtures (`conftest.py`, `auth.setup.ts`, `epub_factory.py`) keep the tests
+short at this size. Binary EPUB files were rejected as fixtures:
+`epub_factory.py` builds each book in code, so a broken variant is one
+argument away. The client's coverage is not measured yet (part 4).
+
+## Deployment {#deploy}
+
+Image [[ref:deployment]] shows where the code goes after a push. Every pull
+request runs CI. Railway has two environments [@railway]. Each builds
+`backend/Dockerfile` from its branch only after the branch's CI passes, and
+each has a volume at `/app/data`. `production` builds `main`. `dev` builds
+`dev` and runs the pre-defense demo. A merge into `main` that raises the
+version publishes a release: a tag, a GitHub Release, and the image
+`ghcr.io/eugene-chekan/libra` for `amd64` and `arm64`. A merge into `dev`
+publishes `libra-experimental`. At home, `docker compose up -d` pulls the
+image and starts one container. The two branches never share a database,
+because `dev` has migrations that `main` does not.
+
+[[FIGURE: deployment.png | Deployment: CI, the images, the two Railway environments and a home computer {#deployment}]]
+
+## Summary
+
+Libra is one service: a FastAPI server that also sends the React client, one
+SQLite file that holds the search index next to the books, and a background
+thread that indexes new books. Each decision above chose fewer moving parts
+for a household of a few readers, and each one names its limit.
+
+The experiment answered its question with a negative result. LLM-written
+descriptors did not help, and the method under test lost to the usual hybrid
+`bm25+dense` by 16.8 points in fiction and 11.6 in non-fiction. So the
+Librarian searches with `bm25+dense`, calls no LLM, and shows nothing below a
+measured minimum score. Part 4 says what is done fully, what partly, and how
+the built system differs from the requirements of part 2.
 
 # Retrospective
 
@@ -563,6 +892,8 @@ checked by automated tests and by the pre-defense demo.
 [[FIGURE: use-cases.png | Use case diagram, full size {#use-cases}]]
 
 [[FIGURE: sequence-uc1.png | System sequence diagram for UC-1, full size {#sequence}]]
+
+[[FIGURE: er.png | ER diagram of the database on `dev`, revision `d80ab505a009` {#er}]]
 
 # Appendix: Comparison of analogs {#analogs-appendix}
 
@@ -665,5 +996,57 @@ the pre-defense in this order: the Could story (US-1.4); the Should stories
 (US-1.3, US-3.3, US-4.3, US-4.5); then three optional analyses: the check of
 descriptor accuracy, the review of failed questions, and the analysis by
 question kind. Nothing promised in the topic application moves.
+
+# Appendix: Checklists, one per criterion {#checklists}
+
+[TODO: one table for each of the seven criteria, from the "requirements, one by one" table of each block. See "APPENDICES" in outline.md.]
+
+# Appendix: Experiment results in full {#results}
+
+The main run `2026-11-27-main`, on 415 questions: 208 in fiction and 207 in
+non-fiction. Recall@k is the share of questions whose source chunk is in the
+first k results. MRR@10 is the mean of 1 / rank, where a rank past 10 counts
+0.
+
+[[TABLE: Recall@5, recall@10 and MRR@10, by method and genre {#results-table}]]
+
+| Method | Genre | Recall@5 | Recall@10 | MRR@10 |
+|---|---|---|---|---|
+| `bm25` | all | 0.781 | 0.843 | 0.681 |
+| | fiction | 0.793 | 0.865 | 0.684 |
+| | non-fiction | 0.768 | 0.821 | 0.677 |
+| `dense` | all | 0.651 | 0.747 | 0.537 |
+| | fiction | 0.582 | 0.688 | 0.448 |
+| | non-fiction | 0.720 | 0.807 | 0.627 |
+| `bm25+dense` | all | 0.788 | 0.860 | 0.664 |
+| | fiction | 0.745 | 0.841 | 0.611 |
+| | non-fiction | 0.831 | 0.879 | 0.718 |
+| `descriptors` | all | 0.345 | 0.414 | 0.249 |
+| | fiction | 0.293 | 0.346 | 0.201 |
+| | non-fiction | 0.396 | 0.483 | 0.297 |
+| `dense+descriptors` | all | 0.627 | 0.718 | 0.486 |
+| | fiction | 0.611 | 0.673 | 0.461 |
+| | non-fiction | 0.643 | 0.763 | 0.511 |
+| `all` | all | 0.802 | 0.887 | 0.649 |
+| | fiction | 0.793 | 0.875 | 0.629 |
+| | non-fiction | 0.812 | 0.899 | 0.669 |
+
+The 40 hand-written questions and the 375 drafted ones order the methods
+differently (Table [[ref:sets]]). `bm25` leads the hand set and `all` the
+drafted set, and `dense` and `dense+descriptors` change places. On both
+sets, `descriptors` is last, and `dense+descriptors` is below `bm25+dense`. On average, 66%
+of the words of a hand-written question are in its source chunk, and 59% of
+a drafted one.
+
+[[TABLE: The methods by recall@10, on the hand set and the drafted set {#sets}]]
+
+| Place | Hand set, 40 | Recall@10 | Drafted set, 375 | Recall@10 |
+|---|---|---|---|---|
+| 1 | `bm25` | 0.975 | `all` | 0.877 |
+| 2 | `all` | 0.975 | `bm25+dense` | 0.853 |
+| 3 | `bm25+dense` | 0.925 | `bm25` | 0.829 |
+| 4 | `dense+descriptors` | 0.825 | `dense` | 0.763 |
+| 5 | `dense` | 0.600 | `dense+descriptors` | 0.707 |
+| 6 | `descriptors` | 0.425 | `descriptors` | 0.413 |
 
 [TODO: the other appendices, in the order the text first refers to them. See "APPENDICES" in outline.md.]
