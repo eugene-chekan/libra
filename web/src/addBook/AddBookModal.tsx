@@ -198,9 +198,7 @@ function ConfirmForm({ book, onDone }: { book: Book; onDone: () => void }) {
           <MoveToShelfButton
             shelves={shelves}
             currentShelfId={book.shelf_id}
-            onSelect={(shelfId) =>
-              setState.mutate({ rating: book.rating, progress: book.progress, shelf_id: shelfId })
-            }
+            onSelect={(shelfId) => setState.mutate({ shelf_id: shelfId })}
           />
         </div>
 
