@@ -45,7 +45,8 @@ FULL_WIDTH_CM, FULL_HEIGHT_CM = 16, 23
 NOTE_HEADING_PT = 14
 CAPTION_PT = 11
 INDENT_CM = 1.25
-APPENDIX_PREFIX = "П."
+# The guide writes "П.1.2", after "Приложение"; the note is in English, so "A" for "Appendix".
+APPENDIX_PREFIX = "A."
 
 # `[@key]`, `[@key, 135–137]` or `[@a; @b, 12]`: one or more sources, each with an optional page.
 CITE = re.compile(r"\[@[\w-]+(?:,[^;\]]*)?(?:\s*;\s*@[\w-]+(?:,[^;\]]*)?)*\]")
@@ -672,7 +673,7 @@ class NoteBuilder(Builder):
         self.doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
     def number_in_part(self, n):
-        """"1.2" in part 1, "П.1.2" in appendix 1, "2" outside a numbered part."""
+        """"1.2" in part 1, "A.1.2" in appendix 1, "2" outside a numbered part."""
         return f"{self.label}.{n}" if self.label else str(n)
 
     def figure_label(self):

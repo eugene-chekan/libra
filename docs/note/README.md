@@ -41,6 +41,9 @@ Everything `docs/ba/README.md` lists, and these:
   "Ibid.", or "Ibid., 194." for another page.
 - Write the citation before the period: `turnout [@norris].` The build moves
   the footnote number after the period and takes away the space.
+- Write curly quotation marks, “like this”, with a period or a comma inside
+  them: “moral choice under pressure.” The build does not change straight
+  ones.
 - `^[text]` is a footnote in your own words. Use it for an answer from an AI
   tool: the guide (appendix 5) puts those in a footnote, not in the list.
 - `[[REFERENCES]]` writes the list: only the sources the text cites, sorted by
@@ -54,7 +57,7 @@ Everything `docs/ba/README.md` lists, and these:
 - `# Appendix: Title` starts an appendix: "APPENDIX 1" at the top right of a
   new page, then the title.
 - A figure is "Image 1.2." under it. A table has "Table 1.2" at the right and
-  its title above it. The numbers count inside each part, and "П.1.2" inside
+  its title above it. The numbers count inside each part, and "A.1.2" inside
   appendix 1.
 
 ## The form, against guide section 7
@@ -69,7 +72,7 @@ Everything `docs/ba/README.md` lists, and these:
 | Subsection headings like a sentence, with the paragraph indent | 7.4 | Yes. Write them with no final period |
 | Numbering "2.", "2.3.", "1.4.2." | 7.5 | Yes, counted by the build |
 | "Image 1.2." under a figure; "Table 1.2" top right, title above | 7.6 | Yes |
-| Appendices: "APPENDIX 1" top right, a title, numbers "П.1.2" | 7.9 | Yes |
+| Appendices: "APPENDIX 1" top right, a title, numbers "П.1.2" | 7.9 | Yes, but in English: "A.1.2", for "Appendix" |
 | Citations as Chicago footnotes, 16th edition, "Ibid." for a repeat | 7.7 | Yes |
 | List in Chicago style, alphabetical, Cyrillic first, hanging indent 1.25 cm | 7.8 | Yes |
 | Title page of appendix 1, no number on it | appendix 1 | Yes, from the header of `note.md` |

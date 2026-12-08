@@ -147,7 +147,7 @@ def test_captions_are_numbered_within_the_part_and_the_appendix(built: Path) -> 
     assert "The methods" in text
     assert any(t.startswith("Image 1.1. A figure") for t in text)
     assert "APPENDIX 1" in text
-    assert any(t.startswith("Image П.1.1. In the appendix") for t in text)
+    assert any(t.startswith("Image A.1.1. In the appendix") for t in text)
 
 
 def test_the_list_holds_the_cited_sources_in_alphabetical_order(built: Path) -> None:

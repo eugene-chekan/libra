@@ -38,7 +38,7 @@ not count.
 
 | Part | Guide, pages | Budget, words | Source today | Words today |
 |---|---|---|---|---|
-| INTRODUCTION | 1–2 | 450–600 | `docs/ba/ba.md`, Introduction | 460 |
+| INTRODUCTION | 1–2 | 450–600 | **written** in `note.md` | 616 |
 | 1. ANALYTICAL PART | 5–6 | 1,500–1,800 | `docs/ba/ba.md`, Chapter 1 | 1,791 |
 | 2. SYSTEM REQUIREMENTS | 6–7 | 1,800–2,100 | `docs/ba/ba.md`, Chapter 2 | 2,680 |
 | 3. TECHNICAL IMPLEMENTATION | 9–10 | 2,700–3,000 | the six criterion blocks, the experiment | 20,000+ |
@@ -112,6 +112,15 @@ At least: ADR, API, BM25, CI, CPU, DBMS, EPUB, ER, FTS, HTTP, KPI, LLM, MRR,
 RAG, RRF, SQL, UI. Add each term the text cannot explain in one line.
 
 ### INTRODUCTION — 450–600 words
+
+**Written** in `note.md`: 616 words, exactly two pages in the built DOCX. Each
+of the six items is a paragraph with a bold label, not a subheading, so
+CONTENTS stays short. The goal and the objectives are word for word from the
+BA block. Calibre's AI features are left out to fit two pages; section 1.3
+covers them. Two sources were added for the methods: Efron (the bootstrap) and
+Holm (the correction).
+
+The plan it was written from:
 
 Source: the Introduction of `docs/ba/ba.md`. Guide 4.2 lists six items. Three
 are there, three are not.
@@ -297,7 +306,8 @@ alphabetical order, Cyrillic sources first. Hanging indent 1.25 cm.
 
 Each starts on a new page, "APPENDIX 1" top right, with a title. They are
 numbered in the order the text first refers to them (guide 7.9). Figures and
-tables inside are numbered "П.1.2". The order below is a guess at that order.
+tables inside are numbered "П.1.2"; the note is in English, so the build
+writes "A.1.2". The order below is a guess at that order.
 
 | Appendix | Required? | Source |
 |---|---|---|
@@ -362,7 +372,7 @@ retested, and the four blocks brought up to date with `dev`.
 
 | Week | Work |
 |---|---|
-| 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). Write INTRODUCTION; cut parts 1 and 2 from the BA block. Send parts 1–2 to the supervisor |
+| 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). Cut parts 1 and 2 from the BA block. Send parts 1–2 to the supervisor |
 | 14–20 Dec | Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams. Send part 3 |
 | 21–27 Dec | Part 4, CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
