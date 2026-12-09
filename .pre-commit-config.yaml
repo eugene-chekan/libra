@@ -54,12 +54,16 @@ repos:
       # fast here, but a per-commit gate encourages committing in tiny,
       # always-green steps, and a per-push one still stops a broken branch
       # from reaching the remote.
+      #
+      # It runs only when the pushed commits change Python code or the
+      # migrations' config. A push of docs, the client, or a version number
+      # (pyproject.toml and uv.lock) skips it; CI still runs the suite.
       - id: pytest
         name: pytest (backend)
         entry: uv run --project backend pytest
         language: system
         pass_filenames: false
-        always_run: true
+        files: ^backend/(.*\.py|alembic\.ini)$
         stages: [pre-push]
 
       # The client's counterpart, gated to push for the same reason. Not the
@@ -70,5 +74,7 @@ repos:
         entry: npm --prefix web test
         language: system
         pass_filenames: false
-        always_run: true
+        # Only when the pushed commits change the client, and not only its notes.
+        files: ^web/
+        exclude: \.md$
         stages: [pre-push]
