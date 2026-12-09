@@ -548,7 +548,7 @@ deployment. Appendix [[ref:checklists]] checks the requirements of each
 criterion one by one.
 
 The code is in a public repository [@librarepo]. The diploma's work is on
-the branch `dev`, version `0.3.0.dev5`. The branch `main` is the released
+the branch `dev`, version `0.3.0.dev6`. The branch `main` is the released
 product, version 0.2.8.
 
 ## Architecture and stack {#arch}
@@ -929,7 +929,7 @@ method to `bm25`; a larger set of real questions should decide the default.
   not loaded, not when the LLM is slow. A passage opens at its chapter, as
   US-4.2 asks, not at the passage itself as Image [[ref:mockup-reader]]
   shows: the chunker keeps no place inside a chapter.
-- **Not released.** The work is on `dev` (`0.3.0.dev5`); `main` still gives a
+- **Not released.** The work is on `dev` (`0.3.0.dev6`); `main` still gives a
   fixed reply.
 
 ## Technical compromises

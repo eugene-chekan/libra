@@ -2,7 +2,7 @@
 
 **Status:** outline, 2026-12-07; updated 2026-12-09. The INTRODUCTION is
 written, parts 1 and 2 are moved from the BA block into `note.md`, and parts
-3 and 4 are written against `dev` at 70fdd46 (version `0.3.0.dev5`). Since the first version: defects D-1, D-2 and D-3 are fixed and
+3 and 4 are written against `dev` at 70fdd46 (version `0.3.0.dev5`; US-4.2 came after, in 0bf0591, and `dev` is `0.3.0.dev6`). Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
