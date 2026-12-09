@@ -3,7 +3,6 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { bookLoadFailure, MISSING_BOOK, useBook } from '../book/useBook'
 import { bookPath, READER_CHAPTER, routes } from '../routes'
-import { useLibrarian } from '../librarian/LibrarianProvider'
 import { ErrorBlock } from '../widgets/ErrorBlock'
 import { AppearanceMenu } from './AppearanceMenu'
 import { loadAppearance, saveAppearance } from './appearance'
@@ -33,13 +32,6 @@ export function ReaderScreen() {
   const { id } = useParams()
   const bookId = Number(id)
   const [search] = useSearchParams()
-  const librarian = useLibrarian()
-
-  // The reader fills the window and has no way to the panel, so a passage that opens it closes it.
-  useEffect(() => {
-    if (librarian.isOpen) librarian.close()
-  }, [librarian])
-
   if (!Number.isInteger(bookId)) {
     return (
       <div className={styles.screen}>

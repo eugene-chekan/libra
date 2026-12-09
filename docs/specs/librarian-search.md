@@ -258,8 +258,9 @@ the experiment database and the model on a volume:
   opens there instead of the saved place, and keeps the saved place as its
   way back ("Back to where you were"). Pages turned before that are not
   saved, so the place where the reader stopped is never lost. The reader
-  fills the window, so it closes the panel. A reply with no `spine_index`
-  shows the chapter as plain text.
+  fills the window, so a click on the chapter link closes the panel. The
+  reader's own **Ask the librarian** button opens the panel over the book
+  (#278). A reply with no `spine_index` shows the chapter as plain text.
 
 ### 6. Indexing progress
 

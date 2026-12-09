@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -10,7 +10,7 @@ import { ApiError } from '../api/errors'
 import { fakeBook, fakeUser, FakeLibraApi } from '../api/FakeLibraApi'
 import { FakeLibrarianService } from '../librarian/FakeLibrarianService'
 import { LibrarianPanel } from '../librarian/LibrarianPanel'
-import { LibrarianProvider, useLibrarian } from '../librarian/LibrarianProvider'
+import { LibrarianProvider } from '../librarian/LibrarianProvider'
 import { LibrarianServiceProvider } from '../librarian/LibrarianServiceContext'
 import { createQueryClient } from '../queryClient'
 import { setViewportWidth } from '../test/viewport'
@@ -70,14 +70,6 @@ function renderReader(
       </QueryClientProvider>
     </ApiProvider>
   )
-}
-
-/** Opens the Librarian panel once, the way a reader has it open when they choose a passage. */
-function OpenLibrarian() {
-  const { open } = useLibrarian()
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
-  useEffect(open, [])
-  return <LibrarianPanel />
 }
 
 /** Comfortably longer than the write debounce, so a write would have happened by now. */
@@ -307,12 +299,14 @@ describe('ReaderScreen', () => {
     await waitFor(() => expect(reader.position().index).toBe(6))
   })
 
-  it('closes the Librarian panel, which would cover the book', async () => {
-    renderReader(new FakeBookReader(), signedInApi(), readerPath(1, 3), <OpenLibrarian />)
-
+  it('opens the Librarian panel from its bar, and the panel stays open', async () => {
+    renderReader(new FakeBookReader(), signedInApi(), readerPath(1), <LibrarianPanel />)
     await opened()
 
-    expect(screen.queryByRole('dialog', { name: 'Librarian' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask the librarian' }))
+    await settle(300)
+
+    expect(screen.getByRole('dialog', { name: 'Librarian' })).toBeInTheDocument()
   })
 
   it.each(['', '-1', '2.5', 'two'])('resumes as usual when the chapter is %j', async (chapter) => {
