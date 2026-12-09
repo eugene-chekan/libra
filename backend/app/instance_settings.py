@@ -20,8 +20,8 @@ MAX_PASSAGES = 10
 LIBRARIAN_METHOD = "librarian_method"
 # The search methods a library can use; each is a method of `rag.search`. Only the
 # experiment's books have chunk descriptors, so `dense+descriptors` finds the other books
-# by `dense` alone. It is here for the pre-defense demo.
-LIBRARIAN_METHODS = ("bm25", "dense", "bm25+dense", "dense+descriptors")
+# by `dense` alone. It is here for the pre-defense demo. Best first: pickers show this order.
+LIBRARIAN_METHODS = ("bm25+dense", "bm25", "dense", "dense+descriptors")
 # The methods that ask the LLM for each question's descriptors, so they need its key.
 LLM_METHODS = ("dense+descriptors",)
 

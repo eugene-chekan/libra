@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 
 import type { LibrarianMethod } from '../api/types'
 import { useBooks } from '../library/useBooks'
@@ -197,11 +197,13 @@ function MethodPicker({
   method: LibrarianMethod | undefined
   onChange: (method: LibrarianMethod) => void
 }) {
+  const id = useId()
   if (methods.length === 0 || method === undefined) return null
   return (
-    <label className={styles.methodLabel}>
-      Search
+    <div className={styles.methodLabel}>
+      <label htmlFor={id}>Search</label>
       <select
+        id={id}
         className={styles.methodSelect}
         value={method}
         onChange={(event) => onChange(event.target.value as LibrarianMethod)}
@@ -212,7 +214,7 @@ function MethodPicker({
           </option>
         ))}
       </select>
-    </label>
+    </div>
   )
 }
 

@@ -193,6 +193,11 @@
   max-height: 92px;
 }
 
+/* The composer's border is the focus ring here, so the global one would draw a second box. */
+.textarea:focus-visible {
+  outline: none;
+}
+
 .send {
   flex-shrink: 0;
   width: 32px;
