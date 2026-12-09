@@ -55,6 +55,18 @@ describe('ReaderBar', () => {
     expect(screen.queryByRole('button', { name: 'Text size and width' })).not.toBeInTheDocument()
   })
 
+  it.each(['Contents', 'Text size and width', 'Ask the librarian'])(
+    'names the %s button in a hint while the pointer is over it',
+    async (name) => {
+      const user = userEvent.setup()
+      renderBar()
+
+      await user.hover(screen.getByRole('button', { name }))
+
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(name)
+    }
+  )
+
   it('names the book and links back to it', () => {
     renderBar()
 
