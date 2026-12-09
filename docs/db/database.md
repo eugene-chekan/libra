@@ -242,7 +242,7 @@ the command line call it, so each rule exists in one place.
   constraints protect against every other writer, such as a script.
 
 **Level 3: the tests.** On `dev`, the backend has 867 test functions, which
-run as 1,048 cases, before every push and in CI. Four groups guard the database:
+run as 1,053 cases, before every push and in CI. Four groups guard the database:
 
 - `test_models_and_migrations_agree` fails when a table in the code is
   different from the table that the migrations build.

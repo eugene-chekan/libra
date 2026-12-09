@@ -548,8 +548,8 @@ deployment. Appendix [[ref:checklists]] checks the requirements of each
 criterion one by one.
 
 The code is in a public repository [@librarepo]. The diploma's work is on
-the branch `dev`, version `0.3.0.dev7`. The branch `main` is the released
-product, version 0.2.9.
+the branch `dev`, version `0.3.0.dev9`. The branch `main` is the released
+product, version 0.2.10.
 
 ## Architecture and stack {#arch}
 
@@ -642,8 +642,10 @@ keyboard and screen reader behaviour, restyled with Libra's own CSS
 The Librarian is a panel over any page, not a page of its own (Image
 [[ref:panel]]). The book's title opens the book's page under the panel, and
 the panel stays open. The chapter opens the reader at that chapter (US-4.2).
-The reader keeps the place where the reader stopped as its way back, and it
-closes the panel, because it fills the window. A “Search” list at the top of
+The reader keeps the place where the reader stopped as its way back. The
+click on the chapter closes the panel, because the reader fills the window;
+the speech bubble in the reader's bar opens it again over the book. Each icon
+button of the reader shows its name while the pointer is over it. A “Search” list at the top of
 the panel picks the method for the reader's own questions. It starts at the
 admin's method, and the browser remembers the pick in its own storage
 (`localStorage`). “New chat” starts an empty conversation; the old ones stay
@@ -810,7 +812,10 @@ one volume. Idle, the server uses 79 MiB; while it indexes books, up to
 1.6 GB to 2.29 GB, more than the 2 GiB limit. The vectors were read as about
 150,000 small objects at once. Reading them 1,000 rows at a time brought it to
 1,020 MB, measured on Linux. The model, 0.21 GB, is downloaded at first use and unloaded after 5
-minutes without use. Secrets live only in `.env`, which Git ignores.
+minutes without use. The unload also asks Linux to drop the pages of the
+model and the database from its file cache, which counts as the container's
+memory: after one Experiment search and the unload, the image used 106 MB
+instead of 669 MB. Secrets live only in `.env`, which Git ignores.
 
 **Alternatives.** Alpine was rejected: `onnxruntime`, which runs the model,
 has no package for Alpine's C library. The full `python:3.12` image is
@@ -834,12 +839,12 @@ Component tests run against the fake services. Browser tests run against a
 real server, and on `dev` with the real embedding model. Each new rule is
 checked by hand: break it, and see a test fail.
 
-[[TABLE: The tests on `dev`, version `0.3.0.dev7`, 9 December 2026 {#tests}]]
+[[TABLE: The tests on `dev`, version `0.3.0.dev9`, 9 December 2026 {#tests}]]
 
 | Kind | Tool | Tests | Result |
 |---|---|---|---|
-| Server unit and API | pytest | 1,048 | 95.6% coverage |
-| Client components | Vitest, Testing Library | 826 in 89 files | All pass |
+| Server unit and API | pytest | 1,053 | 95.6% coverage |
+| Client components | Vitest, Testing Library | 831 in 89 files | All pass |
 | Browser, with a real server | Playwright, Chromium | 80 in 13 files | All pass in CI |
 | Manual cases | A written script, screenshots | 22 | 3 defects, fixed and retested |
 | Search quality | The experiment | 415 questions | Section [[ref:ai]] |
@@ -891,8 +896,8 @@ the built system differs from the requirements of part 2.
 # Retrospective
 
 This part compares what part 2 planned with what was built and measured on
-`dev` at commit 70fdd46, and again after the changes up to a24fec0
-(`0.3.0.dev7`). Appendix [[ref:checklists]] checks each criterion
+`dev` at commit 70fdd46, and again after the changes up to ce0ad38
+(`0.3.0.dev9`). Appendix [[ref:checklists]] checks each criterion
 requirement by requirement.
 
 ## Results against the KPIs {#kpi-results}
@@ -947,7 +952,7 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
   BM25 + embeddings after 10 s (US-3.3). A passage opens at its chapter, as
   US-4.2 asks, not at the passage itself as Image [[ref:mockup-reader]]
   shows: the chunker keeps no place inside a chapter.
-- **Not released.** The work is on `dev` (`0.3.0.dev7`); `main` still gives a
+- **Not released.** The work is on `dev` (`0.3.0.dev9`); `main` still gives a
   fixed reply.
 
 ## Technical compromises
@@ -1144,7 +1149,7 @@ AI assistant table checks what the topic application promised for it.
 “Yes” means the requirement is met and described. “Partly” and “No” say
 what is missing, and part 4 says why. The state was checked against `dev` at
 commit 70fdd46, on 9 December 2026, and again later that day, after the
-changes up to a24fec0 (`0.3.0.dev7`). The code is on the branch `dev`. The
+changes up to ce0ad38 (`0.3.0.dev9`). The code is on the branch `dev`. The
 folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 
 [[TABLE: Business analysis {#check-ba}]]
@@ -1202,7 +1207,7 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | ESLint, Prettier, basic logging | CI fails on a lint error or a bad format; failed requests and crashes go to the console | Yes |
 | A global error handler, clear messages, 401, 403, 404 and 500 | `request()`, `ErrorBoundary`, `messageFor()`, `ErrorBlock` | Yes |
 | A loading state for every action | `Skeleton`; the streamed reply | Yes |
-| Unit tests of 3 or more key components | `LibrarianPanel`, `LoginScreen`, `BookEditForm`, `AddBookModal`; 826 tests in 89 files | Yes |
+| Unit tests of 3 or more key components | `LibrarianPanel`, `LoginScreen`, `BookEditForm`, `AddBookModal`; 831 tests in 89 files | Yes |
 | 1–2 end-to-end tests | `librarian.spec.ts`, `auth.spec.ts`; 80 tests in 13 files | Yes |
 | Forms, states and API logic tested | `BookEditForm.test.tsx`, `LibrarianPanel.test.tsx`, `HttpLibrarianService.test.ts` | Yes |
 | No inline styles without a reason; a CSS architecture | One CSS Module per component, shared values in `tokens.css`; 15 inline styles, each a value computed at run time | Yes |
@@ -1324,8 +1329,9 @@ a drafted one.
 # Appendix: User Guide {#guide}
 
 This guide is for the people who run Libra at home and read with it. It
-follows `dev`, version `0.3.0.dev7`, the version of this note. The pictures
-come from a fresh installation with four books from Standard Ebooks.
+follows `dev`, version `0.3.0.dev9`, the version of this note. The pictures
+come from a fresh installation of `0.3.0.dev7` with four books from Standard
+Ebooks; the screens in them have not changed since.
 
 ## Install Libra
 
@@ -1420,7 +1426,8 @@ The reader fills the window (Image [[ref:guide-reader]]). Turn pages with the
 arrows at the sides, with the arrow keys, or, on a phone, by tapping the left
 or right third of the page. The top bar shows the chapter, the page and how
 much of the book is read. Its buttons open the **Contents**, change the
-**Text size and width**, and **Ask the librarian**. Libra saves your place a
+**Text size and width**, and **Ask the librarian**. Hold the mouse pointer
+over a button to see its name. Libra saves your place a
 second after each page turn, so the book opens there the next time, on any
 device. **Back** returns to the book's page.
 

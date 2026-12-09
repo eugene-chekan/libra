@@ -519,9 +519,9 @@ being logged, and the rule for the level is in one place.
 
 The client has **82 test files with 731 component tests**, all passing on
 2026-11-24, and **74 end-to-end tests in 11 files**. On `dev`, with the
-Librarian's search and the Experiment page, it has **89 files with 826
+Librarian's search and the Experiment page, it has **89 files with 831
 component tests**, and **80 end-to-end tests in 13 files**, all passing on
-2026-12-09 (a24fec0, version `0.3.0.dev7`). CI runs the component
+2026-12-09 (ce0ad38, version `0.3.0.dev9`). CI runs the component
 tests, the type check, the lint and the format check on every pull request.
 
 **Four key components.** Each test file renders the component with the fake

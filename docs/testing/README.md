@@ -10,7 +10,7 @@ report in one place. The last section is the table "requirement → where it is
 |---|---|
 | Repository | https://github.com/eugene-chekan/libra (public, read access for everybody, full commit history) |
 | The tested code | the branch [`dev`](https://github.com/eugene-chekan/libra/tree/dev), commit `cdc9964` (version `0.3.0.dev2`) |
-| Since then | `dev` at `a24fec0` (version `0.3.0.dev7`), 9 December 2026: 1,048 server tests (1,045 passed, 3 skipped, 95.6% coverage), 826 client component tests in 89 files, 80 browser tests in 13 files, all passing. The report below keeps the numbers of its own run |
+| Since then | `dev` at `ce0ad38` (version `0.3.0.dev9`), 9 December 2026: 1,053 server tests (1,050 passed, 3 skipped, 95.6% coverage), 831 client component tests in 89 files, 80 browser tests in 13 files, all passing. The report below keeps the numbers of its own run |
 | Deployed copy | https://libra-dev.up.railway.app, built from `dev` after CI passes |
 | CI | [GitHub Actions, workflow "CI"](https://github.com/eugene-chekan/libra/actions/workflows/ci.yml): 329 runs since 29 July 2026 |
 | This page | the folder `docs/testing/` on the branch `docs/diploma` |

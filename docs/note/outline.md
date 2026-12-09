@@ -5,7 +5,12 @@ written, parts 1 and 2 are moved from the BA block into `note.md`, and parts
 3 and 4 are written against `dev` at 70fdd46, then brought up to a24fec0
 (`0.3.0.dev7`) later on 9 December: US-4.2 (#261), the method pick list,
 `dense+descriptors` and "New chat" (#264), and the vectors read in batches
-(#266). Since the first version: defects D-1, D-2 and D-3 are fixed and
+(#266). Then up to ce0ad38 (`0.3.0.dev9`, `main` 0.2.10): the file cache
+dropped on the idle unload (#273), the reader's Librarian button fixed and
+hints on its buttons (#279). **Length:** the main text is 28 pages (7–34),
+inside 20–30, but about 57,700 characters by the PDF's text, over the
+54,000 of guide 6.1. That count includes captions, tables, footnotes and
+page numbers; the text alone needs counting before any cut. Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
@@ -210,6 +215,15 @@ experiment cost about 0.08 USD). Section 3.6 gives the memory measured in
 #266. The block documents (`docs/backend/`, `docs/frontend/`,
 `docs/testing/`) still give the counts of 9 December.
 
+**Updated again on 9 December** for ce0ad38 (`0.3.0.dev9`): 1,053 server
+tests at 95.6% coverage (5,597 lines, 247 not run), 831 component tests in
+89 files, 80 browser tests in 13 files. Section 3.3 says that a chapter link
+closes the panel, the reader's button opens it again, and the reader's
+buttons show their names on hover (#279). Section 3.6 gives the memory after
+the unload with the file cache dropped: 106 MB instead of 669 MB (#273). The
+block documents and the DB block's DOCX have the new counts. Part 3 is now
+pages 21–31.
+
 The plan was:
 
 This is the part with the most new writing. Guide 5.1 wants the architecture
@@ -277,7 +291,7 @@ project's choice: why this, and what else was weighed.
 
 ### 4. RETROSPECTIVE — 450–600 words
 
-**Written on 9 December.** Pages 31–32 of the build, 1.6 pages. It opens
+**Written on 9 December.** Pages 32–33 of the build (31–32 before the update to `dev9`), 1.6 pages. It opens
 with the four KPIs measured, then what is done, what is partly done and why,
 the compromises, and a summary.
 
@@ -352,7 +366,7 @@ Compromises:
 
 ### CONCLUSION — 300–450 words
 
-**Written on 9 December.** Page 33 of the build, just under one page. An
+**Written on 9 December.** Page 34 of the build (33 before the update to `dev9`), just under one page. An
 opening that answers the goal, five numbered findings in the order of the
 objectives, then the answer to the research question, its limit (the
 questions were written from known passages) and the next steps after the
@@ -417,7 +431,7 @@ still to add, after them.
 | **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it |
 | Statements | **required**, last | BA "Statements", updated |
 
-**The User Guide** (done, appendix 7, pages 55–60). The plan was: for a reader, not an expert: install
+**The User Guide** (done, appendix 7, pages 56–61). The plan was: for a reader, not an expert: install
 with Docker, the first admin, upload a book, read it, send it to a Kindle,
 ask the Librarian, the admin's Librarian tab. Use screenshots of the real
 app, with English text.

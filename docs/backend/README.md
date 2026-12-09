@@ -113,7 +113,7 @@ From `backend/`:
 
 | Command | What it runs |
 |---|---|
-| `uv run pytest --cov` | All the tests (730 on `main`, 1,048 on `dev`), with the coverage of `app` and `rag`. Fails below 90% |
+| `uv run pytest --cov` | All the tests (730 on `main`, 1,053 on `dev`), with the coverage of `app` and `rag`. Fails below 90% |
 | `uv run ruff check .` | The linter |
 | `uv run ruff format --check .` | The formatter, checking only |
 
@@ -275,9 +275,9 @@ Every setting is listed in the main README, under
 statements in `app` and `rag`. CI runs it on every pull request, and fails
 below 90%.
 
-On `dev`, with the experiment and the Librarian, it runs **1,048 tests**
-(1,045 passed and 3 skipped on 9 December 2026, at a24fec0, version
-`0.3.0.dev7`) and measures **95.6%**. The
+On `dev`, with the experiment and the Librarian, it runs **1,053 tests**
+(1,050 passed and 3 skipped on 9 December 2026, at ce0ad38, version
+`0.3.0.dev9`) and measures **95.6%**. The
 3 skipped tests load the real embedding model; they run with
 `LIBRA_TEST_MODELS=1`. The Librarian's own modules are fully covered:
 **`app/librarian.py` and `app/routers/librarian.py` 100%, `rag/indexer.py`
