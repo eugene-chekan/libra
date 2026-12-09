@@ -7,15 +7,17 @@ written, parts 1 and 2 are moved from the BA block into `note.md`, and parts
 `dense+descriptors` and "New chat" (#264), and the vectors read in batches
 (#266). Then up to ce0ad38 (`0.3.0.dev9`, `main` 0.2.10): the file cache
 dropped on the idle unload (#273), the reader's Librarian button fixed and
-hints on its buttons (#279). **Length** (counted in the DOCX, 9 December,
-from INTRODUCTION up to REFERENCES): 28 pages (7–34), inside 20–30. Guide
-6.1 counts "printed characters with spaces": 56,446 with everything, 2,446
-over 54,000. Of these: body text 41,747, footnotes 6,675, tables 5,132,
-captions 2,823. Without the footnotes, 49,771. The guide does not say
-whether footnotes count. By part: introduction 5,568; part 1 12,055 (2,993
-of them footnotes); part 2 12,453; part 3 20,307; part 4 3,599; conclusion
-2,464. Part 3 is 11 pages against 9–10 in guide 3.1, but its last page
-(31) holds only 2 lines. Since the first version: defects D-1, D-2 and D-3 are fixed and
+hints on its buttons (#279). **Length** (counted in the DOCX from
+INTRODUCTION up to REFERENCES; guide 6.1 counts "printed characters with
+spaces" and does not say whether footnotes count, so they are counted): on
+9 December it was 56,446, over 54,000, and part 3 had 11 pages. The cut the
+same day removed repeats, mostly of the introduction and of other sections,
+and left **53,563**: body text 39,192, footnotes 6,510, tables 5,132,
+captions 2,729; 47,053 without the footnotes. By part: introduction 5,568;
+part 1 11,567; part 2 12,170; part 3 18,256; part 4 3,538; conclusion
+2,464. The main text is pages 7–33, 27 pages; part 3 is pages 21–30. Keep
+any new text inside 54,000: count the DOCX from INTRODUCTION up to
+REFERENCES, with the text of the tables, the captions and the footnotes. Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
@@ -224,10 +226,10 @@ experiment cost about 0.08 USD). Section 3.6 gives the memory measured in
 tests at 95.6% coverage (5,597 lines, 247 not run), 831 component tests in
 89 files, 80 browser tests in 13 files. Section 3.3 says that a chapter link
 closes the panel, the reader's button opens it again, and the reader's
-buttons show their names on hover (#279). Section 3.6 gives the memory after
-the unload with the file cache dropped: 106 MB instead of 669 MB (#273). The
-block documents and the DB block's DOCX have the new counts. Part 3 is now
-pages 21–31.
+buttons show their names on hover (#279; the hover sentence was cut again
+for length). Section 3.6 gives the memory after the unload with the file
+cache dropped: 106 MB instead of 669 MB (#273). The block documents and the
+DB block's DOCX have the new counts.
 
 The plan was:
 
@@ -296,7 +298,7 @@ project's choice: why this, and what else was weighed.
 
 ### 4. RETROSPECTIVE — 450–600 words
 
-**Written on 9 December.** Pages 32–33 of the build (31–32 before the update to `dev9`), 1.6 pages. It opens
+**Written on 9 December.** Pages 31–32 of the build, 1.6 pages. It opens
 with the four KPIs measured, then what is done, what is partly done and why,
 the compromises, and a summary.
 
@@ -371,7 +373,7 @@ Compromises:
 
 ### CONCLUSION — 300–450 words
 
-**Written on 9 December.** Page 34 of the build (33 before the update to `dev9`), just under one page. An
+**Written on 9 December.** Page 33 of the build, just under one page. An
 opening that answers the goal, five numbered findings in the order of the
 objectives, then the answer to the research question, its limit (the
 questions were written from known passages) and the next steps after the
@@ -436,7 +438,7 @@ still to add, after them.
 | **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it |
 | Statements | **required**, last | BA "Statements", updated |
 
-**The User Guide** (done, appendix 7, pages 56–61). The plan was: for a reader, not an expert: install
+**The User Guide** (done, appendix 7, pages 55–60). The plan was: for a reader, not an expert: install
 with Docker, the first admin, upload a book, read it, send it to a Kindle,
 ask the Librarian, the admin's Librarian tab. Use screenshots of the real
 app, with English text.

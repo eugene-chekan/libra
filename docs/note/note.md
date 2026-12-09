@@ -150,9 +150,7 @@ A reader guesses which book holds the answer, opens it in a reader app that
 searches one book by keyword (Libra's reader cannot), and guesses the author's
 words. If nothing is found, they try other words and other books, then give up
 or ask a general chatbot, which answers from memory (Image [[ref:as-is]]; full
-size in Appendix [[ref:diagrams]]). Builders of RAG tools, for their part,
-usually store text embeddings in a vector database by default: rarely measured
-on their kind of text, and almost never on fiction (section [[ref:sources]]).
+size in Appendix [[ref:diagrams]]).
 
 [[FIGURE: as-is.png | AS-IS process: a reader looks for the answer to a question about a book (UML activity) {#as-is} | 9]]
 
@@ -163,9 +161,8 @@ on their kind of text, and almost never on fiction (section [[ref:sources]]).
 2. **AI tools answer from memory.** A general chatbot cannot see the reader's
    books, and Calibre's AI sees only metadata or the selected text, so their
    answers cannot be checked against the text [@calibrewhatsnew; @calibrellm].
-3. **A Librarian built on an unmeasured retriever inherits its misses.** When
-   the retriever misses, the LLM answers without the passage, and the reader
-   cannot tell.
+3. **A Librarian built on an unmeasured retriever inherits its misses**, and
+   the reader cannot see them.
 
 ### TO-BE process
 
@@ -220,8 +217,7 @@ similar idea?”).
 measures when each question has one known correct passage [@thakur2021]. For
 two systems on the same questions, Smucker et al. recommend paired
 randomisation tests and bootstrap intervals [@smucker2007]. *Conclusion:* the
-experiment reports Recall@5, Recall@10 and MRR@10 with paired bootstrap
-intervals, randomisation tests and the Holm correction (Epic E5).
+experiment uses these measures and tests (Epic E5).
 
 Part 2 follows the BABOK Guide for stakeholder analysis and traceability
 [@babok], and writes user stories in Cohn's form [@cohn2004].
@@ -262,9 +258,7 @@ opens its source (US-4.1, US-4.2). From AnythingLLM: one pool of all the books,
 searched together on the reader's own server, with embeddings as the baseline
 method. From Calibre: the LLM is optional, and search still works without it
 (NFR-07). From Calibre-Web and Kavita: a self-hosted web library that the
-household already uses, so the books are never uploaded again. Libra does not
-take NotebookLM's cloud storage, AnythingLLM's separate copy of the documents,
-or the answers from the model's memory that Calibre's AI gives.
+household already uses, so the books are never uploaded again.
 
 ## Summary {#summary-1}
 
@@ -320,9 +314,8 @@ Table [[ref:kpi]] gives the four KPIs that measure these goals.
 Nine stakeholders were found. Table [[ref:stakeholders]] in Appendix
 [[ref:requirements]] gives the interest and influence of each, and Image
 [[ref:matrix]] in Appendix [[ref:diagrams]] places them on an
-influence/interest matrix. High influence: the household administrator, who
-decides whether search is turned on and pays for it; the author, as developer
-and as researcher; the supervisor; and the committee. The reader has medium
+influence/interest matrix. High influence: the household administrator, the
+author, the supervisor and the committee. The reader has medium
 influence. The Kindle owner, DeepSeek and Standard Ebooks have low influence.
 
 **System users (actors):** Reader, Household administrator, Researcher, and,
@@ -530,21 +523,17 @@ limited to the retrieval layer, the experiment and the panel, five epics and
 22 user stories, two use cases, ten measurable non-functional requirements,
 the legal basis for the new personal data, and six risks.
 
-The result is checked against the KPIs of Table [[ref:kpi]]: **KPI-1** by the
-frozen experiment protocol, **KPI-2** by timing 100 searches, **KPI-3** by the
-token usage saved with every LLM response, and **KPI-4** by the same run and
-live at the pre-defense. The acceptance criteria of the Must stories are
-checked by automated tests and by the pre-defense demo.
+The result is checked against the KPIs of Table [[ref:kpi]], and the
+acceptance criteria of the Must stories by automated tests and the
+pre-defense demo.
 
 # Technical implementation
 
-This part describes how Libra and its Librarian were built. Section
-[[ref:arch]] gives the architecture and the stack. Sections [[ref:backend]]
+Sections [[ref:backend]]
 to [[ref:testing]] take one claimed criterion each, in the form of an
 architecture decision record (ADR): the context, the decision, and the
 alternatives that were weighed [@nygard2011]. Business analysis, the seventh
-criterion, is parts 1 and 2. Section [[ref:deploy]] describes the
-deployment. Appendix [[ref:checklists]] checks the requirements of each
+criterion, is parts 1 and 2. Appendix [[ref:checklists]] checks the requirements of each
 criterion one by one.
 
 The code is in a public repository [@librarepo]. The diploma's work is on
@@ -583,15 +572,10 @@ source.
 | Tests | pytest, Vitest and Testing Library, Playwright |
 | Delivery | Docker, GitHub Actions, GitHub Container Registry, Railway |
 
-The `rag` package is the core of the diploma. It cuts a book into chunks,
-stores each chunk with its BM25 entry and its vector, and ranks the chunks
-by each method. The experiment and the Librarian call the same `search()`
-function, so the numbers of the experiment describe the code a reader uses.
-
 ## Back-end {#backend}
 
-**Context.** The server existed before the diploma: accounts, books,
-shelves, notes, reading progress and Kindle delivery. The diploma adds the
+**Context.** The server existed before the diploma (section
+[[ref:current]]). The diploma adds the
 retrieval layer and the Librarian's reply. The reply must find passages in a
 few seconds, also while new books are being indexed, and it must not block
 other requests.
@@ -633,9 +617,8 @@ calls one of three services: `LibraApi`, `LibrarianService` or
 The fake follows the server's rules, so every component test runs with no
 server. Server data lives in the TanStack Query cache [@tanstackquery]. Only
 the session and the Librarian's conversation are global client state, in two
-React contexts. The reading page follows the same rule since 8 December: its
-logic moved into two hooks, `useOpenBook` and `useReadingPlace`, and the page
-only draws. The base components come from Radix UI, which gives correct
+React contexts. The reading page keeps its logic in two hooks,
+`useOpenBook` and `useReadingPlace`, and only draws. The base components come from Radix UI, which gives correct
 keyboard and screen reader behaviour, restyled with Libra's own CSS
 [@radix].
 
@@ -644,14 +627,13 @@ The Librarian is a panel over any page, not a page of its own (Image
 the panel stays open. The chapter opens the reader at that chapter (US-4.2).
 The reader keeps the place where the reader stopped as its way back. The
 click on the chapter closes the panel, because the reader fills the window;
-the speech bubble in the reader's bar opens it again over the book. Each icon
-button of the reader shows its name while the pointer is over it. A “Search” list at the top of
+the speech bubble in the reader's bar opens it again over the book. A “Search” list at the top of
 the panel picks the method for the reader's own questions. It starts at the
 admin's method, and the browser remembers the pick in its own storage
 (`localStorage`). “New chat” starts an empty conversation; the old ones stay
 saved.
 
-[[FIGURE: librarian-panel.png | The Librarian panel over the library on `dev`, version `0.3.0.dev7`: the “Search” list and “New chat” at the top; a nonsense question gets no passage, and a real question gets passages with their book and chapter {#panel} | 15]]
+[[FIGURE: librarian-panel.png | The Librarian panel: the “Search” list and “New chat” at the top; a nonsense question gets no passage, a real one gets passages with their book and chapter {#panel} | 15]]
 
 **Alternatives.** Redux and Zustand were rejected. Almost all state is
 server data, which the query cache already keeps and refreshes, and a store
@@ -691,9 +673,6 @@ Only the server opens the file, and that is its only protection.
 
 ## AI assistant: search and the experiment {#ai}
 
-This is the research part of the work. It asks whether descriptors help, and
-the answer decides how the Librarian searches.
-
 **Context.** The plan was to search with LLM-written semantic descriptors:
 eight short phrases for each passage, matched with five phrases for the
 question. A reader's question and the passage that answers it often share no
@@ -701,10 +680,9 @@ words [@furnas1987], and descriptors could bridge that gap. But they cost an
 LLM call for every passage of every book, so the method had to beat cheaper
 ones.
 
-**Research question.** Do descriptors help find the passage that answers a
-question, compared with BM25, text embeddings and their usual hybrid? Four
-hypotheses were tested on recall@10, the share of questions whose source
-passage is in the first 10 results (Table [[ref:hypotheses]]).
+**Research question.** The four hypotheses of the introduction were tested on
+recall@10, the share of questions whose source passage is in the first 10
+results (Table [[ref:hypotheses]]).
 
 **Method.** 40 public-domain books from Standard Ebooks, 20 fiction and 20
 non-fiction, were cut into 9,476 chunks of about 250 words. Each of the 415
@@ -714,16 +692,13 @@ an LLM and reviewed by the author. Six methods scored every chunk exactly:
 [@cormack2009]. `dense+descriptors` was the method under test, and
 `bm25+dense` the baseline; `all` fuses all three. The embedding model was
 `bge-base-en-v1.5` [@xiao2023], and DeepSeek wrote the descriptors at
-temperature 0. Recall@5, recall@10 and MRR@10 were measured, with paired
-bootstrap intervals [@efron1993] and randomisation tests [@smucker2007], and
-the Holm correction over the five main tests [@holm1979].
+temperature 0. Recall@5, recall@10 and MRR@10 were measured, with the paired
+statistics named in the introduction.
 
 **Criteria fixed in advance.** A protocol fixed the books, the chunks, the
 prompts, the methods, the hypotheses and the statistics before any result
 existed. It was frozen as the git tag `experiment-protocol-v1` on
-22 November 2026. Two later changes are recorded as deviations, each with its date and
-reason: a descriptor may have 1 to 8 words, not 2 to 6, and one review takes
-14 questions, not 20.
+22 November 2026. Two small later changes are recorded as dated deviations.
 
 **Results.** Table [[ref:hypotheses]] and Image [[ref:recall]] give the main
 results. The full tables are in Appendix [[ref:results]].
@@ -746,7 +721,7 @@ recall@10 by −1.4 and −4.3 points, and both intervals include zero (H1).
 The method lost clearly to the usual hybrid in both genres (H2), and no
 difference between the genres was found (H3). `bm25+dense` found the source
 passage in the first 10 for 86.0% of the questions, and descriptors alone for
-41.4%. `all` reached 88.7%, but it needs the descriptors and their cost. One
+41.4%. One
 reason for the strong BM25 is in the data: on average, 60% of a question's
 words are in its source chunk. A real reader's questions may share fewer
 words. The result is negative, but it is valid, because the method was fixed
@@ -756,11 +731,9 @@ before the data was seen.
 no LLM, so it has no API cost and does not wait for one. `bm25` is the
 fallback when the model is not loaded. An admin can set `bm25`, `dense` or,
 while an LLM key is stored, `dense+descriptors`, and a reader can pick any of
-them in the panel. `dense+descriptors` is there so that the method under test
-can be shown and compared at the defense. A new question then costs one LLM
-call, of about 0.0002 USD and up to 30 s. The call comes after the
-minimum-score check, and the last 256 answers are kept, so a repeated
-question costs nothing. Only the 40 test books have chunk descriptors; any
+them in the panel, so the method under test can be shown at the defense. A
+new question then costs one LLM call, of about 0.0002 USD and up to 30 s; a
+repeated one costs nothing. Only the 40 test books have chunk descriptors; any
 other book is found by the `dense` half alone. When the LLM gives no
 descriptors, the search falls back to `dense`, and the reply says why.
 
@@ -781,8 +754,7 @@ questions that no book answers.
 | No answer in the books, 40 | 37 refused | — |
 
 The scores of the two kinds of question overlap, so no minimum refuses every
-question with no answer and keeps every other one. Three still get passages:
-“???”, “aaaaaaa”, and a question about the Harry Potter books.
+question with no answer and keeps every other one.
 
 **Alternatives.** `dense+descriptors` was the plan, and the data rejected
 it. `all` was 2.7 points better than `bm25+dense`, but no hypothesis tested
@@ -807,15 +779,12 @@ adds a layer of 2.5 MB. The container runs as the user `libra`, not `root`.
 It has a health check on `/health` and a memory limit of 2 GiB in
 `docker-compose.yml`, and it keeps the database, the books and the model on
 one volume. Idle, the server uses 79 MiB; while it indexes books, up to
-719 MiB. With the 40 test books and their descriptor index loaded, it used
-1,465 MB, and on Railway one search on the Experiment page took it from
-1.6 GB to 2.29 GB, more than the 2 GiB limit. The vectors were read as about
-150,000 small objects at once. Reading them 1,000 rows at a time brought it to
-1,020 MB, measured on Linux. The model, 0.21 GB, is downloaded at first use and unloaded after 5
-minutes without use. The unload also asks Linux to drop the pages of the
-model and the database from its file cache, which counts as the container's
-memory: after one Experiment search and the unload, the image used 106 MB
-instead of 669 MB. Secrets live only in `.env`, which Git ignores.
+719 MiB. On Railway, one Experiment search over the 40 test books went past
+the 2 GiB limit, to 2.29 GB, because the vectors were read as about 150,000
+small objects at once; reading 1,000 rows at a time brought it to 1,020 MB.
+The model, 0.21 GB, is downloaded at first use and unloaded after 5 idle
+minutes, together with its file cache: after one Experiment search and the
+unload, the container uses 106 MB instead of 669 MB. Secrets live only in `.env`, which Git ignores.
 
 **Alternatives.** Alpine was rejected: `onnxruntime`, which runs the model,
 has no package for Alpine's C library. The full `python:3.12` image is
@@ -873,8 +842,8 @@ version publishes a release: a tag, a GitHub Release, and the image
 `ghcr.io/eugene-chekan/libra` for `amd64` and `arm64`. A merge into `dev`
 publishes `libra-experimental`. At home, `docker compose up -d` pulls the
 image and starts one container. The two branches never share a database,
-because `dev` has migrations that `main` does not. Appendix [[ref:guide]] is the User
-Guide: how to install Libra at home and use it.
+because `dev` has migrations that `main` does not. Appendix [[ref:guide]] is
+the User Guide.
 
 [[FIGURE: deployment.png | Deployment: CI, the images, the two Railway environments and a home computer {#deployment}]]
 
@@ -885,20 +854,15 @@ SQLite file that holds the search index next to the books, and a background
 thread that indexes new books. Each decision above chose fewer moving parts
 for a household of a few readers, and each one names its limit.
 
-The experiment answered its question with a negative result. LLM-written
-descriptors did not help, and the method under test lost to the usual hybrid
-`bm25+dense` by 16.8 points in fiction and 11.6 in non-fiction. So the
-Librarian searches with `bm25+dense` by default, calls no LLM for it, and
-shows nothing below a measured minimum score. The method under test stays a
-choice in the panel, so it can be shown live. Part 4 says what is done fully, what partly, and how
+The experiment gave a negative result, so the Librarian searches with
+`bm25+dense` and shows nothing below a measured minimum score. Part 4 says what is done fully, what partly, and how
 the built system differs from the requirements of part 2.
 
 # Retrospective
 
 This part compares what part 2 planned with what was built and measured on
 `dev` at commit 70fdd46, and again after the changes up to ce0ad38
-(`0.3.0.dev9`). Appendix [[ref:checklists]] checks each criterion
-requirement by requirement.
+(`0.3.0.dev9`).
 
 ## Results against the KPIs {#kpi-results}
 
