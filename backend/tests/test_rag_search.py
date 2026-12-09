@@ -181,6 +181,19 @@ def test_an_empty_index_is_refused(session: Session, settings: Settings) -> None
         VectorIndex.load(session, settings.embedding_model)
 
 
+def test_vectors_read_in_several_batches_keep_their_order(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    texts = [f"ship number {i}" for i in range(5)]
+    ids = add_chunks(session, texts)
+    monkeypatch.setattr("rag.search.LOAD_BATCH", 2)
+
+    vectors = VectorIndex.load(session, "m")
+
+    assert vectors.ids.tolist() == ids
+    np.testing.assert_array_equal(vectors.matrix, embed_passages(FakeEmbedder(), texts))
+
+
 def test_search_rejects_an_unknown_method(session: Session) -> None:
     add_chunks(session, ["the ship"])
     vectors = VectorIndex.load(session, "m")
@@ -255,6 +268,23 @@ def test_a_chunk_with_more_descriptors_than_another_is_grouped_right(session: Se
     assert index.top(np.stack([unit(1, 0, 0)]))[0] == ids[1]
     assert list(index.chunk_ids) == ids
     assert list(index.starts) == [0, 1, 4]
+
+
+def test_a_chunk_split_between_batches_is_grouped_right(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With two rows a batch, the second chunk's three descriptors span two batches."""
+    ids = add_chunks(session, ["a", "b", "c"])
+    rows = [[unit(0, 1, 0)], [unit(0, 1, 0), unit(0, 1, 0), unit(1, 0, 0)], [unit(0, 0, 1)]]
+    for chunk_id, vectors in zip(ids, rows, strict=True):
+        add_descriptors(session, chunk_id, vectors)
+    monkeypatch.setattr("rag.search.LOAD_BATCH", 2)
+
+    index = DescriptorIndex.load(session, "v1", "m")
+
+    assert list(index.chunk_ids) == ids
+    assert list(index.starts) == [0, 1, 4]
+    np.testing.assert_array_equal(index.matrix, np.stack([v for group in rows for v in group]))
 
 
 def test_descriptor_ties_go_to_the_lower_chunk_id(session: Session) -> None:
