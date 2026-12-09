@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Citation, LibrarianMessage } from '../api/types'
 import { bookPath, readerPath } from '../routes'
 import { Icon } from '../widgets/Icon'
+import { useLibrarian } from './LibrarianProvider'
 import styles from './MessageBubble.module.css'
 
 /** A reply's passages, best first; a reply stored before the list holds one `citation`. */
@@ -12,6 +13,8 @@ export function citationsOf(meta: LibrarianMessage['meta']): Citation[] {
 
 /** One turn in the conversation: the reader's own, or the librarian's. */
 export function MessageBubble({ message }: { message: LibrarianMessage }) {
+  const { close } = useLibrarian()
+
   if (message.role === 'user') {
     return <div className={styles.reader}>{message.content}</div>
   }
@@ -42,6 +45,8 @@ export function MessageBubble({ message }: { message: LibrarianMessage }) {
                 to={readerPath(citation.book_id, citation.spine_index)}
                 className={styles.chapter}
                 aria-label={`${citation.chapter_title ?? 'Open'} in the reader`}
+                // The reader fills the window, so the panel would cover the book.
+                onClick={close}
               >
                 {citation.chapter_title ?? 'Open in the reader'}
               </Link>

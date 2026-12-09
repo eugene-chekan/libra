@@ -15,6 +15,7 @@ import {
 } from '../api/FakeLibraApi'
 import type { Conversation } from '../api/types'
 import { createQueryClient } from '../queryClient'
+import { routes } from '../routes'
 import { FakeLibrarianService } from './FakeLibrarianService'
 import { LibrarianPanel } from './LibrarianPanel'
 import { LibrarianProvider, useLibrarian } from './LibrarianProvider'
@@ -74,6 +75,7 @@ function renderPanel({
               <Routes>
                 <Route path="/library" element={<div>Library page</div>} />
                 <Route path="/books/:id" element={<div>Book page</div>} />
+                <Route path={routes.reader} element={<div>Reader</div>} />
               </Routes>
             </LibrarianProvider>
           </LibrarianServiceProvider>
@@ -203,6 +205,19 @@ describe('LibrarianPanel', () => {
 
     expect(await screen.findByText('Book page')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Librarian' })).toBeInTheDocument()
+  })
+
+  it('opens the reader from a chapter link, and closes the panel over it', async () => {
+    const user = userEvent.setup()
+    renderPanel({ books: [{ id: 1, title: 'Dune' }] })
+
+    await user.click(screen.getByRole('button', { name: 'What should I read next?' }))
+    await user.click(await screen.findByRole('link', { name: 'Open in the reader' }))
+
+    expect(await screen.findByText('Reader')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Librarian' })).not.toBeInTheDocument()
+    )
   })
 
   it('shows the unavailable error card, with a Try again button', async () => {

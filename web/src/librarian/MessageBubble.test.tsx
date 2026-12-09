@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { LibrarianMessage } from '../api/types'
 import { bookPath, readerPath } from '../routes'
+import { FakeLibrarianService } from './FakeLibrarianService'
+import { LibrarianProvider } from './LibrarianProvider'
+import { LibrarianServiceProvider } from './LibrarianServiceContext'
 import { MessageBubble } from './MessageBubble'
 
 function reply(meta: LibrarianMessage['meta']): LibrarianMessage {
@@ -13,7 +16,11 @@ function reply(meta: LibrarianMessage['meta']): LibrarianMessage {
 function renderBubble(message: LibrarianMessage) {
   render(
     <MemoryRouter>
-      <MessageBubble message={message} />
+      <LibrarianServiceProvider service={new FakeLibrarianService()}>
+        <LibrarianProvider>
+          <MessageBubble message={message} />
+        </LibrarianProvider>
+      </LibrarianServiceProvider>
     </MemoryRouter>
   )
 }
