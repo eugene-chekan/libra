@@ -73,7 +73,8 @@ export class FakeLibrarianService implements LibrarianService {
 
     const book = this.books[0]
     const { text, citable } = scriptFor(content.toLowerCase(), book)
-    const citation = citable && book ? { book_id: book.id, title: book.title } : null
+    const citation =
+      citable && book ? { book_id: book.id, title: book.title, spine_index: 0 } : null
 
     yield { type: 'tool_status', status: 'searching', label: 'Searching your library…' }
     const summary = `Searched your library · ${this.books.length} book${this.books.length === 1 ? '' : 's'}`

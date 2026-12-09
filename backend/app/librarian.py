@@ -119,6 +119,7 @@ def generate_reply(session: Session, settings: Settings, question: str) -> Itera
             "book_id": book.id,
             "title": book.title,
             "chapter_title": chunk.chapter_title,
+            "spine_index": chunk.spine_index,
             "excerpt": excerpt(chunk.text),
         }
 

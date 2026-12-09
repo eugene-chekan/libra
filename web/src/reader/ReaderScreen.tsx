@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { bookLoadFailure, MISSING_BOOK, useBook } from '../book/useBook'
-import { bookPath, routes } from '../routes'
+import { bookPath, READER_CHAPTER, routes } from '../routes'
+import { useLibrarian } from '../librarian/LibrarianProvider'
 import { ErrorBlock } from '../widgets/ErrorBlock'
 import { AppearanceMenu } from './AppearanceMenu'
 import { loadAppearance, saveAppearance } from './appearance'
@@ -22,10 +23,22 @@ import { useReadingPlace } from './useReadingPlace'
 /** How much of each edge turns a page. A third either side, leaving the middle alone. */
 const TAP_ZONE = 1 / 3
 
+/** A spine index from the path, or null when it is missing or not a whole number from zero. */
+function chapterFrom(value: string | null): number | null {
+  return value !== null && /^\d+$/.test(value) ? Number(value) : null
+}
+
 /** `/books/:id/read` — the whole window, with no application furniture. */
 export function ReaderScreen() {
   const { id } = useParams()
   const bookId = Number(id)
+  const [search] = useSearchParams()
+  const librarian = useLibrarian()
+
+  // The reader fills the window and has no way to the panel, so a passage that opens it closes it.
+  useEffect(() => {
+    if (librarian.isOpen) librarian.close()
+  }, [librarian])
 
   if (!Number.isInteger(bookId)) {
     return (
@@ -39,16 +52,16 @@ export function ReaderScreen() {
     )
   }
 
-  return <BookOnScreen bookId={bookId} />
+  return <BookOnScreen bookId={bookId} chapter={chapterFrom(search.get(READER_CHAPTER))} />
 }
 
-function BookOnScreen({ bookId }: { bookId: number }) {
+function BookOnScreen({ bookId, chapter }: { bookId: number; chapter: number | null }) {
   const reader = useBookReader()
   const isPhone = useIsPhone()
   const book = useBook(bookId)
   const host = useRef<HTMLDivElement>(null)
   const { open, failure, retry } = useOpenBook(bookId, host)
-  const place = useReadingPlace(bookId, open)
+  const place = useReadingPlace(bookId, open, chapter)
   const { position, returnTo, next: goNext, previous: goPrevious } = place
 
   const [panel, setPanel] = useState<'contents' | 'appearance' | null>(null)

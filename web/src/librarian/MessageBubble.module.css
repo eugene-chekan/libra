@@ -123,3 +123,9 @@
   font-size: 12px;
   opacity: 0.75;
 }
+
+/* A reply that knows the passage's spine item links its chapter to the reader. */
+a.chapter {
+  color: var(--libra-accent);
+  opacity: 1;
+}

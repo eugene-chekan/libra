@@ -187,6 +187,8 @@ export interface Citation {
   book_id: number
   title: string
   chapter_title?: string | null
+  /** The passage's spine item, counting from zero; missing in a reply stored before it was kept. */
+  spine_index?: number
   excerpt?: string
 }
 

@@ -19,7 +19,7 @@ const NOWHERE: ReaderPosition = {
 /** Where the reader is, and every way of moving that the screen offers. */
 export interface ReadingPlace {
   position: ReaderPosition
-  /** The page a link inside the book left, while the reader is still away from it. */
+  /** The place a link left, while the reader is still away from it. */
   returnTo: ReaderPosition | null
   next(): void
   previous(): void
@@ -35,10 +35,16 @@ export interface ReadingPlace {
  *
  * Opening a book is not a move, so a resume never overwrites the place it restores. Neither is a
  * page turned while a link has taken the reader away, so the book still opens where they left.
+ * Opening at a chapter counts as such a link: the saved place stays, as the way back.
  *
  * @param open The book once it is open, or null before. A new value is a new open: it resumes.
+ * @param chapter A spine index to open at instead of the saved place, or null.
  */
-export function useReadingPlace(bookId: number, open: OpenBook | null): ReadingPlace {
+export function useReadingPlace(
+  bookId: number,
+  open: OpenBook | null,
+  chapter: number | null = null
+): ReadingPlace {
   const reader = useBookReader()
   const book = useBook(bookId)
   const { mutate: writeProgress } = useWriteProgress(bookId)
@@ -55,9 +61,14 @@ export function useReadingPlace(bookId: number, open: OpenBook | null): ReadingP
   useEffect(() => {
     if (!open || resumed.current === open) return
     resumed.current = open
-    if (savedMark !== null) void reader.goTo(savedMark)
+    if (chapter !== null) {
+      void reader.goToChapter(chapter).then(() => {
+        if (savedMark !== null)
+          setReturnTo({ ...NOWHERE, mark: savedMark, progress: savedProgress })
+      })
+    } else if (savedMark !== null) void reader.goTo(savedMark)
     else if (savedProgress > 0) void reader.goToProgress(savedProgress)
-  }, [open, savedMark, savedProgress, reader])
+  }, [open, chapter, savedMark, savedProgress, reader])
 
   useEffect(() => {
     if (!open) return

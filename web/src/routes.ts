@@ -20,9 +20,13 @@ export function bookPath(id: number): string {
   return `/books/${id}`
 }
 
-/** Where the Read button goes. */
-export function readerPath(id: number): string {
-  return `/books/${id}/read`
+/** The reader's search parameter that names a spine item to open at, counting from zero. */
+export const READER_CHAPTER = 'chapter'
+
+/** Where the Read button goes, or, with a spine index, where a found passage opens. */
+export function readerPath(id: number, chapter?: number): string {
+  const path = `/books/${id}/read`
+  return chapter === undefined ? path : `${path}?${READER_CHAPTER}=${chapter}`
 }
 
 /** Primary navigation, in the order the sidebar shows it. */
