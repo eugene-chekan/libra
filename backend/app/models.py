@@ -389,7 +389,7 @@ ROLE_LIBRARIAN: MessageRole = "librarian"
 
 
 class Conversation(SQLModel, table=True):
-    """One reader's ongoing exchange with the librarian — one per reader."""
+    """One reader's exchange with the librarian; "New chat" starts the next one."""
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
@@ -422,9 +422,10 @@ class Message(SQLModel, table=True):
 
 
 class MessageCreate(SQLModel):
-    """What a reader sends: the question, nothing else."""
+    """What a reader sends: the question, and the search method if they picked one."""
 
     content: str
+    method: str | None = None
 
 
 class MessageRead(SQLModel):
@@ -478,6 +479,9 @@ class LibrarianStatus(SQLModel):
     indexed: int
     failed: int
     pending: int
+    # The search methods a reader may pick now, and the admin's choice.
+    methods: list[str]
+    default_method: str
 
 
 class IndexFailureRead(SQLModel):

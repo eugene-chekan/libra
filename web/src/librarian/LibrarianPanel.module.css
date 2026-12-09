@@ -56,6 +56,61 @@
   color: var(--libra-text);
 }
 
+/* The search method, and the way to start over. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--libra-border);
+  font-family: var(--libra-sans);
+  font-size: 13px;
+  color: var(--libra-text-light);
+}
+
+.methodLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.methodSelect {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--libra-border);
+  border-radius: var(--libra-radius);
+  background: var(--libra-bg);
+  color: var(--libra-text);
+  font: inherit;
+}
+
+.newChat {
+  /* Keeps the button on the right when the method picker is hidden. */
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--libra-border);
+  border-radius: var(--libra-radius);
+  background: none;
+  color: var(--libra-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.newChat:hover:not(:disabled) {
+  background: var(--libra-accent-lighter);
+  color: var(--libra-accent);
+}
+
+.newChat:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Why the librarian cannot answer fully yet. */
 .stateLine {
   font-family: var(--libra-sans);
@@ -136,6 +191,11 @@
   color: var(--libra-text);
   min-height: 20px;
   max-height: 92px;
+}
+
+/* The composer's border is the focus ring here, so the global one would draw a second box. */
+.textarea:focus-visible {
+  outline: none;
 }
 
 .send {

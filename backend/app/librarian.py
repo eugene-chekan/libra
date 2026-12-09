@@ -3,24 +3,30 @@
 from collections.abc import Iterator
 
 import numpy as np
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from app import instance_settings
 from app.config import Settings
+from app.live_descriptors import describe_question
 from app.models import (
     Book,
     Chunk,
+    Descriptor,
     IndexFailure,
     IndexFailureRead,
     LibrarianProgress,
     LibrarianStatus,
 )
-from rag.embeddings import Embedder, embed_query
+from rag.corpus import CorpusError
+from rag.descriptors import PROMPT_VERSION
+from rag.embeddings import Embedder, embed_passages, embed_query
 from rag.indexer import DOWNLOADING, INDEXING, MODEL_FAILED, NO_LLM, OFF, READY, indexer
-from rag.search import VectorIndex, search
+from rag.search import DESCRIPTOR_METHODS, DescriptorIndex, VectorIndex, search
 
 # What is left when the chosen method needs the embedding model and it is not loaded.
 FALLBACK_METHOD = "bm25"
+# What is left when a descriptor method has no descriptors for the question or the books.
+DESCRIPTOR_FALLBACK = "dense"
 EXCERPT_CHARACTERS = 300
 
 FOUND = "Here are the passages in your library that match your question."
@@ -54,40 +60,89 @@ def _best_score(vectors: VectorIndex, model: Embedder, question: str) -> float:
     return float(np.max(vectors.matrix @ embed_query(model, question)))
 
 
+def _descriptor_index(session: Session, settings: Settings) -> DescriptorIndex | None:
+    """Every stored chunk descriptor in memory; None when no book has any."""
+    stored = session.exec(
+        select(func.count(), func.max(Descriptor.id)).where(
+            Descriptor.prompt_version == PROMPT_VERSION,
+            Descriptor.model == settings.embedding_model,
+        )
+    ).one()
+
+    def load() -> DescriptorIndex | None:
+        try:
+            return DescriptorIndex.load(session, PROMPT_VERSION, settings.embedding_model)
+        except CorpusError:
+            return None
+
+    return indexer.cached("librarian-descriptors", (settings.embedding_model, *stored), load)
+
+
+def _reason(note: str) -> str:
+    """A sentence about why a method fell back, as the summary's lower-case aside."""
+    return note[0].lower() + note[1:].rstrip(".")
+
+
 def _passages(
     session: Session, settings: Settings, question: str, count: int, chosen: str
-) -> tuple[list, str]:
-    """The chunks that best answer the question, best first, and the method that ran.
+) -> tuple[list, str, str | None]:
+    """The chunks that best answer the question, best first, the method that ran, and why
+    it is not `chosen`.
 
     No chunks when no passage scores `settings.librarian_min_score` by the embedding model:
     nothing in the library is about the question. Word search alone, when the model is not
     loaded, has no such score, so it always shows what it finds. `chosen` falls back to word
-    search when it needs the model and the model is not loaded.
+    search when it needs the model and the model is not loaded, and a descriptor method falls
+    back to `dense` when the question or the books have no descriptors.
     """
     with indexer.using_model(settings) as model:
         vectors = indexer.vectors(session, settings) if model is not None else None
         method = chosen if vectors is not None else FALLBACK_METHOD
+        why = "the model is not loaded" if method != chosen else None
         if (
             vectors is not None
             and _best_score(vectors, model, question) < settings.librarian_min_score
         ):
-            return [], method
+            return [], method, why
+        descriptors = query = None
+        if method in DESCRIPTOR_METHODS:
+            descriptors = _descriptor_index(session, settings)
+            found, note = (
+                describe_question(session, settings, question)
+                if descriptors is not None
+                else (None, "No book has descriptors.")
+            )
+            if found is None:
+                method, why = DESCRIPTOR_FALLBACK, _reason(note)
+            else:
+                query = embed_passages(model, found)
         # At the experiment's depth, then cut, so a fused method fuses the same lists it did.
-        ranked = search(session, vectors, model, question, method)[:count]
+        ranked = search(
+            session,
+            vectors,
+            model,
+            question,
+            method,
+            descriptors=descriptors,
+            query_descriptors=query,
+        )[:count]
     rows = session.exec(
         select(Chunk, Book).join(Book, Book.id == Chunk.book_id).where(col(Chunk.id).in_(ranked))
     ).all()
     by_id = {chunk.id: (chunk, book) for chunk, book in rows}
-    return [by_id[chunk_id] for chunk_id in ranked if chunk_id in by_id], method
+    return [by_id[chunk_id] for chunk_id in ranked if chunk_id in by_id], method, why
 
 
-def generate_reply(session: Session, settings: Settings, question: str) -> Iterator[dict]:
+def generate_reply(
+    session: Session, settings: Settings, question: str, method: str | None = None
+) -> Iterator[dict]:
     """The librarian's reply to one question, as chunks to stream in order.
 
     Args:
         session: Open database session.
         settings: Names the embedding model.
         question: What the reader typed.
+        method: The search method the reader picked; None uses the admin's setting.
 
     Yields:
         A "tool_status" searching chunk, a "tool_status" done chunk, one or more "token"
@@ -104,12 +159,12 @@ def generate_reply(session: Session, settings: Settings, question: str) -> Itera
         return
 
     stored = instance_settings.load(session)
-    found, method = _passages(
-        session, settings, question, stored.librarian_passages, stored.librarian_method
+    found, ran, why = _passages(
+        session, settings, question, stored.librarian_passages, method or stored.librarian_method
     )
-    summary = f"Searched {current.indexed} of {current.books} books · {method}"
-    if method != stored.librarian_method:
-        summary += " (the model is not loaded)"
+    summary = f"Searched {current.indexed} of {current.books} books · {ran}"
+    if why:
+        summary += f" ({why})"
     yield {"type": "tool_status", "status": "done", "summary": summary}
     for piece in _split(FOUND if found else NOTHING_FOUND):
         yield {"type": "token", "text": piece}
@@ -136,12 +191,15 @@ def wake_indexing(*, retry: bool = False) -> None:
 def status(session: Session, settings: Settings) -> LibrarianStatus:
     """The librarian's state and counts, as a reader sees them."""
     current = indexer.status(session, settings)
+    stored = instance_settings.load(session)
     return LibrarianStatus(
         state=current.state,
         books=current.books,
         indexed=current.indexed,
         failed=current.failed,
         pending=current.pending,
+        methods=stored.available_methods,
+        default_method=stored.librarian_method,
     )
 
 

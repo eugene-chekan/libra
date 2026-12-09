@@ -168,8 +168,10 @@ shape the interface, not a route handler. This is what makes Phase 3 a true
 swap of one module rather than a client-to-server move: the client only
 ever talks to real endpoints.
 
-- `GET /conversations/mine` — the reader's one implicit conversation,
-  creating it if it doesn't exist yet, with its messages.
+- `GET /conversations/mine` — the reader's newest conversation,
+  creating it if it doesn't exist yet, with its messages. ("New chat",
+  `POST /conversations`, starts the next one; see
+  [librarian-search.md](librarian-search.md#8-the-method-picker-and-new-chat).)
 - `POST /conversations/{id}/messages` — persists the reader's message,
   then streams the canned reply as Server-Sent Events (`text/event-stream`,
   via Starlette's `StreamingResponse` — already a FastAPI dependency, no

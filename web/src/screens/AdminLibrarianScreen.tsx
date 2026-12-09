@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 
 import { messageFor } from '../api/errors'
 import {
-  LIBRARIAN_METHODS,
   MAX_PASSAGES,
   type InstanceSettingsPatch,
   type LibrarianMethod,
@@ -27,6 +26,8 @@ const METHOD_TEXT: Record<LibrarianMethod, string> = {
   'bm25+dense': 'words and meaning together; the best in the experiment (recall@10 0.860).',
   bm25: 'words only; needs no model, so it also works while the model is not loaded (0.843).',
   dense: 'meaning only, with the embedding model (0.747).',
+  'dense+descriptors':
+    'meaning, plus the LLM’s short descriptions of the question and the passage (0.718). Only the experiment’s books have descriptions; the others are found by meaning only. Each question waits for the LLM.',
 }
 
 /**
@@ -225,7 +226,7 @@ export function AdminLibrarianScreen() {
       >
         <fieldset className={styles.methods}>
           <legend className={styles.label}>Method</legend>
-          {LIBRARIAN_METHODS.map((method) => (
+          {status.methods.map((method) => (
             <label key={method} className={styles.method}>
               <input
                 type="radio"

@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiProvider } from '../api/ApiProvider'
 import {
@@ -20,6 +20,8 @@ import { LibrarianPanel } from './LibrarianPanel'
 import { LibrarianProvider, useLibrarian } from './LibrarianProvider'
 import type { LibrarianService } from './LibrarianService'
 import { LibrarianServiceProvider } from './LibrarianServiceContext'
+
+afterEach(() => localStorage.clear())
 
 /** Opens the panel on mount and renders a marker for whatever route is active — the
  *  stand-in for "the page underneath" a citation click should land on. */
@@ -238,7 +240,8 @@ describe('LibrarianPanel', () => {
     await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(2))
     expect(sendMessage).toHaveBeenLastCalledWith(
       expect.anything(),
-      'make the librarian unavailable'
+      'make the librarian unavailable',
+      'bm25+dense'
     )
   })
 
@@ -293,5 +296,73 @@ describe('LibrarianPanel', () => {
     await waitFor(() =>
       expect(screen.queryByRole('heading', { name: 'Librarian' })).not.toBeInTheDocument()
     )
+  })
+})
+
+describe('LibrarianPanel search method and new chat', () => {
+  const WITH_KEY = { librarian_enabled: true, llm_api_key: 'sk-test' }
+
+  async function methodOptions(): Promise<string[]> {
+    const picker = await screen.findByRole('combobox', { name: 'Search' })
+    return Array.from(picker.querySelectorAll('option')).map((option) => option.value)
+  }
+
+  it('offers dense+descriptors only while an LLM key is stored', async () => {
+    renderPanel()
+    expect(await methodOptions()).toEqual(['bm25+dense', 'bm25', 'dense'])
+  })
+
+  it('offers dense+descriptors once an LLM key is stored', async () => {
+    renderPanel({ settings: WITH_KEY })
+    expect(await methodOptions()).toContain('dense+descriptors')
+  })
+
+  it('starts at the admin’s method, sends the picked one, and remembers it', async () => {
+    const user = userEvent.setup()
+    const service = new FakeLibrarianService({ books: [{ id: 1, title: 'Dune' }] })
+    const sendMessage = vi.spyOn(service, 'sendMessage')
+    renderPanel({ service, settings: { ...WITH_KEY, librarian_method: 'bm25' } })
+
+    const picker = await screen.findByRole('combobox', { name: 'Search' })
+    expect(picker).toHaveValue('bm25')
+    await user.selectOptions(picker, 'dense+descriptors')
+    await user.type(screen.getByPlaceholderText('Ask about your library…'), 'next?{Enter}')
+
+    await waitFor(() =>
+      expect(sendMessage).toHaveBeenLastCalledWith(expect.anything(), 'next?', 'dense+descriptors')
+    )
+    expect(localStorage.getItem('libra.librarian.method')).toBe('dense+descriptors')
+  })
+
+  it('goes back to the admin’s method when the remembered one is no longer offered', async () => {
+    const user = userEvent.setup()
+    const service = new FakeLibrarianService({ books: [{ id: 1, title: 'Dune' }] })
+    const sendMessage = vi.spyOn(service, 'sendMessage')
+    localStorage.setItem('libra.librarian.method', 'dense+descriptors')
+    renderPanel({ service, settings: { librarian_method: 'bm25' } })
+
+    expect(await screen.findByRole('combobox', { name: 'Search' })).toHaveValue('bm25')
+    await user.type(screen.getByPlaceholderText('Ask about your library…'), 'next?{Enter}')
+    await waitFor(() => expect(sendMessage).toHaveBeenLastCalledWith(1, 'next?', 'bm25'))
+  })
+
+  it('New chat empties the panel, and the next question goes to the new conversation', async () => {
+    const user = userEvent.setup()
+    const service = new FakeLibrarianService({ books: [{ id: 1, title: 'Dune' }] })
+    const sendMessage = vi.spyOn(service, 'sendMessage')
+    renderPanel({ service })
+    const newChat = await screen.findByRole('button', { name: 'New chat' })
+    expect(newChat).toBeDisabled()
+
+    const composer = screen.getByPlaceholderText('Ask about your library…')
+    await user.type(composer, 'What should I read next?{Enter}')
+    expect(await screen.findByText(/looks like a good next read/)).toBeInTheDocument()
+    await user.click(newChat)
+
+    expect(await screen.findByText('Ask about your library')).toBeInTheDocument()
+    expect(screen.queryByText(/looks like a good next read/)).not.toBeInTheDocument()
+    expect(newChat).toBeDisabled()
+    await user.type(composer, 'next?{Enter}')
+    await waitFor(() => expect(sendMessage).toHaveBeenLastCalledWith(2, 'next?', 'bm25+dense'))
   })
 })

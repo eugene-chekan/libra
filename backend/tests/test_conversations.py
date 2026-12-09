@@ -115,3 +115,29 @@ def test_sse_frames_are_not_ascii_escaped(client: TestClient) -> None:
 
     assert "…" in response.text
     assert "\\u2026" not in response.text
+
+
+def test_a_new_chat_is_empty_and_becomes_the_conversation_mine_returns(
+    client: TestClient, session: Session
+) -> None:
+    old = client.get("/conversations/mine").json()["id"]
+    client.post(f"/conversations/{old}/messages", json={"content": "next?"})
+
+    response = client.post("/conversations")
+
+    assert response.status_code == 201
+    new = response.json()
+    assert new["messages"] == []
+    assert new["id"] != old
+    assert client.get("/conversations/mine").json() == new
+    kept = session.exec(select(Message).where(Message.conversation_id == old)).all()
+    assert len(kept) == 2
+
+
+def test_a_new_chat_is_the_reader_s_own(client: TestClient, other_client: TestClient) -> None:
+    mine = client.post("/conversations").json()["id"]
+
+    response = other_client.post(f"/conversations/{mine}/messages", json={"content": "hi"})
+
+    assert response.status_code == 404
+    assert other_client.get("/conversations/mine").json()["id"] != mine

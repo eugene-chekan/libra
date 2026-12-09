@@ -10,6 +10,7 @@ import {
 import {
   EXPERIMENT_METHODS,
   LIBRARIAN_METHODS,
+  LLM_METHODS,
   MAX_EXPERIMENT_PASSAGES,
   MAX_PASSAGES,
 } from './types'
@@ -445,8 +446,8 @@ export class FakeLibraApi implements LibraApi {
   async getLibrarianStatus(): Promise<LibrarianStatus> {
     this.calls.push('getLibrarianStatus')
     this.requireSession()
-    const { state, books, indexed, failed, pending } = this.progress()
-    return { state, books, indexed, failed, pending }
+    const { state, books, indexed, failed, pending, methods, default_method } = this.progress()
+    return { state, books, indexed, failed, pending, methods, default_method }
   }
 
   private publicSettings(): InstanceSettings {
@@ -471,6 +472,10 @@ export class FakeLibraApi implements LibraApi {
       current_book,
       model_error,
       failures,
+      methods: LIBRARIAN_METHODS.filter(
+        (method) => this.settings.llm_api_key !== null || !LLM_METHODS.includes(method)
+      ),
+      default_method: this.settings.librarian_method,
     }
   }
 

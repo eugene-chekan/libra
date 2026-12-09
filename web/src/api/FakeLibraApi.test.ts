@@ -12,7 +12,7 @@ import {
   type FakeBook,
 } from './FakeLibraApi'
 import type { Shelf, Tag } from './types'
-import { MAX_PASSAGES } from './types'
+import { LIBRARIAN_METHODS, LLM_METHODS, MAX_PASSAGES } from './types'
 
 /**
  * `listBooks`/`listTags`/`listShelves` are the first fake logic complex
@@ -1298,7 +1298,19 @@ describe('FakeLibraApi librarian settings', () => {
       indexed: 1,
       failed: 0,
       pending: 1,
+      methods: [...LIBRARIAN_METHODS],
+      default_method: 'bm25+dense',
     })
+  })
+
+  it('offers the LLM methods only while a key is set', async () => {
+    const api = adminApi()
+
+    expect((await api.getLibrarianStatus()).methods).toEqual(
+      LIBRARIAN_METHODS.filter((method) => !LLM_METHODS.includes(method))
+    )
+    await api.updateSettings({ llm_api_key: 'sk-x' })
+    expect((await api.getLibrarianStatus()).methods).toEqual([...LIBRARIAN_METHODS])
   })
 })
 

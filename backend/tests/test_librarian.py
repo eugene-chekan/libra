@@ -1,5 +1,6 @@
 """The librarian's reply: the passages search finds, as many as the setting asks for."""
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import instance_settings, library
+from app import instance_settings, library, live_descriptors
 from app.config import Settings
 from app.instance_settings import (
     LIBRARIAN_ENABLED,
@@ -15,6 +16,7 @@ from app.instance_settings import (
     LIBRARIAN_METHODS,
     LIBRARIAN_PASSAGES,
     LLM_API_KEY,
+    LLM_METHODS,
     MAX_PASSAGES,
 )
 from app.librarian import (
@@ -26,11 +28,13 @@ from app.librarian import (
     generate_reply,
 )
 from app.models import Book, Chunk
+from rag.descriptors import QUESTION_DESCRIPTORS, store_descriptors
 from rag.embeddings import embed_query
 from rag.index import index_library_book
 from rag.indexer import IDLE_SECONDS, INDEXING, MODEL_FAILED, NO_LLM, OFF, Indexer
-from rag.search import TEXT_METHODS
+from rag.search import DESCRIPTOR_METHODS, TEXT_METHODS
 from tests.corpus_helpers import chapters_book
+from tests.fake_deepseek import FakeDeepSeek
 from tests.fake_embedder import FakeEmbedder
 
 READY_SETTINGS = {LIBRARIAN_ENABLED: True, LLM_API_KEY: "sk-test"}
@@ -43,6 +47,11 @@ def settings_fixture(settings: Settings) -> Settings:
     The tests of the minimum set their own.
     """
     return settings.model_copy(update={"librarian_min_score": -1.0})
+
+
+@pytest.fixture(autouse=True)
+def fresh_descriptions() -> None:
+    live_descriptors._described.clear()
 
 
 def add(session: Session, settings: Settings, path: Path) -> Book:
@@ -61,8 +70,10 @@ def ready_fixture(
     return book
 
 
-def reply(session: Session, settings: Settings, question: str) -> list[dict]:
-    return list(generate_reply(session, settings, question))
+def reply(
+    session: Session, settings: Settings, question: str, method: str | None = None
+) -> list[dict]:
+    return list(generate_reply(session, settings, question, method))
 
 
 def text_of(chunks: list[dict]) -> str:
@@ -227,7 +238,7 @@ def test_a_deleted_book_replaced_by_one_with_the_same_chunk_ids_is_not_quoted(
     assert not (after.matrix == before.matrix).all()
 
 
-@pytest.mark.parametrize("method", LIBRARIAN_METHODS)
+@pytest.mark.parametrize("method", [m for m in LIBRARIAN_METHODS if m not in LLM_METHODS])
 def test_the_reply_searches_with_the_method_the_setting_names(
     session: Session, settings: Settings, ready: Book, method: str
 ) -> None:
@@ -251,8 +262,9 @@ def test_word_search_needs_no_model_so_it_never_falls_back(
     assert chunks[1]["summary"] == "Searched 1 of 1 books · bm25"
 
 
-def test_every_librarian_method_is_a_search_method_that_needs_no_descriptors() -> None:
-    assert set(LIBRARIAN_METHODS) <= set(TEXT_METHODS)
+def test_only_the_llm_methods_need_descriptors() -> None:
+    assert {m for m in LIBRARIAN_METHODS if m not in LLM_METHODS} <= set(TEXT_METHODS)
+    assert set(LLM_METHODS) <= set(DESCRIPTOR_METHODS) & set(LIBRARIAN_METHODS)
 
 
 def test_an_admin_sets_the_method_and_an_unknown_one_is_refused(admin_client: TestClient) -> None:
@@ -319,3 +331,101 @@ def test_word_search_without_the_model_has_no_score_so_it_shows_what_it_finds(
 
     assert text_of(chunks) == FOUND
     assert chunks[1]["summary"].endswith("· bm25 (the model is not loaded)")
+
+
+# --- dense+descriptors, the method picked in the panel, and a new chat --------------------
+
+ASKED = [f"idea {n}" for n in range(QUESTION_DESCRIPTORS)]
+
+
+def _llm(monkeypatch: pytest.MonkeyPatch, outcomes: list[str]) -> FakeDeepSeek:
+    fake = FakeDeepSeek(outcomes)
+    monkeypatch.setattr(live_descriptors, "llm_client", lambda key, url: fake)
+    return fake
+
+
+@pytest.fixture(name="described")
+def described_fixture(session: Session, settings: Settings, ready: Book) -> Book:
+    """The ready book, with descriptors stored for each of its chunks."""
+    chunks = session.exec(select(Chunk).where(Chunk.book_id == ready.id)).all()
+    rows = [(chunk.id, n, f"{chunk.chapter_title} idea {n}") for chunk in chunks for n in range(2)]
+    store_descriptors(session, rows, FakeEmbedder(), settings.embedding_model)
+    return ready
+
+
+def test_dense_descriptors_asks_the_llm_once_for_the_question_s_descriptors(
+    session: Session, settings: Settings, described: Book, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = _llm(monkeypatch, [json.dumps({"descriptors": ASKED})])
+
+    first = reply(session, settings, "dunec2w4", "dense+descriptors")
+    again = reply(session, settings, "dunec2w4", "dense+descriptors")
+
+    assert first[1]["summary"] == "Searched 1 of 1 books · dense+descriptors"
+    assert again[1]["summary"] == first[1]["summary"]
+    assert citations(first)
+    assert len(fake.calls) == 1
+
+
+def test_dense_descriptors_with_no_described_book_falls_back_to_dense_without_the_llm(
+    session: Session, settings: Settings, ready: Book, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = _llm(monkeypatch, [])
+
+    chunks = reply(session, settings, "dunec2w4", "dense+descriptors")
+
+    assert chunks[1]["summary"] == "Searched 1 of 1 books · dense (no book has descriptors)"
+    assert citations(chunks)
+    assert fake.calls == []
+
+
+def test_dense_descriptors_falls_back_to_dense_when_the_llm_fails(
+    session: Session, settings: Settings, described: Book, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _llm(monkeypatch, ["not json"] * 3)
+
+    chunks = reply(session, settings, "dunec2w4", "dense+descriptors")
+
+    assert chunks[1]["summary"] == (
+        "Searched 1 of 1 books · dense (the LLM gave no valid descriptors for this question)"
+    )
+    assert citations(chunks)
+
+
+def test_the_status_offers_the_llm_methods_only_while_a_key_is_set(
+    client: TestClient, session: Session
+) -> None:
+    without = client.get("/librarian/status").json()
+    instance_settings.update(session, {LLM_API_KEY: "sk-test"})
+    with_key = client.get("/librarian/status").json()
+
+    assert without["methods"] == [m for m in LIBRARIAN_METHODS if m not in LLM_METHODS]
+    assert with_key["methods"] == list(LIBRARIAN_METHODS)
+    assert with_key["default_method"] == "bm25+dense"
+
+
+def test_a_method_that_is_not_offered_is_refused_and_the_question_is_not_kept(
+    client: TestClient, session: Session
+) -> None:
+    conversation = client.get("/conversations/mine").json()["id"]
+    path = f"/conversations/{conversation}/messages"
+
+    no_key = client.post(path, json={"content": "hi", "method": "dense+descriptors"})
+    unknown = client.post(path, json={"content": "hi", "method": "grep"})
+
+    assert (no_key.status_code, unknown.status_code) == (422, 422)
+    assert client.get("/conversations/mine").json()["messages"] == []
+
+
+def test_the_method_a_reader_picks_wins_over_the_setting(
+    client: TestClient, session: Session, settings: Settings, ready: Book
+) -> None:
+    conversation = client.get("/conversations/mine").json()["id"]
+
+    client.post(
+        f"/conversations/{conversation}/messages", json={"content": "dunec2w4", "method": "bm25"}
+    )
+
+    stored = client.get("/conversations/mine").json()["messages"][-1]
+    assert stored["meta"]["tool_call"]["summary"] == "Searched 1 of 1 books · bm25"
+    assert instance_settings.load(session).librarian_method == "bm25+dense"
