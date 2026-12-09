@@ -612,8 +612,10 @@ below 90%. CI runs it that way. On 2026-11-24 it was 97%.
 ### Git hooks
 
 A [pre-commit](https://pre-commit.com) config mirrors the CI checks locally:
-lint/format run on every commit, the full test suite runs on every push, so a
-broken branch never leaves the machine. One-time setup:
+lint/format run on every commit. On push, the backend tests run when the pushed
+commits change Python code, and the client tests run when they change the
+client. So a broken branch never leaves the machine, and a push of only docs
+or a version number does not wait for the tests. One-time setup:
 
 ```bash
 uv tool install pre-commit
