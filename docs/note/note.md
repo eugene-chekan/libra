@@ -640,8 +640,10 @@ keyboard and screen reader behaviour, restyled with Libra's own CSS
 [@radix].
 
 The Librarian is a panel over any page, not a page of its own (Image
-[[ref:panel]]). A citation opens the book under the panel, and the panel
-stays open.
+[[ref:panel]]). The book's title opens the book's page under the panel, and
+the panel stays open. The chapter opens the reader at that chapter (US-4.2).
+The reader keeps the place where the reader stopped as its way back, and it
+closes the panel, because it fills the window.
 
 [[FIGURE: librarian-panel.png | The Librarian panel over the library on `dev`: a nonsense question gets no passage, and a real question gets passages with their book and chapter {#panel} | 15]]
 
@@ -872,7 +874,8 @@ the built system differs from the requirements of part 2.
 # Retrospective
 
 This part compares what part 2 planned with what was built and measured on
-`dev` at commit 70fdd46. Appendix [[ref:checklists]] checks each criterion
+`dev` at commit 70fdd46, and US-4.2 after it was built in #261 (commit
+0bf0591). Appendix [[ref:checklists]] checks each criterion
 requirement by requirement.
 
 ## Results against the KPIs {#kpi-results}
@@ -907,12 +910,11 @@ method to `bm25`; a larger set of real questions should decide the default.
   minimum score.
 - The three defects of the manual cases: fixed with a test first, and
   retested.
+- US-4.2: a passage opens the reader at its chapter, and the place where the
+  reader stopped is kept.
 
 ## What is partly done, and why
 
-- **US-4.2, a Must story.** A passage opens its book's page, not the reader
-  at the passage. The citation holds the chapter's title but not its place
-  in the file, so the reader cannot open there yet.
 - **Checks 3, 5 and 6 of the protocol** need the author's judgement. Their
   tools are ready: a pool of 1,500 passages for check 3 and a sheet of 34
   questions for check 6. The judgements are due by 29 December.
@@ -924,7 +926,9 @@ method to `bm25`; a larger set of real questions should decide the default.
 - **The `arm64` image** is built by CI, but CI does not run it.
 - **Changed from part 2.** The Librarian calls no LLM. So UC-1 asks for no
   descriptors, and US-3.3 falls back to `bm25` when the embedding model is
-  not loaded, not when the LLM is slow.
+  not loaded, not when the LLM is slow. A passage opens at its chapter, as
+  US-4.2 asks, not at the passage itself as Image [[ref:mockup-reader]]
+  shows: the chunker keeps no place inside a chapter.
 - **Not released.** The work is on `dev` (`0.3.0.dev5`); `main` still gives a
   fixed reply.
 
@@ -944,8 +948,7 @@ method to `bm25`; a larger set of real questions should decide the default.
 The search is fast and cheap: 86 ms for a search, and about 5 USD for the
 descriptors of 40 books. Both quality KPIs were missed for one reason: an
 LLM's description of a passage did not find it better than its own words.
-The largest open items are the link from a passage to its place in the
-reader, and the judgements for checks 3, 5 and 6.
+The largest open item is the author's judgements for checks 3, 5 and 6.
 
 # Conclusion {-}
 
@@ -1084,7 +1087,8 @@ time. The requirements are the department's rubric for the criterion. The
 AI assistant table checks what the topic application promised for it.
 “Yes” means the requirement is met and described. “Partly” and “No” say
 what is missing, and part 4 says why. The state was checked against `dev` at
-commit 70fdd46, on 9 December 2026. The code is on the branch `dev`. The
+commit 70fdd46, on 9 December 2026, and US-4.2 again after #261 (commit
+0bf0591). The code is on the branch `dev`. The
 folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 
 [[TABLE: Business analysis {#check-ba}]]
@@ -1158,7 +1162,7 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | Semantic descriptors written by an LLM | `rag/descriptors.py`: 75,752 descriptors for the 40 test books, by DeepSeek | Yes, in the experiment. The Librarian does not use them (section [[ref:ai]]) |
 | Hybrid ranking by reciprocal rank fusion | `rrf()` in `rag/search.py`; three hybrid methods | Yes |
 | The best method in the interface | The Librarian searches with `bm25+dense`, the best method that needs no LLM | Yes |
-| The panel answers a question with the passages found | Image [[ref:panel]], Image [[ref:sequence-question]]; no passage below the score 0.529 | Yes |
+| The panel answers a question with the passages found | Image [[ref:panel]], Image [[ref:sequence-question]]; no passage below the score 0.529; each passage opens the reader at its chapter | Yes |
 | The embedding model works in the Docker image, on `amd64` and `arm64` | Section [[ref:containers]]; CI's browser tests on `dev` use the real model | Yes |
 
 [[TABLE: Database {#check-database}]]

@@ -318,8 +318,8 @@ Partly done, and why:
 - defect D-3 (#237) is fixed for the question that found it, and retested.
   But 3 of 40 unanswerable questions still get passages: "???", "aaaaaaa",
   and one about the Harry Potter books;
-- "Open in the reader" at the passage (US-4.2) is not built. A passage links
-  to its book's page;
+- ~~"Open in the reader" (US-4.2) is not built~~. Built on 10 December in
+  #261 (0bf0591): the chapter, not the passage;
 - the diploma work is on `dev` (version `0.3.0.dev4`), not yet released as
   0.3.0. `main`, the product, still gives the canned reply.
 
