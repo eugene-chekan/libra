@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Self
 
 import numpy as np
-from sqlalchemy import bindparam, func, text
+from sqlalchemy import Select, bindparam, func, text
 from sqlmodel import Session, col, select
 
 from app.models import Chunk, ChunkVector, Descriptor
@@ -21,6 +21,10 @@ RRF_K = 60
 TEXT_METHODS = ("bm25", "dense", "bm25+dense")
 DESCRIPTOR_METHODS = ("descriptors", "dense+descriptors", "all")
 METHODS = TEXT_METHODS + DESCRIPTOR_METHODS
+# Vectors are read this many rows at a time. Reading every row first leaves about three times
+# the matrix in small objects, and glibc keeps their memory after they are freed: 1 GB on
+# the 40 test books' descriptors.
+LOAD_BATCH = 1000
 
 _WORD = re.compile(r"\w+")
 _BM25 = (
@@ -42,6 +46,25 @@ def fts_query(question: str) -> str | None:
     """
     words = _WORD.findall(question)
     return " OR ".join(f'"{word}"' for word in words) if words else None
+
+
+def _read_vectors(session: Session, query: Select) -> tuple[np.ndarray, np.ndarray]:
+    """The chunk ids and vectors of `query`'s rows, in order, read LOAD_BATCH rows at a time.
+
+    Args:
+        session: Open database session.
+        query: Selects a chunk id and a stored vector in each row.
+
+    Returns:
+        The ids, and the vectors as one float32 row each; both empty when there are no rows.
+    """
+    ids, blocks = [], []
+    for batch in session.exec(query.execution_options(yield_per=LOAD_BATCH)).partitions():
+        ids.append(np.array([chunk_id for chunk_id, _ in batch], dtype=np.int64))
+        blocks.append(np.stack([vector_from_bytes(vector) for _, vector in batch]))
+    if not blocks:
+        return np.empty(0, dtype=np.int64), np.empty((0, 0), dtype=np.float32)
+    return np.concatenate(ids), np.concatenate(blocks)
 
 
 def bm25(
@@ -81,22 +104,20 @@ class VectorIndex:
         scope = [Chunk.chunker_version == CHUNKER_VERSION]
         if books is not None:
             scope.append(col(Chunk.book_id).in_(books))
-        rows = session.exec(
+        ids, matrix = _read_vectors(
+            session,
             select(ChunkVector.chunk_id, ChunkVector.vector)
             .join(Chunk, Chunk.id == ChunkVector.chunk_id)
             .where(ChunkVector.model == model_name, *scope)
-            .order_by(ChunkVector.chunk_id)
-        ).all()
+            .order_by(ChunkVector.chunk_id),
+        )
         chunks = session.exec(select(func.count()).select_from(Chunk).where(*scope)).one()
-        if not rows or len(rows) != chunks:
+        if not len(ids) or len(ids) != chunks:
             raise CorpusError(
-                f"{len(rows)} of {chunks} chunks have vectors for {model_name}; "
+                f"{len(ids)} of {chunks} chunks have vectors for {model_name}; "
                 "run rag index with that model first"
             )
-        return cls(
-            ids=np.array([chunk_id for chunk_id, _ in rows], dtype=np.int64),
-            matrix=np.stack([vector_from_bytes(vector) for _, vector in rows]),
-        )
+        return cls(ids=ids, matrix=matrix)
 
     def top(self, query: np.ndarray, depth: int = DEPTH) -> list[int]:
         """Chunk ids by cosine similarity to a unit query, best first, ties to the lower id."""
@@ -132,7 +153,8 @@ class DescriptorIndex:
         Raises:
             CorpusError: There are none for this prompt version and model.
         """
-        rows = session.exec(
+        ids, matrix = _read_vectors(
+            session,
             select(Descriptor.chunk_id, Descriptor.vector)
             .join(Chunk, Chunk.id == Descriptor.chunk_id)
             .where(
@@ -141,20 +163,15 @@ class DescriptorIndex:
                 Chunk.chunker_version == CHUNKER_VERSION,
                 *([] if books is None else [col(Chunk.book_id).in_(books)]),
             )
-            .order_by(Descriptor.chunk_id, Descriptor.position)
-        ).all()
-        if not rows:
+            .order_by(Descriptor.chunk_id, Descriptor.position),
+        )
+        if not len(ids):
             raise CorpusError(
                 f"no descriptors of prompt {prompt_version} embedded by {model_name}; "
                 "run rag import-descriptors first"
             )
-        ids = np.array([chunk_id for chunk_id, _ in rows], dtype=np.int64)
         starts = np.flatnonzero(np.r_[True, ids[1:] != ids[:-1]])
-        return cls(
-            chunk_ids=ids[starts],
-            starts=starts,
-            matrix=np.stack([vector_from_bytes(vector) for _, vector in rows]),
-        )
+        return cls(chunk_ids=ids[starts], starts=starts, matrix=matrix)
 
     def top(self, queries: np.ndarray, depth: int = DEPTH) -> list[int]:
         """Chunk ids by MaxSim with unit query vectors, best first, ties to the lower id.

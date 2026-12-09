@@ -186,6 +186,23 @@ indexed. The librarian stays `ready` while the model is unloaded: the state
 started. At start, the server loads the model once to check that it works,
 and unloads it 5 minutes later.
 
+**The vectors are read in batches (2026-12-09).** On the dev server, one search
+on the Experiment page took memory from 1.6 GB to 2.29 GB. The descriptor
+matrix of the 40 test books is only 222 MB (75,752 vectors of 768 numbers).
+The loaders read every row first, so about 150,000 small objects lived at
+once. glibc keeps the memory of small objects after they are freed, and keeps
+a separate pool for each thread. So a load on a new request thread added the
+same garbage again. Now `VectorIndex.load` and `DescriptorIndex.load` read
+`LOAD_BATCH` (1,000) rows at a time, in `rag/search.py`.
+
+Measured on Linux (WSL) with the real model and the experiment database:
+
+| | Before | After |
+|---|---|---|
+| Model, vectors and descriptor index loaded | 1,465 MB | 1,020 MB |
+| The index loaded again on a new thread | 1,927 MB | 1,040 MB |
+| After the idle unload and `malloc_trim` | 188 MB | 177 MB |
+
 ### 5. What a reply holds
 
 **Decision: a list of citations, as many as an admin sets (author,
