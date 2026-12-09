@@ -1,8 +1,11 @@
 # The explanatory note: outline
 
-**Status:** outline, 2026-12-07; updated 2026-12-09. The INTRODUCTION is
+**Status:** outline, 2026-12-07; updated 2026-12-10. The INTRODUCTION is
 written, parts 1 and 2 are moved from the BA block into `note.md`, and parts
-3 and 4 are written against `dev` at 70fdd46 (version `0.3.0.dev5`; US-4.2 came after, in 0bf0591, and `dev` is `0.3.0.dev6`). Since the first version: defects D-1, D-2 and D-3 are fixed and
+3 and 4 are written against `dev` at 70fdd46, then brought up to a24fec0
+(`0.3.0.dev7`) on 10 December: US-4.2 (#261), the method pick list,
+`dense+descriptors` and "New chat" (#264), and the vectors read in batches
+(#266). Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
@@ -196,6 +199,16 @@ numbers in it were counted again that day: 1,041 server tests, 808
 component tests in 89 files, 79 browser tests in 13 files, all passing in CI
 on 70fdd46. Section 3.3 names the reader's new hooks (#251). Section 3.4
 refers to Table 2.2, and does not repeat it.
+
+**Updated on 10 December** for a24fec0 (`0.3.0.dev7`). The counts again: 1,048
+server tests at 95.6% coverage (5,580 lines, 247 not run), 826 component tests
+in 89 files, 80 browser tests in 13 files. Image 3.3 is a new picture of the
+panel, from a scratch instance with four test books, the same way as the
+first. Section 3.5 says that `dense+descriptors` is a choice again, with its
+cost per question (about 0.0002 USD: the 415 question calls of the
+experiment cost about 0.08 USD). Section 3.6 gives the memory measured in
+#266. The block documents (`docs/backend/`, `docs/frontend/`,
+`docs/testing/`) still give the counts of 9 December.
 
 The plan was:
 

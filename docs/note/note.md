@@ -548,8 +548,8 @@ deployment. Appendix [[ref:checklists]] checks the requirements of each
 criterion one by one.
 
 The code is in a public repository [@librarepo]. The diploma's work is on
-the branch `dev`, version `0.3.0.dev6`. The branch `main` is the released
-product, version 0.2.8.
+the branch `dev`, version `0.3.0.dev7`. The branch `main` is the released
+product, version 0.2.9.
 
 ## Architecture and stack {#arch}
 
@@ -643,9 +643,13 @@ The Librarian is a panel over any page, not a page of its own (Image
 [[ref:panel]]). The book's title opens the book's page under the panel, and
 the panel stays open. The chapter opens the reader at that chapter (US-4.2).
 The reader keeps the place where the reader stopped as its way back, and it
-closes the panel, because it fills the window.
+closes the panel, because it fills the window. A “Search” list at the top of
+the panel picks the method for the reader's own questions. It starts at the
+admin's method, and the browser remembers the pick in its own storage
+(`localStorage`). “New chat” starts an empty conversation; the old ones stay
+saved.
 
-[[FIGURE: librarian-panel.png | The Librarian panel over the library on `dev`: a nonsense question gets no passage, and a real question gets passages with their book and chapter {#panel} | 15]]
+[[FIGURE: librarian-panel.png | The Librarian panel over the library on `dev`, version `0.3.0.dev7`: the “Search” list and “New chat” at the top; a nonsense question gets no passage, and a real question gets passages with their book and chapter {#panel} | 15]]
 
 **Alternatives.** Redux and Zustand were rejected. Almost all state is
 server data, which the query cache already keeps and refreshes, and a store
@@ -746,10 +750,17 @@ words are in its source chunk. A real reader's questions may share fewer
 words. The result is negative, but it is valid, because the method was fixed
 before the data was seen.
 
-**Decision.** The Librarian searches with `bm25+dense`. It is a setting, and
-an admin can change it to `bm25` or `dense`. The Librarian calls no LLM, so
-it has no API cost and does not wait for one. `bm25` is the fallback when
-the model is not loaded.
+**Decision.** The Librarian searches with `bm25+dense` by default. It calls
+no LLM, so it has no API cost and does not wait for one. `bm25` is the
+fallback when the model is not loaded. An admin can set `bm25`, `dense` or,
+while an LLM key is stored, `dense+descriptors`, and a reader can pick any of
+them in the panel. `dense+descriptors` is there so that the method under test
+can be shown and compared at the defense. A new question then costs one LLM
+call, of about 0.0002 USD and up to 30 s. The call comes after the
+minimum-score check, and the last 256 answers are kept, so a repeated
+question costs nothing. Only the 40 test books have chunk descriptors; any
+other book is found by the `dense` half alone. When the LLM gives no
+descriptors, the search falls back to `dense`, and the reply says why.
 
 **When to show nothing.** Dense search always returns its nearest passages,
 even for a question no book is about. A manual test case found this: a
@@ -794,7 +805,11 @@ adds a layer of 2.5 MB. The container runs as the user `libra`, not `root`.
 It has a health check on `/health` and a memory limit of 2 GiB in
 `docker-compose.yml`, and it keeps the database, the books and the model on
 one volume. Idle, the server uses 79 MiB; while it indexes books, up to
-719 MiB. The model, 0.21 GB, is downloaded at first use and unloaded after 5
+719 MiB. With the 40 test books and their descriptor index loaded, it used
+1,465 MB, and on Railway one search on the Experiment page took it from
+1.6 GB to 2.29 GB, more than the 2 GiB limit. The vectors were read as about
+150,000 small objects at once. Reading them 1,000 rows at a time brought it to
+1,020 MB, measured on Linux. The model, 0.21 GB, is downloaded at first use and unloaded after 5
 minutes without use. Secrets live only in `.env`, which Git ignores.
 
 **Alternatives.** Alpine was rejected: `onnxruntime`, which runs the model,
@@ -819,13 +834,13 @@ Component tests run against the fake services. Browser tests run against a
 real server, and on `dev` with the real embedding model. Each new rule is
 checked by hand: break it, and see a test fail.
 
-[[TABLE: The tests on `dev`, 9 December 2026 {#tests}]]
+[[TABLE: The tests on `dev`, version `0.3.0.dev7`, 10 December 2026 {#tests}]]
 
 | Kind | Tool | Tests | Result |
 |---|---|---|---|
-| Server unit and API | pytest | 1,041 | 95.5% coverage |
-| Client components | Vitest, Testing Library | 808 in 89 files | All pass |
-| Browser, with a real server | Playwright, Chromium | 79 in 13 files | All pass in CI |
+| Server unit and API | pytest | 1,048 | 95.6% coverage |
+| Client components | Vitest, Testing Library | 826 in 89 files | All pass |
+| Browser, with a real server | Playwright, Chromium | 80 in 13 files | All pass in CI |
 | Manual cases | A written script, screenshots | 22 | 3 defects, fixed and retested |
 | Search quality | The experiment | 415 questions | Section [[ref:ai]] |
 
@@ -867,15 +882,16 @@ for a household of a few readers, and each one names its limit.
 The experiment answered its question with a negative result. LLM-written
 descriptors did not help, and the method under test lost to the usual hybrid
 `bm25+dense` by 16.8 points in fiction and 11.6 in non-fiction. So the
-Librarian searches with `bm25+dense`, calls no LLM, and shows nothing below a
-measured minimum score. Part 4 says what is done fully, what partly, and how
+Librarian searches with `bm25+dense` by default, calls no LLM for it, and
+shows nothing below a measured minimum score. The method under test stays a
+choice in the panel, so it can be shown live. Part 4 says what is done fully, what partly, and how
 the built system differs from the requirements of part 2.
 
 # Retrospective
 
 This part compares what part 2 planned with what was built and measured on
-`dev` at commit 70fdd46, and US-4.2 after it was built in #261 (commit
-0bf0591). Appendix [[ref:checklists]] checks each criterion
+`dev` at commit 70fdd46, and again after the changes up to a24fec0
+(`0.3.0.dev7`). Appendix [[ref:checklists]] checks each criterion
 requirement by requirement.
 
 ## Results against the KPIs {#kpi-results}
@@ -901,6 +917,7 @@ shows that in the first three results, the hybrid finds no more source
 passages than word search alone. The hybrid is a little ahead at ten results
 (0.860 against 0.843), but the panel shows three. An admin can switch the
 method to `bm25`; a larger set of real questions should decide the default.
+KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 
 ## What is done
 
@@ -922,14 +939,14 @@ method to `bm25`; a larger set of real questions should decide the default.
   scores of the two kinds overlap, so “???”, “aaaaaaa” and a question about
   the Harry Potter books still get passages.
 - **Testing.** The client's coverage is not measured. The manual cases ran
-  twice, through a scripted browser, never by a second person.
+  twice, by a scripted browser, not by a second person.
 - **The `arm64` image** is built by CI, but CI does not run it.
-- **Changed from part 2.** The Librarian calls no LLM. So UC-1 asks for no
-  descriptors, and US-3.3 falls back to `bm25` when the embedding model is
-  not loaded, not when the LLM is slow. A passage opens at its chapter, as
+- **Changed from part 2.** UC-1 asks the LLM only when `dense+descriptors` is
+  picked. A failed call then falls back to `dense` after up to 30 s, not to
+  BM25 + embeddings after 10 s (US-3.3). A passage opens at its chapter, as
   US-4.2 asks, not at the passage itself as Image [[ref:mockup-reader]]
   shows: the chunker keeps no place inside a chapter.
-- **Not released.** The work is on `dev` (`0.3.0.dev6`); `main` still gives a
+- **Not released.** The work is on `dev` (`0.3.0.dev7`); `main` still gives a
   fixed reply.
 
 ## Technical compromises
@@ -1087,8 +1104,8 @@ time. The requirements are the department's rubric for the criterion. The
 AI assistant table checks what the topic application promised for it.
 “Yes” means the requirement is met and described. “Partly” and “No” say
 what is missing, and part 4 says why. The state was checked against `dev` at
-commit 70fdd46, on 9 December 2026, and US-4.2 again after #261 (commit
-0bf0591). The code is on the branch `dev`. The
+commit 70fdd46, on 9 December 2026, and again on 10 December, after the
+changes up to a24fec0 (`0.3.0.dev7`). The code is on the branch `dev`. The
 folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 
 [[TABLE: Business analysis {#check-ba}]]
@@ -1127,7 +1144,7 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | Global error handling | One handler: status 500 with a fixed sentence, logged with its traceback; named exceptions become 404, 409 and others | Yes |
 | Logging | One JSON object per line, with named events; no passwords, tokens or questions in the log | Yes |
 | Production deployment | Railway, section [[ref:deploy]] | Yes |
-| Test coverage of at least 70% | 95.5% on `dev`, 96.8% on `main`, by `pytest-cov`; CI fails below 90% | Yes |
+| Test coverage of at least 70% | 95.6% on `dev`, 96.8% on `main`, by `pytest-cov`; CI fails below 90% | Yes |
 
 [[TABLE: Front-end {#check-frontend}]]
 
@@ -1137,17 +1154,17 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | API documentation; user flows | The OpenAPI page `/docs`; the Librarian's flow in Image [[ref:sequence-question]] | Yes |
 | Components, pages, services and hooks | `web/src/`: 73 component files in 15 folders; three services, each with a real and a fake version | Yes |
 | Routing with 3–4 routes or more | React Router: ten pages, two redirects and two guards that check the session and the admin role | Yes |
-| Local and global state | TanStack Query for server data; two React contexts | Yes |
+| Local and global state | TanStack Query for server data; two React contexts; the Librarian's method pick in `localStorage` | Yes |
 | A real API, data types, one place for requests | `request()` in `HttpLibraApi.ts` for every call; `api/types.ts`; TypeScript in strict mode | Yes |
 | A bundler; reusable and layout components; a UI kit | Vite; `widgets/`; `AppShell` and `AdminLayout`; Radix UI with Libra's own styles | Yes |
-| Controlled forms and validation | The question box; `BookEditForm` with `checkBookFields` | Yes |
+| Controlled forms and validation | The question box and the “Search” list; `BookEditForm` with `checkBookFields` | Yes |
 | Lists, search, filters and sorting | The message list and the book grid; search by title or author; filters by shelf and tag | Partly. No sort control: the grid is sorted by title |
 | Responsive layout | Below 768 px the sidebar is a drawer and the panel fills the screen; `e2e/shell.spec.ts` | Yes |
 | ESLint, Prettier, basic logging | CI fails on a lint error or a bad format; failed requests and crashes go to the console | Yes |
 | A global error handler, clear messages, 401, 403, 404 and 500 | `request()`, `ErrorBoundary`, `messageFor()`, `ErrorBlock` | Yes |
 | A loading state for every action | `Skeleton`; the streamed reply | Yes |
-| Unit tests of 3 or more key components | `LibrarianPanel`, `LoginScreen`, `BookEditForm`, `AddBookModal`; 808 tests in 89 files | Yes |
-| 1–2 end-to-end tests | `librarian.spec.ts`, `auth.spec.ts`; 79 tests in 13 files | Yes |
+| Unit tests of 3 or more key components | `LibrarianPanel`, `LoginScreen`, `BookEditForm`, `AddBookModal`; 826 tests in 89 files | Yes |
+| 1–2 end-to-end tests | `librarian.spec.ts`, `auth.spec.ts`; 80 tests in 13 files | Yes |
 | Forms, states and API logic tested | `BookEditForm.test.tsx`, `LibrarianPanel.test.tsx`, `HttpLibrarianService.test.ts` | Yes |
 | No inline styles without a reason; a CSS architecture | One CSS Module per component, shared values in `tokens.css`; 15 inline styles, each a value computed at run time | Yes |
 | No secrets in the code, no `any`, no unhandled API errors, no static pages | The session is an `HttpOnly` cookie; ESLint forbids `any`; every request goes through `request()` | Yes |
@@ -1159,9 +1176,9 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | Book text cut into chunks | `rag/chunking.py`: whole paragraphs, about 250 words, never across a chapter | Yes |
 | BM25 full-text search with stemming | SQLite FTS5 with the `porter` tokenizer, section [[ref:database]] | Yes |
 | Text embeddings | `bge-base-en-v1.5` through fastembed, on the CPU | Yes |
-| Semantic descriptors written by an LLM | `rag/descriptors.py`: 75,752 descriptors for the 40 test books, by DeepSeek | Yes, in the experiment. The Librarian does not use them (section [[ref:ai]]) |
+| Semantic descriptors written by an LLM | `rag/descriptors.py`: 75,752 descriptors for the 40 test books, by DeepSeek | Yes. The Librarian uses them with `dense+descriptors`, for the 40 test books (section [[ref:ai]]) |
 | Hybrid ranking by reciprocal rank fusion | `rrf()` in `rag/search.py`; three hybrid methods | Yes |
-| The best method in the interface | The Librarian searches with `bm25+dense`, the best method that needs no LLM | Yes |
+| The best method in the interface | `bm25+dense` by default, the best method that needs no LLM; a reader can pick the others in the panel | Yes |
 | The panel answers a question with the passages found | Image [[ref:panel]], Image [[ref:sequence-question]]; no passage below the score 0.529; each passage opens the reader at its chapter | Yes |
 | The embedding model works in the Docker image, on `amd64` and `arm64` | Section [[ref:containers]]; CI's browser tests on `dev` use the real model | Yes |
 
