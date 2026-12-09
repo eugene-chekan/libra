@@ -1,7 +1,11 @@
-.arrow {
+/* Where an arrow sits: halfway down, at its edge of the page. */
+.place {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
+}
+
+.arrow {
   display: flex;
   align-items: center;
   justify-content: center;

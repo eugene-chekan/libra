@@ -17,6 +17,15 @@ describe('PageArrows', () => {
     expect(onPrevious).toHaveBeenCalledOnce()
   })
 
+  it('names an arrow in a hint while the pointer is over it', async () => {
+    const user = userEvent.setup()
+    render(<PageArrows atStart={false} atEnd={false} onNext={vi.fn()} onPrevious={vi.fn()} />)
+
+    await user.hover(screen.getByRole('button', { name: 'Next page' }))
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Next page')
+  })
+
   it('disables the arrow that would do nothing', () => {
     // A control that looks live and does nothing is worse than one that says it cannot.
     render(<PageArrows atStart atEnd={false} onNext={vi.fn()} onPrevious={vi.fn()} />)
