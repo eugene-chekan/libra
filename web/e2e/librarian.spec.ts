@@ -118,6 +118,25 @@ test.describe('librarian panel, in a real browser', () => {
     if (bookTitle) await expect(page.locator('h1', { hasText: bookTitle.trim() })).toBeVisible()
   })
 
+  test("a passage's chapter opens the reader at that chapter", async ({ page }) => {
+    await page.goto('/library')
+    await page.getByRole('button', { name: 'Librarian' }).click()
+    await ask(page, 'What happens at the lighthouse?')
+    await expect(page.getByText(/Searched \d+ of \d+ books/).last()).toBeVisible({
+      timeout: 10_000,
+    })
+
+    await page
+      .getByRole('link', { name: /in the reader$/ })
+      .last()
+      .click()
+
+    await expect(page).toHaveURL(/\/books\/\d+\/read\?chapter=\d+$/)
+    await expect(page.getByRole('region').and(page.locator('[aria-busy="false"]'))).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
   test('closes on Escape, back to the page underneath', async ({ page }) => {
     await page.goto('/library')
     await page.getByRole('button', { name: 'Librarian' }).click()

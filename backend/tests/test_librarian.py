@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app import instance_settings, library
 from app.config import Settings
@@ -25,7 +25,7 @@ from app.librarian import (
     excerpt,
     generate_reply,
 )
-from app.models import Book
+from app.models import Book, Chunk
 from rag.embeddings import embed_query
 from rag.index import index_library_book
 from rag.indexer import IDLE_SECONDS, INDEXING, MODEL_FAILED, NO_LLM, OFF, Indexer
@@ -88,6 +88,8 @@ def test_a_reply_quotes_the_passage_that_holds_the_words(
         "Chapter 3",
     )
     assert first["excerpt"].startswith("dunec3w0 dunec3w1")
+    source = session.exec(select(Chunk).where(Chunk.chapter_title == "Chapter 3")).one()
+    assert first["spine_index"] == source.spine_index
 
 
 def test_a_reply_has_as_many_passages_as_the_setting_asks(
@@ -188,7 +190,7 @@ def test_the_stored_reply_keeps_every_citation(
     reply_message = client.get("/conversations/mine").json()["messages"][-1]
     stored = reply_message["meta"]["citations"]
     assert len(stored) == 3
-    assert set(stored[0]) == {"book_id", "title", "chapter_title", "excerpt"}
+    assert set(stored[0]) == {"book_id", "title", "chapter_title", "spine_index", "excerpt"}
     assert stored[0]["chapter_title"] == "Chapter 4"
 
 

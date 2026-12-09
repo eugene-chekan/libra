@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import type { Citation, LibrarianMessage } from '../api/types'
-import { bookPath } from '../routes'
+import { bookPath, readerPath } from '../routes'
 import { Icon } from '../widgets/Icon'
 import styles from './MessageBubble.module.css'
 
@@ -37,8 +37,18 @@ export function MessageBubble({ message }: { message: LibrarianMessage }) {
               <Icon name="book-open" size={12} />
               {citation.title}
             </Link>
-            {citation.chapter_title && (
-              <span className={styles.chapter}>{citation.chapter_title}</span>
+            {citation.spine_index !== undefined ? (
+              <Link
+                to={readerPath(citation.book_id, citation.spine_index)}
+                className={styles.chapter}
+                aria-label={`${citation.chapter_title ?? 'Open'} in the reader`}
+              >
+                {citation.chapter_title ?? 'Open in the reader'}
+              </Link>
+            ) : (
+              citation.chapter_title && (
+                <span className={styles.chapter}>{citation.chapter_title}</span>
+              )
             )}
           </figcaption>
         </figure>

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import type { LibrarianMessage } from '../api/types'
+import { bookPath, readerPath } from '../routes'
 import { MessageBubble } from './MessageBubble'
 
 function reply(meta: LibrarianMessage['meta']): LibrarianMessage {
@@ -38,6 +39,37 @@ describe('MessageBubble', () => {
     expect(links[0]).toHaveAttribute('href', '/books/1')
     expect(screen.getByText('The spice must flow…')).toBeInTheDocument()
     expect(screen.getByText('Chapter 3')).toBeInTheDocument()
+  })
+
+  it('links each chapter to the reader, at the spine item of its passage', () => {
+    renderBubble(
+      reply({
+        citations: [
+          { book_id: 1, title: 'Dune', chapter_title: 'Chapter 3', spine_index: 4 },
+          { book_id: 2, title: 'Emma', chapter_title: null, spine_index: 0 },
+        ],
+      })
+    )
+
+    expect(screen.getByRole('link', { name: 'Chapter 3 in the reader' })).toHaveAttribute(
+      'href',
+      readerPath(1, 4)
+    )
+    expect(screen.getByRole('link', { name: 'Open in the reader' })).toHaveAttribute(
+      'href',
+      readerPath(2, 0)
+    )
+    expect(screen.getByRole('link', { name: 'Cited book: Dune' })).toHaveAttribute(
+      'href',
+      bookPath(1)
+    )
+  })
+
+  it('names the chapter of a reply stored before spine items were kept, with no link', () => {
+    renderBubble(reply({ citations: [{ book_id: 1, title: 'Dune', chapter_title: 'Chapter 3' }] }))
+
+    expect(screen.getByText('Chapter 3')).not.toHaveAttribute('href')
+    expect(screen.queryByRole('link', { name: /in the reader$/ })).not.toBeInTheDocument()
   })
 
   it('shows a reply stored before the list, with one citation, as one passage', () => {

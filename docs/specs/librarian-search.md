@@ -3,7 +3,8 @@
 **Status:** Approved 2026-11-30; the author's answers are written in below.
 Built on `dev` on 2026-12-02, in five steps: the settings (#219, also on
 `main`), indexing (#220, #222), the replies (#223) and the admin page (#224).
-The minimum score for a reply came after, in #237.
+The minimum score for a reply came after, in #237, and the link from a
+passage to the reader in #260.
 Due for the pre-defense demo on 6 January.
 
 This spec turns the sketch in
@@ -199,7 +200,10 @@ and unloads it 5 minutes later.
   keeps 95% of the answerable questions and refuses 37 of 40 that no book
   answers. Word search alone, when the model is not loaded, has no such score
   and shows what it finds.
-- Each citation has `book_id`, `title`, `chapter_title` and `excerpt`.
+- Each citation has `book_id`, `title`, `chapter_title`, `spine_index` and
+  `excerpt`. `spine_index` is the chunk's spine item, counting from zero; the
+  reader and the chunker count the spine the same way. A reply stored before
+  #260 has no `spine_index`.
 - The excerpt is the start of the chunk, cut at a word end, about 300
   characters.
 - A reply is stored with `meta["citations"]`, a list. A message stored
@@ -207,8 +211,16 @@ and unloads it 5 minutes later.
   conversations still show.
 - The text of the reply is fixed, for example "Here are the passages that
   match your question." When nothing is found, it says so.
-- A citation links to the book's page, as it does today
+- The book's title links to the book's page, as it did before
   ([librarian-panel.md](librarian-panel.md#citations-navigate-underneath)).
+- The chapter links to the reader at that spine item:
+  `/books/{id}/read?chapter={spine_index}` (US-4.2, #260). It is the chapter,
+  not the passage: the chunker stores no place inside a chapter. The reader
+  opens there instead of the saved place, and keeps the saved place as its
+  way back ("Back to where you were"). Pages turned before that are not
+  saved, so the place where the reader stopped is never lost. The reader
+  fills the window, so it closes the panel. A reply with no `spine_index`
+  shows the chapter as plain text.
 
 ### 6. Indexing progress
 

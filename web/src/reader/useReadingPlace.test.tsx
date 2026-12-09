@@ -13,7 +13,7 @@ import { useReadingPlace, WRITE_AFTER_MS } from './useReadingPlace'
 
 const OPEN: OpenBook = { title: 'The Locked Door', chapters: [] }
 
-function setUp(saved: Partial<FakeBook> = {}) {
+function setUp(saved: Partial<FakeBook> = {}, chapter: number | null = null) {
   const user = fakeUser({ id: 1 })
   const api = new FakeLibraApi({
     users: [user],
@@ -28,7 +28,7 @@ function setUp(saved: Partial<FakeBook> = {}) {
       </QueryClientProvider>
     </ApiProvider>
   )
-  const hook = renderHook(({ open }) => useReadingPlace(1, open), {
+  const hook = renderHook(({ open }) => useReadingPlace(1, open, chapter), {
     wrapper,
     initialProps: { open: null as OpenBook | null },
   })
@@ -170,6 +170,35 @@ describe('useReadingPlace', () => {
     act(() => setup.reader.followLink(9))
 
     await waitFor(() => expect(setup.book().position).toBe('page:1'))
+  })
+
+  it('opens at a chapter, keeping the saved place as the way back and unwritten', async () => {
+    const setup = setUp({ position: 'page:2', progress: 0.2 }, 7)
+
+    await openBook(setup)
+    await waitFor(() => expect(setup.hook.result.current.position.mark).toBe('page:7'))
+    act(() => setup.hook.result.current.next())
+    await settle()
+
+    expect(setup.reader.calls).not.toContain('goTo:page:2')
+    expect(setup.hook.result.current.returnTo?.mark).toBe('page:2')
+    expect(setup.book().position).toBe('page:2')
+
+    act(() => setup.hook.result.current.goBack())
+    await waitFor(() => expect(setup.hook.result.current.position.mark).toBe('page:2'))
+    expect(setup.hook.result.current.returnTo).toBeNull()
+  })
+
+  it('opens a book never read at a chapter with no way back, and saves the reading', async () => {
+    const setup = setUp({}, 7)
+
+    await openBook(setup)
+    await waitFor(() => expect(setup.hook.result.current.position.mark).toBe('page:7'))
+    act(() => setup.hook.result.current.next())
+    await settle()
+
+    expect(setup.hook.result.current.returnTo).toBeNull()
+    expect(setup.book().position).toBe('page:8')
   })
 
   it('choosing a chapter closes the way back and saves the chapter', async () => {
