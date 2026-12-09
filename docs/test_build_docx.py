@@ -150,6 +150,13 @@ def test_captions_are_numbered_within_the_part_and_the_appendix(built: Path) -> 
     assert any(t.startswith("Image A.1.1. In the appendix") for t in text)
 
 
+def test_a_figure_stays_on_the_page_of_its_caption(built: Path) -> None:
+    body = Document(str(built)).paragraphs
+    caption = next(i for i, p in enumerate(body) if p.text.startswith("Image 1.1. A figure"))
+
+    assert body[caption - 1].paragraph_format.keep_with_next is True
+
+
 def test_the_list_holds_the_cited_sources_in_alphabetical_order(built: Path) -> None:
     text = paragraphs(built)
     start = text.index("REFERENCES") + 1

@@ -412,6 +412,7 @@ class Builder:
         label, caption = self.figure_label(caption)
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.keep_with_next = True
         if caption.endswith("full size"):
             box = (FULL_WIDTH_CM, FULL_HEIGHT_CM)
         else:

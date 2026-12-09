@@ -414,10 +414,10 @@ still to add, after them.
 | 6. Experiment results in full | optional | `summary.md`, `checks.md` on `dev` (**done**) |
 | Manual test cases | optional | `docs/testing/manual-cases.md` |
 | **5. Checklists, one per criterion** | **required** | **Done** 9 December: seven tables, from the rubric of each block, checked against `dev` at 70fdd46. Business analysis is checked against the department's BA requirements, and the AI assistant against what the topic application promised, because no rubric of its own was found |
-| **User Guide** | **required** | **does not exist. New** |
+| **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it |
 | Statements | **required**, last | BA "Statements", updated |
 
-**The User Guide** is new work. It is for a reader, not an expert: install
+**The User Guide** (done, appendix 7, pages 55–60). The plan was: for a reader, not an expert: install
 with Docker, the first admin, upload a book, read it, send it to a Kindle,
 ask the Librarian, the admin's Librarian tab. Use screenshots of the real
 app, with English text.
@@ -474,7 +474,7 @@ retested, and the four blocks brought up to date with `dev`.
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
 | 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. ~~The checklists appendix~~ (done 9 Dec) |
-| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
+| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with ~~the User Guide~~ (done 9 Dec) and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 
 ## Questions for the supervisor

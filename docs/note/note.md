@@ -868,7 +868,8 @@ version publishes a release: a tag, a GitHub Release, and the image
 `ghcr.io/eugene-chekan/libra` for `amd64` and `arm64`. A merge into `dev`
 publishes `libra-experimental`. At home, `docker compose up -d` pulls the
 image and starts one container. The two branches never share a database,
-because `dev` has migrations that `main` does not.
+because `dev` has migrations that `main` does not. Appendix [[ref:guide]] is the User
+Guide: how to install Libra at home and use it.
 
 [[FIGURE: deployment.png | Deployment: CI, the images, the two Railway environments and a home computer {#deployment}]]
 
@@ -1320,4 +1321,139 @@ a drafted one.
 | 5 | `dense` | 0.600 | `dense+descriptors` | 0.707 |
 | 6 | `descriptors` | 0.425 | `descriptors` | 0.413 |
 
-[TODO: the other appendices, in the order the text first refers to them. See "APPENDICES" in outline.md.]
+# Appendix: User Guide {#guide}
+
+This guide is for the people who run Libra at home and read with it. It
+follows `dev`, version `0.3.0.dev7`, the version of this note. The pictures
+come from a fresh installation with four books from Standard Ebooks.
+
+## Install Libra
+
+Libra runs in Docker, a program that starts other programs in a closed box
+called a container. One container holds the whole of Libra.
+
+**What you need.** A computer with Docker and Docker Compose, on `x86_64` or
+`arm64` (for example, a Raspberry Pi 5). At least 1 CPU core and 1 GB of
+memory; 2 cores and 2 GB are better. No graphics card is needed.
+
+**Steps.**
+
+1. Get the files and go into the folder:
+
+   ```
+   git clone --branch dev https://github.com/eugene-chekan/libra.git
+   cd libra
+   ```
+
+2. Make your own settings file from the example:
+
+   ```
+   cp .env.example .env
+   ```
+
+3. Open `.env` in a text editor. Write a password after
+   `LIBRA_ADMIN_PASSWORD=`. The first start makes an administrator called
+   `admin` with this password. To send books to a Kindle, also fill in the
+   `LIBRA_SMTP_` lines with the details of a mail account.
+4. Start Libra:
+
+   ```
+   docker compose up -d
+   ```
+
+5. Open `http://localhost:8000` in a web browser on the same computer. On a
+   phone or another computer at home, use the computer's address in the home
+   network instead of `localhost`, for example `http://192.168.1.6:8000`.
+
+**Your data.** The database, the books and the search model are kept in one
+Docker volume, `libra_data`, so they stay when the container is replaced. A
+copy of this volume is a backup of everything. To get a newer version, run
+`docker compose pull`, then `docker compose up -d`.
+
+## Sign in, and add the household
+
+Sign in with the name `admin` and the password from `.env`. Nobody can make
+an account from the sign-in page: an administrator adds each person.
+
+Open **Admin** in the left menu, then **Users**, and press **+ Add User**
+(Image [[ref:guide-users]]). Each person gets a name and a password. A
+**reader** can read, upload books, and keep their own shelves, tags, notes and
+progress. An **admin** can also edit and delete books, manage users, and set
+up the Librarian.
+
+[[FIGURE: guide-admin-users.png | Admin, Users: the accounts of the household, and the button that adds one {#guide-users} | 6]]
+
+## Add books
+
+Press **Add Book** at the bottom of the left menu. Drag an EPUB file into the
+window, or click it to choose a file (Image [[ref:guide-add-book]]). Libra
+reads the title, the author and the cover from the file itself. A file that is
+already in the library is refused. An admin can fix a wrong title or author
+with **Edit Book** on the book's page.
+
+[[FIGURE: guide-add-book.png | Add Book: drag an EPUB file here, or click to choose one {#guide-add-book} | 8]]
+
+The **Library** page shows every book (Image [[ref:guide-library]]). The
+search box finds a book by its title or author; `#name` finds the books with
+a tag. The left menu has the shelves and the tags.
+
+[[FIGURE: guide-library.png | The Library page with four books {#guide-library} | 8]]
+
+## A book's page
+
+Click a book to open its page (Image [[ref:guide-book]]). From here you can:
+
+- **Start Reading**, or **Continue Reading** where you stopped;
+- **Download** the EPUB file;
+- **Send to Kindle**: Libra emails the book to your Kindle. Set your Kindle's
+  address first, under your name at the bottom of the left menu, in
+  **Kindle Email…**. Amazon delivers only mail from an address you approved,
+  so approve the address in `LIBRA_SMTP_FROM` in your Amazon account;
+- rate the book, add tags, **Move to Shelf**, and write notes. Your rating,
+  progress, shelves and notes are yours alone; nobody else sees them.
+
+[[FIGURE: guide-book.png | A book's page: reading, download, Kindle, shelf and notes {#guide-book} | 8]]
+
+## Read a book
+
+The reader fills the window (Image [[ref:guide-reader]]). Turn pages with the
+arrows at the sides, with the arrow keys, or, on a phone, by tapping the left
+or right third of the page. The top bar shows the chapter, the page and how
+much of the book is read. Its buttons open the **Contents**, change the
+**Text size and width**, and **Ask the librarian**. Libra saves your place a
+second after each page turn, so the book opens there the next time, on any
+device. **Back** returns to the book's page.
+
+[[FIGURE: guide-reader.png | The reader: the chapter and page at the top, the arrows at the sides {#guide-reader} | 8]]
+
+## Ask the Librarian
+
+**Turn it on (admin).** Open **Admin**, then **Librarian**
+(Image [[ref:guide-librarian-admin]]). Tick **The librarian is on**, and save
+an LLM API key, for example from DeepSeek. The key is never shown again.
+Libra then downloads its search model, about 0.2 GB, once, and indexes every
+book in the background. The **Indexing** boxes count the books done. A new
+book is indexed after its upload. **Search method** chooses how the
+Librarian finds passages; `bm25+dense`, the best in the experiment, is the
+default. **Passages per reply** is 3 unless you change it.
+
+[[FIGURE: guide-admin-librarian.png | Admin, Librarian: on or off, the LLM key, the passages per reply, the search method and the indexing progress {#guide-librarian-admin} | 13]]
+
+**Ask a question.** Press **Librarian** in the left menu, or the speech
+bubble in the reader. The panel opens at the right (Image [[ref:panel]] in
+part 3). Type a question about your books, such as “What does Forster mean by
+flat and round characters?”, and press Enter. The Librarian answers with the
+passages that match best, each with its book and chapter:
+
+- the book's title opens the book's page;
+- the chapter opens the reader at that chapter. **Back to where you were**
+  returns to the page you were reading before;
+- “I couldn't find anything in your library about that” means that no
+  passage is close enough to the question. Try other words.
+
+The Librarian shows passages from your books; it does not write an answer of
+its own. **Search** at the top of the panel changes the method for your own
+questions, and your browser remembers it. **New chat** starts an empty
+conversation. Each person's conversations are private.
+
+[TODO: the statements appendix, last. See "APPENDICES" in outline.md.]
