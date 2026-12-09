@@ -202,7 +202,7 @@ export interface LibrarianMessage {
   meta: { citations?: Citation[]; citation?: Citation; tool_call?: { summary: string } }
 }
 
-/** The reader's one implicit conversation with the librarian. */
+/** One of the reader's conversations with the librarian; "New chat" starts the next. */
 export interface Conversation {
   id: number
   messages: LibrarianMessage[]
@@ -262,7 +262,10 @@ export interface InstanceSettingsPatch {
 }
 
 /** The search methods the librarian can use; the server refuses any other. */
-export const LIBRARIAN_METHODS = ['bm25+dense', 'bm25', 'dense'] as const
+export const LIBRARIAN_METHODS = ['bm25+dense', 'bm25', 'dense', 'dense+descriptors'] as const
+
+/** The methods that ask the LLM about each question, so the server offers them only with a key. */
+export const LLM_METHODS: readonly LibrarianMethod[] = ['dense+descriptors']
 
 export type LibrarianMethod = (typeof LIBRARIAN_METHODS)[number]
 
@@ -280,6 +283,10 @@ export interface LibrarianStatus {
   indexed: number
   failed: number
   pending: number
+  /** The methods a reader may pick now. */
+  methods: LibrarianMethod[]
+  /** The admin's choice, used when a reader picks none. */
+  default_method: LibrarianMethod
 }
 
 /** A book the librarian could not index, and why. */

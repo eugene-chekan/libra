@@ -1279,12 +1279,17 @@ class ConversationNotFoundError(Exception):
 
 
 def my_conversation(session: Session, user: User) -> Conversation:
-    """The reader's one conversation with the librarian, made on first use."""
+    """The reader's newest conversation with the librarian, made on first use."""
     conversation = session.exec(
-        select(Conversation).where(Conversation.user_id == user.id).order_by(col(Conversation.id))
+        select(Conversation)
+        .where(Conversation.user_id == user.id)
+        .order_by(col(Conversation.id).desc())
     ).first()
-    if conversation is not None:
-        return conversation
+    return conversation if conversation is not None else new_conversation(session, user)
+
+
+def new_conversation(session: Session, user: User) -> Conversation:
+    """Start a new, empty conversation for the reader. The older ones stay stored."""
     conversation = Conversation(user_id=user.id)
     session.add(conversation)
     session.commit()

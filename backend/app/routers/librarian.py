@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session
 
-from app import librarian, library
+from app import instance_settings, librarian, library
 from app.auth import current_user
 from app.config import Settings, get_settings
 from app.db import get_session
@@ -23,10 +23,20 @@ def get_my_conversation(
     session: Session = Depends(get_session),
     user: User = Depends(current_user),
 ) -> ConversationRead:
-    """The reader's one implicit conversation, created on first access."""
+    """The reader's newest conversation, created on first access."""
     conversation = library.my_conversation(session, user)
     messages = library.conversation_messages(session, conversation.id)
     return ConversationRead(id=conversation.id, messages=messages)
+
+
+@router.post("", response_model=ConversationRead, status_code=201)
+def start_conversation(
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> ConversationRead:
+    """Start a new, empty conversation; the next `GET /mine` returns it."""
+    conversation = library.new_conversation(session, user)
+    return ConversationRead(id=conversation.id, messages=[])
 
 
 @router.post("/{conversation_id}/messages")
@@ -40,6 +50,9 @@ def send_message(
     """Persist the reader's message, then stream the librarian's reply."""
     if not message.content.strip():
         raise HTTPException(status_code=422, detail="Message must not be empty")
+    offered = instance_settings.load(session).available_methods
+    if message.method is not None and message.method not in offered:
+        raise HTTPException(status_code=422, detail=f"The method {message.method!r} is not offered")
 
     try:
         library.add_question(session, conversation_id, user, message.content)
@@ -65,7 +78,9 @@ def send_message(
         with Session(session.get_bind()) as stream_session:
             reply_text = ""
             meta: dict = {}
-            for chunk in librarian.generate_reply(stream_session, settings, message.content):
+            for chunk in librarian.generate_reply(
+                stream_session, settings, message.content, message.method
+            ):
                 if chunk["type"] == "token":
                     reply_text += chunk["text"]
                 elif chunk["type"] == "citation":

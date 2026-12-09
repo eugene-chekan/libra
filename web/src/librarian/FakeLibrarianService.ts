@@ -1,5 +1,5 @@
 import { ApiError } from '../api/errors'
-import type { Conversation, LibrarianMessage } from '../api/types'
+import type { Conversation, LibrarianMessage, LibrarianMethod } from '../api/types'
 import type { LibrarianEvent, LibrarianService } from './LibrarianService'
 
 export interface FakeBook {
@@ -47,7 +47,8 @@ function scriptFor(lowered: string, book: FakeBook | undefined): ScriptedReply {
 /** Canned exchanges, mirroring `app/librarian.py`'s scripts exactly. */
 export class FakeLibrarianService implements LibrarianService {
   private nextId = 1
-  private readonly messages: LibrarianMessage[] = []
+  private conversationId = 1
+  private messages: LibrarianMessage[] = []
   private readonly books: FakeBook[]
 
   constructor({ books = [] }: { books?: FakeBook[] } = {}) {
@@ -55,10 +56,24 @@ export class FakeLibrarianService implements LibrarianService {
   }
 
   async getConversation(): Promise<Conversation> {
-    return { id: 1, messages: this.messages }
+    return { id: this.conversationId, messages: this.messages }
   }
 
-  async *sendMessage(_conversationId: number, content: string): AsyncGenerator<LibrarianEvent> {
+  /** Like the server, the reader sees only the new chat from now on. */
+  async newConversation(): Promise<Conversation> {
+    this.conversationId += 1
+    this.messages = []
+    return { id: this.conversationId, messages: this.messages }
+  }
+
+  async *sendMessage(
+    conversationId: number,
+    content: string,
+    method?: LibrarianMethod
+  ): AsyncGenerator<LibrarianEvent> {
+    if (conversationId !== this.conversationId) {
+      throw new ApiError(404, 'Conversation not found')
+    }
     this.messages.push({
       id: this.nextId++,
       role: 'user',
@@ -77,7 +92,7 @@ export class FakeLibrarianService implements LibrarianService {
       citable && book ? { book_id: book.id, title: book.title, spine_index: 0 } : null
 
     yield { type: 'tool_status', status: 'searching', label: 'Searching your library…' }
-    const summary = `Searched your library · ${this.books.length} book${this.books.length === 1 ? '' : 's'}`
+    const summary = `Searched your library · ${this.books.length} book${this.books.length === 1 ? '' : 's'}${method ? ` · ${method}` : ''}`
     yield { type: 'tool_status', status: 'done', summary }
 
     for (const piece of text.split(' ')) {

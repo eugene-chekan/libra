@@ -18,9 +18,12 @@ LLM_API_KEY = "llm_api_key"
 LIBRARIAN_PASSAGES = "librarian_passages"
 MAX_PASSAGES = 10
 LIBRARIAN_METHOD = "librarian_method"
-# The search methods a library can use: the ones that need no LLM descriptors, which
-# only the experiment's books have. Each is a method of `rag.search`.
-LIBRARIAN_METHODS = ("bm25", "dense", "bm25+dense")
+# The search methods a library can use; each is a method of `rag.search`. Only the
+# experiment's books have chunk descriptors, so `dense+descriptors` finds the other books
+# by `dense` alone. It is here for the pre-defense demo.
+LIBRARIAN_METHODS = ("bm25", "dense", "bm25+dense", "dense+descriptors")
+# The methods that ask the LLM for each question's descriptors, so they need its key.
+LLM_METHODS = ("dense+descriptors",)
 
 DEFAULTS: dict[str, object] = {
     LIBRARIAN_ENABLED: False,
@@ -50,6 +53,11 @@ class InstanceSettings(BaseModel):
     def llm_connected(self) -> bool:
         """Whether an LLM is set: a model name and an API key."""
         return self.llm_api_key is not None
+
+    @property
+    def available_methods(self) -> list[str]:
+        """The methods a reader may pick now: the LLM ones only while a key is set."""
+        return [m for m in LIBRARIAN_METHODS if self.llm_connected or m not in LLM_METHODS]
 
 
 def _stored(session: Session) -> dict[str, object]:

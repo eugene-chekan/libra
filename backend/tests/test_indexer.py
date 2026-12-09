@@ -13,7 +13,14 @@ from sqlmodel import Session
 from app import instance_settings, library
 from app.config import Settings, get_settings
 from app.db import get_engine, run_migrations
-from app.instance_settings import LIBRARIAN_ENABLED, LLM_API_KEY
+from app.instance_settings import (
+    DEFAULTS,
+    LIBRARIAN_ENABLED,
+    LIBRARIAN_METHOD,
+    LIBRARIAN_METHODS,
+    LLM_API_KEY,
+    LLM_METHODS,
+)
 from app.models import Book, IndexFailure
 from rag import indexer as indexer_module
 from rag.index import indexed_book_ids
@@ -202,7 +209,15 @@ def test_a_reader_sees_the_state_and_counts(client: TestClient) -> None:
     response = client.get("/librarian/status")
 
     assert response.status_code == 200
-    assert response.json() == {"state": OFF, "books": 0, "indexed": 0, "failed": 0, "pending": 0}
+    assert response.json() == {
+        "state": OFF,
+        "books": 0,
+        "indexed": 0,
+        "failed": 0,
+        "pending": 0,
+        "methods": [m for m in LIBRARIAN_METHODS if m not in LLM_METHODS],
+        "default_method": DEFAULTS[LIBRARIAN_METHOD],
+    }
 
 
 def test_an_admin_sees_every_failure_with_its_title(

@@ -4,7 +4,8 @@
 Built on `dev` on 2026-12-02, in five steps: the settings (#219, also on
 `main`), indexing (#220, #222), the replies (#223) and the admin page (#224).
 The minimum score for a reply came after, in #237, and the link from a
-passage to the reader in #260.
+passage to the reader in #260. The method picker, `dense+descriptors` and
+"New chat" came on 2026-12-09 (decision 8).
 Due for the pre-defense demo on 6 January.
 
 This spec turns the sketch in
@@ -57,7 +58,8 @@ descriptor table and its migration from part 2.
 - Built 2026-12-02, at the author's request: an admin sees and changes it on
   the admin page (Search method) or with `settings set librarian_method`. The
   choices are `bm25+dense`, `bm25` and `dense`. The descriptor methods are not
-  offered: they need LLM descriptors for every library book. The reply's
+  offered: they need LLM descriptors for every library book. (Changed on
+  2026-12-09 for the demo: `dense+descriptors` is offered, see decision 8.) The reply's
   summary names the method that ran, for example "Searched 12 of 40 books ·
   bm25+dense".
 
@@ -241,6 +243,39 @@ librarian panel shows only what a reader needs.**
 No filter by user. Every user sees every book
 ([architecture.md](../architecture.md), Non-goals). Conversations are already
 kept per user.
+
+### 8. The method picker and "New chat"
+
+**Decision (author, 2026-12-09): for the pre-defense demo only.** The author
+expects the librarian to change a lot after the defense, so this is the
+simplest version that shows the experiment's methods in the panel.
+
+- **`dense+descriptors` is a method again.** It is the supervisor's method
+  (H1, H2). An admin can pick it on the admin page, and a reader can pick it
+  in the panel. It is offered only while an LLM API key is stored.
+- **Each question costs one LLM call.** The server asks the LLM for the
+  question's descriptors, with the experiment's prompt
+  (`app/live_descriptors.py`, shared with the experiment page). It keeps the
+  last 256 answers, so the same question asked again makes no new call. The
+  call comes after the minimum-score check, so a question about nothing in
+  the library costs no call.
+- **Only the 40 experiment books have chunk descriptors.** They come from
+  `rag import-descriptors`. A library book without descriptors is still
+  found, but only by the `dense` half of the fusion.
+- **It falls back to `dense`** when no book has descriptors or the LLM gives
+  none. The summary says why, for example "Searched 40 of 40 books · dense
+  (the LLM could not be reached (ConnectError))".
+- **The panel has a "Search" pick list.** It lists the methods in
+  `GET /librarian/status` (`methods`) and starts at the admin's method
+  (`default_method`). The browser remembers the reader's pick
+  (`libra.librarian.method` in `localStorage`). A remembered pick that is no
+  longer offered gives way to the admin's method. The message carries the
+  pick as `method`. A method that is not offered gets a 422, and the question
+  is not stored.
+- **"New chat"** calls `POST /conversations`, which makes a new, empty
+  conversation. `GET /conversations/mine` returns the newest one from then on.
+  The old conversations stay in the database, and nothing shows them. The
+  button is off while a reply streams, and while the chat is empty.
 
 ## Where the code goes
 

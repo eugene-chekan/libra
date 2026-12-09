@@ -109,6 +109,17 @@ describe('AdminLibrarianScreen', () => {
     expect(screen.getByRole('radio', { name: /^bm25 —/ })).toBeChecked()
   })
 
+  it('offers dense+descriptors only while an LLM key is stored', async () => {
+    renderScreen()
+    expect(await screen.findByRole('radio', { name: /^bm25\+dense/ })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /^dense\+descriptors/ })).not.toBeInTheDocument()
+  })
+
+  it('offers dense+descriptors once an LLM key is stored', async () => {
+    renderScreen({ settings: READY })
+    expect(await screen.findByRole('radio', { name: /^dense\+descriptors/ })).toBeInTheDocument()
+  })
+
   it('shows the indexing progress, each failed book with its reason, and retries', async () => {
     const user = userEvent.setup()
     const dune = fakeBook({ title: 'Dune' })

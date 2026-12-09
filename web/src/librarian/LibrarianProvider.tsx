@@ -1,6 +1,6 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 
-import type { Citation, LibrarianMessage } from '../api/types'
+import type { Citation, LibrarianMessage, LibrarianMethod } from '../api/types'
 import type { LibrarianEvent } from './LibrarianService'
 import { useLibrarianService } from './LibrarianServiceContext'
 
@@ -21,7 +21,10 @@ interface Librarian {
   sendError: Error | null
   /** The text that failed to send, so "Try again" can resend it without the composer's draft. */
   lastFailedMessage: string | null
-  send: (text: string) => void
+  /** `method` left out searches with the admin's setting. */
+  send: (text: string, method?: LibrarianMethod) => void
+  /** Starts an empty conversation. The old one stays on the server, out of sight. */
+  newChat: () => void
 }
 
 const LibrarianContext = createContext<Librarian | null>(null)
@@ -66,7 +69,25 @@ export function LibrarianProvider({ children }: { children: ReactNode }) {
     setIsOpen(false)
   }
 
-  function send(text: string) {
+  function newChat() {
+    if (isSendingRef.current) return
+    void service
+      .newConversation()
+      .then((conversation) => {
+        setConversationId(conversation.id)
+        setMessages(conversation.messages)
+        setLoadError(null)
+        setSendError(null)
+        setLastFailedMessage(null)
+      })
+      .catch((err) => {
+        // Forgetting the id makes "Try again" read the newest conversation from the server.
+        setConversationId(null)
+        setLoadError(toError(err))
+      })
+  }
+
+  function send(text: string, method?: LibrarianMethod) {
     if (isSendingRef.current) return
     isSendingRef.current = true
     setIsSending(true)
@@ -77,7 +98,7 @@ export function LibrarianProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const id = await ensureConversation()
-        for await (const event of service.sendMessage(id, text)) {
+        for await (const event of service.sendMessage(id, text, method)) {
           if (event.type === 'tool_status') {
             setStreaming((s) => s && { ...s, toolStatus: event })
           } else if (event.type === 'token') {
@@ -114,6 +135,7 @@ export function LibrarianProvider({ children }: { children: ReactNode }) {
         sendError,
         lastFailedMessage,
         send,
+        newChat,
       }}
     >
       {children}

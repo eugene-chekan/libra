@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import experiment, instance_settings, library
+from app import experiment, instance_settings, library, live_descriptors
 from app.config import Settings
 from app.experiment import NO_DIR
 from app.instance_settings import LIBRARIAN_ENABLED, LLM_API_KEY
@@ -188,7 +188,7 @@ def settings_fixture(library_dir: Path, folder: Path) -> Settings:
 @pytest.fixture(autouse=True)
 def fresh_cache() -> None:
     experiment_data.load.cache_clear()
-    experiment._described.clear()
+    live_descriptors._described.clear()
 
 
 def add(session: Session, settings: Settings, path: Path) -> Book:
@@ -354,7 +354,7 @@ def test_a_typed_question_gets_its_descriptors_from_the_llm_once(
 ) -> None:
     answer = _descriptors("the-essays.epub", 2, QUESTION_DESCRIPTORS)
     fake = FakeDeepSeek([_answer(answer)])
-    monkeypatch.setattr(experiment, "llm_client", lambda key, url: fake)
+    monkeypatch.setattr(live_descriptors, "llm_client", lambda key, url: fake)
     request = ExperimentSearchRequest(question="what are the essays about", count=3)
 
     first = experiment.run_search(session, settings, request)
@@ -388,7 +388,7 @@ def test_a_failed_llm_answer_is_reported_not_raised(
     session: Session, settings: Settings, ready: list[Book], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake = FakeDeepSeek(["not json"] * 3)
-    monkeypatch.setattr(experiment, "llm_client", lambda key, url: fake)
+    monkeypatch.setattr(live_descriptors, "llm_client", lambda key, url: fake)
 
     result = experiment.run_search(
         session, settings, ExperimentSearchRequest(question="what", methods=["descriptors"])
@@ -423,7 +423,7 @@ def test_an_unreachable_llm_is_reported_by_the_error_s_type(
         raise httpx2.ConnectError("no route", request=request)
 
     monkeypatch.setattr(
-        experiment,
+        live_descriptors,
         "llm_client",
         lambda key, url: HttpChat(key, url, 1, transport=httpx2.MockTransport(refuse)),
     )

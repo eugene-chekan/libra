@@ -1,5 +1,5 @@
 import { networkFailure, responseFailure } from '../api/errors'
-import type { Conversation } from '../api/types'
+import type { Conversation, LibrarianMethod } from '../api/types'
 import type { LibrarianEvent, LibrarianService } from './LibrarianService'
 
 const BASE = '/api'
@@ -13,13 +13,24 @@ export class HttpLibrarianService implements LibrarianService {
     return (await response.json()) as Conversation
   }
 
-  async *sendMessage(conversationId: number, content: string): AsyncGenerator<LibrarianEvent> {
+  async newConversation(): Promise<Conversation> {
+    const path = `${BASE}/conversations`
+    const response = await this.fetch(path, { method: 'POST', credentials: 'include' })
+    if (!response.ok) throw await responseFailure(`POST ${path}`, response)
+    return (await response.json()) as Conversation
+  }
+
+  async *sendMessage(
+    conversationId: number,
+    content: string,
+    method?: LibrarianMethod
+  ): AsyncGenerator<LibrarianEvent> {
     const path = `${BASE}/conversations/${conversationId}/messages`
     const response = await this.fetch(path, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify(method ? { content, method } : { content }),
     })
     if (!response.ok || !response.body) {
       throw await responseFailure(`POST ${path}`, response)

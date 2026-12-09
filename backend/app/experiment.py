@@ -1,14 +1,12 @@
 """The experiment page: the main run's results, and live search with all six methods."""
 
-from collections import OrderedDict
-
-import httpx2
 import numpy as np
 from sqlmodel import Session, col, select
 
 from app import instance_settings
 from app.config import Settings
 from app.librarian import excerpt
+from app.live_descriptors import describe_question
 from app.models import (
     Book,
     Chunk,
@@ -29,14 +27,12 @@ from app.models import (
 from rag import experiment_data
 from rag.chunking import CHUNKER_VERSION
 from rag.corpus import CorpusError
-from rag.deepseek import ChatStatusError, HttpChat
 from rag.descriptors import (
     CHUNK_DESCRIPTORS,
     CHUNK_PROMPT,
     PROMPT_VERSION,
     QUESTION_DESCRIPTORS,
     QUESTION_PROMPT,
-    describe,
 )
 from rag.embeddings import embed_passages
 from rag.experiment_data import ExperimentData
@@ -55,13 +51,7 @@ from rag.search import (
 
 # The curve of recall@k goes from k = 1 to this.
 CURVE_K = 20
-# Typed questions whose descriptors are kept, so asking again makes no new API call.
-KEPT_DESCRIPTIONS = 256
-# A page waits for the LLM this long; the experiment's own runs waited 120 s.
-LIVE_TIMEOUT_SECONDS = 30
 NO_DIR = "LIBRA_EXPERIMENT_DIR is not set, so the experiment's files cannot be found."
-
-_described: OrderedDict[str, list[str]] = OrderedDict()
 
 
 class QuestionNotFoundError(LookupError):
@@ -218,47 +208,6 @@ def questions(settings: Settings) -> list[ExperimentQuestion]:
     ]
 
 
-def llm_client(key: str, base_url: str) -> HttpChat:
-    """The chat client for a typed question: no retry and a short wait, as a page needs."""
-    return HttpChat(key, base_url, LIVE_TIMEOUT_SECONDS)
-
-
-def _live_descriptors(
-    session: Session, settings: Settings, question: str
-) -> tuple[list[str] | None, str | None]:
-    """A typed question's descriptors from the LLM, with the experiment's prompt and model.
-
-    Returns:
-        The descriptors, or None and why there are none.
-    """
-    if question in _described:
-        _described.move_to_end(question)
-        return _described[question], None
-    key = instance_settings.load(session).llm_api_key
-    if key is None:
-        return None, "No LLM key is set, so a new question gets no descriptors."
-    # Here, not at the top: the server does not load the SDK until a question needs it.
-    from rag.deepseek import DeepSeek, InvalidOutputError, StopRunError
-
-    deepseek = DeepSeek(
-        settings.model_copy(update={"deepseek_api_key": key}),
-        client=llm_client(key.get_secret_value(), settings.deepseek_base_url),
-    )
-    try:
-        found, _ = describe(deepseek, QUESTION_PROMPT, question, QUESTION_DESCRIPTORS)
-    except InvalidOutputError:
-        return None, "The LLM gave no valid descriptors for this question."
-    except StopRunError:
-        return None, "The LLM refused the key, or the account has no balance."
-    except (ChatStatusError, httpx2.HTTPError, ValueError, KeyError) as exc:
-        # Only the error's type: its message can repeat the request.
-        return None, f"The LLM could not be reached ({type(exc).__name__})."
-    _described[question] = found
-    if len(_described) > KEPT_DESCRIPTIONS:
-        _described.popitem(last=False)
-    return found, None
-
-
 def _passages(
     session: Session, chunk_ids: list[int], source_id: int | None
 ) -> tuple[dict[int, ExperimentPassage], ExperimentPassage | None]:
@@ -341,7 +290,7 @@ def run_search(
     all_described = bool(indexed) and all(state.descriptors for state in indexed)
     wants_descriptors = any(method in DESCRIPTOR_METHODS for method in methods)
     if wants_descriptors and descriptors is None and all_described:
-        descriptors, note = _live_descriptors(session, settings, text)
+        descriptors, note = describe_question(session, settings, text)
 
     found: dict[str, list[int]] = {}
     errors: dict[str, str] = {}

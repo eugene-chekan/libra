@@ -1,12 +1,14 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 
+import type { LibrarianMethod } from '../api/types'
 import { useBooks } from '../library/useBooks'
 import { Icon } from '../widgets/Icon'
 import { panelStateText } from './librarianState'
 import { useLibrarian } from './LibrarianProvider'
 import styles from './LibrarianPanel.module.css'
 import { MessageBubble, StreamingBubble } from './MessageBubble'
+import { useLibrarianMethod } from './useLibrarianMethod'
 import { useLibrarianStatus } from './useLibrarianSettings'
 
 /** The librarian, as a panel over whatever page is open — not its own route. */
@@ -21,8 +23,11 @@ export function LibrarianPanel() {
     isSending,
     sendError,
     lastFailedMessage,
-    send,
+    send: sendWith,
+    newChat,
   } = useLibrarian()
+  const status = useLibrarianStatus()
+  const [method, setMethod] = useLibrarianMethod(status.data)
   const [draft, setDraft] = useState('')
   const books = useBooks({ sort: 'title' })
   const firstBook = books.data?.items[0]
@@ -33,6 +38,10 @@ export function LibrarianPanel() {
     if (!text || isSending) return
     send(text)
     setDraft('')
+  }
+
+  function send(text: string) {
+    sendWith(text, method)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -56,6 +65,22 @@ export function LibrarianPanel() {
               <Dialog.Close className={styles.close} aria-label="Close">
                 <Icon name="x" size={18} />
               </Dialog.Close>
+            </div>
+            <div className={styles.toolbar}>
+              <MethodPicker
+                methods={status.data?.methods ?? []}
+                method={method}
+                onChange={setMethod}
+              />
+              <button
+                type="button"
+                className={styles.newChat}
+                onClick={newChat}
+                disabled={isSending || messages.length === 0}
+              >
+                <Icon name="message-square" size={14} />
+                New chat
+              </button>
             </div>
             <StateLine />
 
@@ -159,6 +184,35 @@ function EmptyState({
         </button>
       ))}
     </div>
+  )
+}
+
+/** The search method for the next questions; hidden until the server says which it offers. */
+function MethodPicker({
+  methods,
+  method,
+  onChange,
+}: {
+  methods: LibrarianMethod[]
+  method: LibrarianMethod | undefined
+  onChange: (method: LibrarianMethod) => void
+}) {
+  if (methods.length === 0 || method === undefined) return null
+  return (
+    <label className={styles.methodLabel}>
+      Search
+      <select
+        className={styles.methodSelect}
+        value={method}
+        onChange={(event) => onChange(event.target.value as LibrarianMethod)}
+      >
+        {methods.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 
