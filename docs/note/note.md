@@ -834,7 +834,7 @@ Component tests run against the fake services. Browser tests run against a
 real server, and on `dev` with the real embedding model. Each new rule is
 checked by hand: break it, and see a test fail.
 
-[[TABLE: The tests on `dev`, version `0.3.0.dev7`, 10 December 2026 {#tests}]]
+[[TABLE: The tests on `dev`, version `0.3.0.dev7`, 9 December 2026 {#tests}]]
 
 | Kind | Tool | Tests | Result |
 |---|---|---|---|
@@ -1104,7 +1104,7 @@ time. The requirements are the department's rubric for the criterion. The
 AI assistant table checks what the topic application promised for it.
 “Yes” means the requirement is met and described. “Partly” and “No” say
 what is missing, and part 4 says why. The state was checked against `dev` at
-commit 70fdd46, on 9 December 2026, and again on 10 December, after the
+commit 70fdd46, on 9 December 2026, and again later that day, after the
 changes up to a24fec0 (`0.3.0.dev7`). The code is on the branch `dev`. The
 folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 

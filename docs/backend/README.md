@@ -113,7 +113,7 @@ From `backend/`:
 
 | Command | What it runs |
 |---|---|
-| `uv run pytest --cov` | All the tests (730 on `main`, 1,041 on `dev`), with the coverage of `app` and `rag`. Fails below 90% |
+| `uv run pytest --cov` | All the tests (730 on `main`, 1,048 on `dev`), with the coverage of `app` and `rag`. Fails below 90% |
 | `uv run ruff check .` | The linter |
 | `uv run ruff format --check .` | The formatter, checking only |
 
@@ -130,7 +130,7 @@ From `backend/`:
 | Global error handling | [Errors](#errors) | One handler turns any error no route handled into JSON |
 | Logging | [Logging](#logging) | One JSON object per line, with named key events |
 | Production deployment | [Deployment](#deployment) | Railway, deployed from `main` |
-| Test coverage of at least 70% | [Tests](#tests) | 96.8% on `main`, 95.5% on `dev`, measured with `pytest-cov` |
+| Test coverage of at least 70% | [Tests](#tests) | 96.8% on `main`, 95.6% on `dev`, measured with `pytest-cov` |
 
 ### Layers
 
@@ -275,12 +275,13 @@ Every setting is listed in the main README, under
 statements in `app` and `rag`. CI runs it on every pull request, and fails
 below 90%.
 
-On `dev`, with the experiment and the Librarian, it runs **1,041 tests**
-(1,038 passed and 3 skipped on 7 December 2026) and measures **95.5%**. The
+On `dev`, with the experiment and the Librarian, it runs **1,048 tests**
+(1,045 passed and 3 skipped on 9 December 2026, at a24fec0, version
+`0.3.0.dev7`) and measures **95.6%**. The
 3 skipped tests load the real embedding model; they run with
 `LIBRA_TEST_MODELS=1`. The Librarian's own modules are fully covered:
 **`app/librarian.py` and `app/routers/librarian.py` 100%, `rag/indexer.py`
-98%**.
+98%, `app/live_descriptors.py` 91%**.
 
 | Module | Coverage |
 |---|---|

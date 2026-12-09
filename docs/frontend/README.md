@@ -519,9 +519,9 @@ being logged, and the rule for the level is in one place.
 
 The client has **82 test files with 731 component tests**, all passing on
 2026-11-24, and **74 end-to-end tests in 11 files**. On `dev`, with the
-Librarian's search and the Experiment page, it has **88 files with 794
-component tests**, and **77 end-to-end tests in 12 files**, all passing on
-2026-12-07. CI runs the component
+Librarian's search and the Experiment page, it has **89 files with 826
+component tests**, and **80 end-to-end tests in 13 files**, all passing on
+2026-12-09 (a24fec0, version `0.3.0.dev7`). CI runs the component
 tests, the type check, the lint and the format check on every pull request.
 
 **Four key components.** Each test file renders the component with the fake
@@ -529,19 +529,20 @@ service and checks what is on the screen.
 
 | Component | Test file | What the tests check |
 |---|---|---|
-| **LibrarianPanel** | [`LibrarianPanel.test.tsx`](https://github.com/eugene-chekan/libra/blob/dev/web/src/librarian/LibrarianPanel.test.tsx), 16 tests on `dev` | The line that says why the librarian is not ready, the count of books ready while indexing, and no line once all are; the suggestions use a real book title; a suggestion sends, and the reply streams in; the search status, then the citation that opens the book with the panel still open; the load error card; the "unavailable" card, and that "Try again" resends the failed text; Enter and Shift+Enter; closing by button, Escape and outside click |
+| **LibrarianPanel** | [`LibrarianPanel.test.tsx`](https://github.com/eugene-chekan/libra/blob/dev/web/src/librarian/LibrarianPanel.test.tsx), 21 tests on `dev` | The line that says why the librarian is not ready, the count of books ready while indexing, and no line once all are; the suggestions use a real book title; a suggestion sends, and the reply streams in; the search status, then the citation that opens the book with the panel still open; the load error card; the "unavailable" card, and that "Try again" resends the failed text; Enter and Shift+Enter; closing by button, Escape and outside click |
 | LoginScreen | [`LoginScreen.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/screens/LoginScreen.test.tsx), 7 tests | The button is disabled until both fields are filled; a sign-in goes to `next` or to the library; Enter submits; the "session ended" banner shows only after a real session ended |
 | BookEditForm | [`BookEditForm.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/book/BookEditForm.test.tsx), 9 tests | An empty title, a year that is not a number, and a bad page count are refused before any request; Save writes every field; Cancel writes nothing; a server refusal keeps the form open with the reason |
 | AddBookModal | [`AddBookModal.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/addBook/AddBookModal.test.tsx), 16 tests | Only EPUB files; the busy state during the upload; server refusals, and a link to the book when the file is already in the library; the parsed fields that an admin can change; Done disabled while saving |
 
 On `dev`, [`MessageBubble.test.tsx`](https://github.com/eugene-chekan/libra/blob/dev/web/src/librarian/MessageBubble.test.tsx)
 checks that every passage of a reply shows with its book and chapter, that a
-reply stored before the list still shows its one passage, and that a reply
-with no passage shows none.
+reply stored before the list still shows its one passage, that a reply
+with no passage shows none, and that each chapter links to the reader at its
+spine item.
 [`AdminLibrarianScreen.test.tsx`](https://github.com/eugene-chekan/libra/blob/dev/web/src/screens/AdminLibrarianScreen.test.tsx),
-8 tests, checks the admin page: turning the librarian on, the key that is
-never shown, the method, the number of passages, and the indexing progress
-with its retry.
+10 tests, checks the admin page: turning the librarian on, the key that is
+never shown, the method (`dense+descriptors` only while a key is stored), the
+number of passages, and the indexing progress with its retry.
 
 The Librarian's state and service have their own tests too:
 [`LibrarianProvider.test.tsx`](https://github.com/eugene-chekan/libra/blob/main/web/src/librarian/LibrarianProvider.test.tsx)
@@ -556,11 +557,12 @@ server. Two of them match this requirement best:
 
 | File | What it checks |
 |---|---|
-| **[`librarian.spec.ts`](https://github.com/eugene-chekan/libra/blob/dev/web/e2e/librarian.spec.ts), 3 tests** | The panel opens over the library; a question reaches the server, and the reply streams back with a citation. On `dev`, CI turns the librarian on with the real embedding model, so the citation comes from a real search; a click on the citation opens the book under the panel; Escape closes the panel |
+| **[`librarian.spec.ts`](https://github.com/eugene-chekan/libra/blob/dev/web/e2e/librarian.spec.ts), 4 tests** | The panel opens over the library; a question reaches the server, and the reply streams back with a citation. On `dev`, CI turns the librarian on with the real embedding model, so the citation comes from a real search; a click on the citation opens the book under the panel; a click on the chapter opens the reader at that chapter; Escape closes the panel |
 | [`auth.spec.ts`](https://github.com/eugene-chekan/libra/blob/main/web/e2e/auth.spec.ts), 4 tests | Signing in and out against the real server, and a wrong password |
 
-The other nine files cover the library, the book page, shelves, tags, the
-upload, the reader, the phone layout and the admin pages.
+The other ten spec files cover the library, the book page, shelves, tags,
+the upload, the reader, the phone layout and the three admin pages.
+`auth.setup.ts` signs in once for all of them.
 
 ## What is not done yet
 

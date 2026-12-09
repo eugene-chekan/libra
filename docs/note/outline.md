@@ -1,9 +1,9 @@
 # The explanatory note: outline
 
-**Status:** outline, 2026-12-07; updated 2026-12-10. The INTRODUCTION is
+**Status:** outline, 2026-12-07; updated 2026-12-09. The INTRODUCTION is
 written, parts 1 and 2 are moved from the BA block into `note.md`, and parts
 3 and 4 are written against `dev` at 70fdd46, then brought up to a24fec0
-(`0.3.0.dev7`) on 10 December: US-4.2 (#261), the method pick list,
+(`0.3.0.dev7`) later on 9 December: US-4.2 (#261), the method pick list,
 `dense+descriptors` and "New chat" (#264), and the vectors read in batches
 (#266). Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
@@ -200,7 +200,7 @@ component tests in 89 files, 79 browser tests in 13 files, all passing in CI
 on 70fdd46. Section 3.3 names the reader's new hooks (#251). Section 3.4
 refers to Table 2.2, and does not repeat it.
 
-**Updated on 10 December** for a24fec0 (`0.3.0.dev7`). The counts again: 1,048
+**Updated later on 9 December** for a24fec0 (`0.3.0.dev7`). The counts again: 1,048
 server tests at 95.6% coverage (5,580 lines, 247 not run), 826 component tests
 in 89 files, 80 browser tests in 13 files. Image 3.3 is a new picture of the
 panel, from a scratch instance with four test books, the same way as the
@@ -331,7 +331,7 @@ Partly done, and why:
 - defect D-3 (#237) is fixed for the question that found it, and retested.
   But 3 of 40 unanswerable questions still get passages: "???", "aaaaaaa",
   and one about the Harry Potter books;
-- ~~"Open in the reader" (US-4.2) is not built~~. Built on 10 December in
+- ~~"Open in the reader" (US-4.2) is not built~~. Built on 9 December in
   #261 (0bf0591): the chapter, not the passage;
 - the diploma work is on `dev` (version `0.3.0.dev4`), not yet released as
   0.3.0. `main`, the product, still gives the canned reply.
