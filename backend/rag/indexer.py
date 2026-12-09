@@ -2,11 +2,13 @@
 
 import ctypes
 import gc
+import os
 import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from loguru import logger
@@ -18,6 +20,7 @@ from app import instance_settings
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.logging_config import get_logger
+from app.maintenance import database_file
 from app.models import ChunkVector
 from rag import experiment_data
 from rag.corpus import CorpusError
@@ -113,7 +116,7 @@ class Indexer:
                     self._wake.clear()
                     with Session(get_engine()) as session:
                         self.run_once(session, get_settings())
-                self.unload_if_idle()
+                self.unload_if_idle(get_settings())
             except Exception:
                 log.exception("Indexing stopped", extra={"event": "indexing_failed"})
 
@@ -140,8 +143,13 @@ class Indexer:
                     self._users -= 1
                     self._last_used = self.clock()
 
-    def unload_if_idle(self) -> bool:
+    def unload_if_idle(self, settings: Settings) -> bool:
         """Unload the model and the vectors when nothing has used them for IDLE_SECONDS.
+
+        Then ask the system to drop the database and the model files from its file cache.
+
+        Args:
+            settings: Names the database and the model cache directory.
 
         Returns:
             Whether they were unloaded.
@@ -154,6 +162,8 @@ class Indexer:
             self._cache = {}
         gc.collect()
         _release_freed_memory()
+        for path in _cached_files(settings):
+            _drop_from_cache(path)
         log.info("Unloaded the idle embedding model", extra={"event": "model_unloaded"})
         return True
 
@@ -342,6 +352,30 @@ def _release_freed_memory() -> None:
     """
     with suppress(OSError, AttributeError):
         ctypes.CDLL("libc.so.6").malloc_trim(0)
+
+
+def _cached_files(settings: Settings) -> list[Path]:
+    """The files a search reads: the database and every file of the model cache."""
+    database = database_file(settings)
+    files = [database] if database is not None else []
+    if settings.model_cache_dir.is_dir():
+        files += [path for path in settings.model_cache_dir.rglob("*") if path.is_file()]
+    return files
+
+
+def _drop_from_cache(path: Path) -> None:
+    """Ask the system to drop a file's pages from its file cache.
+
+    Linux counts a container's file cache as the container's memory: after one search on
+    the experiment's 40 books, the database and the model hold 0.6 GB of it. Systems
+    without this call, such as Windows, keep their cache, and nothing is done.
+    """
+    with suppress(OSError, AttributeError):
+        descriptor = os.open(path, os.O_RDONLY)
+        try:
+            os.posix_fadvise(descriptor, 0, 0, os.POSIX_FADV_DONTNEED)
+        finally:
+            os.close(descriptor)
 
 
 def _active(session: Session) -> bool:

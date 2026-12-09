@@ -203,6 +203,26 @@ Measured on Linux (WSL) with the real model and the experiment database:
 | The index loaded again on a new thread | 1,927 MB | 1,040 MB |
 | After the idle unload and `malloc_trim` | 188 MB | 177 MB |
 
+**The unload also drops the file cache (2026-12-09).** After the batched
+loading, Railway still showed about 1 GB after the idle unload. That was not
+the process. Linux keeps the pages of files it has read in its file cache, and
+it counts that cache as the container's memory. A search reads the model
+(0.21 GB) and the database (0.36 GB on the 40 test books). So `unload_if_idle`
+in `rag/indexer.py` now asks the system to drop the pages of the database file
+and of every file in the model cache (`posix_fadvise` with
+`POSIX_FADV_DONTNEED`). The next search reads them from disk again; it loads
+the model again at that moment anyway. Windows and macOS have no such call,
+and nothing is done there.
+
+Measured in the real image (Docker 29.10.1, the `libra` user, no network), with
+the experiment database and the model on a volume:
+
+| | Without the drop | With the drop |
+|---|---|---|
+| After the startup check's unload | 300 MB (208 MB file cache) | 92 MB |
+| One Experiment search, six methods | 1,518 MB | 1,513 MB |
+| After that search's unload | 669 MB (571 MB file cache) | 106 MB |
+
 ### 5. What a reply holds
 
 **Decision: a list of citations, as many as an admin sets (author,
