@@ -7,10 +7,15 @@ written, parts 1 and 2 are moved from the BA block into `note.md`, and parts
 `dense+descriptors` and "New chat" (#264), and the vectors read in batches
 (#266). Then up to ce0ad38 (`0.3.0.dev9`, `main` 0.2.10): the file cache
 dropped on the idle unload (#273), the reader's Librarian button fixed and
-hints on its buttons (#279). **Length:** the main text is 28 pages (7–34),
-inside 20–30, but about 57,700 characters by the PDF's text, over the
-54,000 of guide 6.1. That count includes captions, tables, footnotes and
-page numbers; the text alone needs counting before any cut. Since the first version: defects D-1, D-2 and D-3 are fixed and
+hints on its buttons (#279). **Length** (counted in the DOCX, 9 December,
+from INTRODUCTION up to REFERENCES): 28 pages (7–34), inside 20–30. Guide
+6.1 counts "printed characters with spaces": 56,446 with everything, 2,446
+over 54,000. Of these: body text 41,747, footnotes 6,675, tables 5,132,
+captions 2,823. Without the footnotes, 49,771. The guide does not say
+whether footnotes count. By part: introduction 5,568; part 1 12,055 (2,993
+of them footnotes); part 2 12,453; part 3 20,307; part 4 3,599; conclusion
+2,464. Part 3 is 11 pages against 9–10 in guide 3.1, but its last page
+(31) holds only 2 lines. Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
 front-end, database and testing blocks describe `dev` as it is. On 8
 December the builder learned the note's form and Chicago footnotes, and
