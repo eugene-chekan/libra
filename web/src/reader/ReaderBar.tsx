@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 
 import { useLibrarian } from '../librarian/LibrarianProvider'
 import { useIsPhone } from '../shell/useIsPhone'
-import { Icon } from '../widgets/Icon'
+import { Icon, type IconName } from '../widgets/Icon'
+import { Tooltip } from '../widgets/Tooltip'
 import type { Pages } from './pages'
 import styles from './ReaderBar.module.css'
 
@@ -66,46 +67,28 @@ export function ReaderBar({
       <div className={styles.controls}>
         {pageTurns && (
           <>
-            <button
-              type="button"
-              className={styles.control}
-              aria-label="Previous page"
+            <BarButton
+              label="Previous page"
+              icon="chevron-left"
               disabled={pageTurns.atStart}
               onClick={pageTurns.onPrevious}
-            >
-              <Icon name="chevron-left" size={18} />
-            </button>
-            <button
-              type="button"
-              className={styles.control}
-              aria-label="Next page"
+            />
+            <BarButton
+              label="Next page"
+              icon="chevron-right"
               disabled={pageTurns.atEnd}
               onClick={pageTurns.onNext}
-            >
-              <Icon name="chevron-right" size={18} />
-            </button>
+            />
           </>
         )}
-        <button type="button" className={styles.control} aria-label="Contents" onClick={onContents}>
-          <Icon name="list" size={18} />
-        </button>
-        <button
-          type="button"
-          className={styles.control}
-          // On a phone the menu has no width choice, so the name leaves it out.
-          aria-label={isPhone ? 'Text size' : 'Text size and width'}
+        <BarButton label="Contents" icon="list" onClick={onContents} />
+        {/* On a phone the menu has no width choice, so the name leaves it out. */}
+        <BarButton
+          label={isPhone ? 'Text size' : 'Text size and width'}
+          icon="type"
           onClick={onAppearance}
-        >
-          <Icon name="type" size={18} />
-        </button>
-        <button
-          type="button"
-          className={styles.control}
-          aria-label="Ask the librarian"
-          onClick={openLibrarian}
-        >
-          <Icon name="message-square" size={18} />
-        </button>
+        />
+        <BarButton label="Ask the librarian" icon="message-square" onClick={openLibrarian} />
       </div>
       {percent !== null && (
         <div
@@ -119,5 +102,30 @@ export function ReaderBar({
         />
       )}
     </header>
+  )
+}
+
+interface BarButtonProps {
+  /** The button's name, and the hint shown while the pointer is over it. */
+  label: string
+  icon: IconName
+  disabled?: boolean
+  onClick: () => void
+}
+
+/** An icon button of the bar, with its name as a hint below it. */
+function BarButton({ label, icon, disabled = false, onClick }: BarButtonProps) {
+  return (
+    <Tooltip label={label} side="bottom">
+      <button
+        type="button"
+        className={styles.control}
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <Icon name={icon} size={18} />
+      </button>
+    </Tooltip>
   )
 }
