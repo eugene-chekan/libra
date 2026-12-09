@@ -168,7 +168,7 @@ def delete_orphan(session: Session, name: str, settings: Settings) -> None:
     path.unlink()
 
 
-def _database_file(settings: Settings) -> Path | None:
+def database_file(settings: Settings) -> Path | None:
     """The database as a file on disk, or None when it is not one.
 
     `sqlite:///./libra.db` is a file; `sqlite://` is the in-memory database the
@@ -192,7 +192,7 @@ def vacuum(session: Session, settings: Settings) -> int:
         How many bytes the file shrank by. Zero when there was nothing to
         reclaim, and zero for an in-memory database, which has no file.
     """
-    database = _database_file(settings)
+    database = database_file(settings)
     before = database.stat().st_size if database else 0
 
     session.commit()

@@ -280,7 +280,7 @@ def test_a_question_after_the_model_was_unloaded_loads_it_and_searches_by_meanin
     session: Session, settings: Settings, ready: Book, quiet_indexer: Indexer
 ) -> None:
     quiet_indexer._last_used -= IDLE_SECONDS
-    assert quiet_indexer.unload_if_idle()
+    assert quiet_indexer.unload_if_idle(settings)
 
     chunks = reply(session, settings, "dunec2w4")
 

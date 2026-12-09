@@ -353,9 +353,9 @@ def test_an_idle_model_and_its_vectors_are_unloaded_and_the_librarian_stays_read
     indexer.vectors(session, settings)
 
     clock.now += IDLE_SECONDS - 1
-    assert not indexer.unload_if_idle()
+    assert not indexer.unload_if_idle(settings)
     clock.now += 1
-    assert indexer.unload_if_idle()
+    assert indexer.unload_if_idle(settings)
 
     assert not indexer.model_loaded()
     assert indexer._vectors is None
@@ -369,11 +369,11 @@ def test_a_model_in_use_is_not_unloaded_and_its_idle_time_starts_after_the_use(
 
     with indexer.using_model(settings):
         clock.now += IDLE_SECONDS * 2
-        assert not indexer.unload_if_idle()
+        assert not indexer.unload_if_idle(settings)
 
-    assert not indexer.unload_if_idle()
+    assert not indexer.unload_if_idle(settings)
     clock.now += IDLE_SECONDS
-    assert indexer.unload_if_idle()
+    assert indexer.unload_if_idle(settings)
 
 
 def test_an_unloaded_model_is_loaded_again_when_it_is_needed(
@@ -381,7 +381,7 @@ def test_an_unloaded_model_is_loaded_again_when_it_is_needed(
 ) -> None:
     indexer, clock, loads = idle
     clock.now += IDLE_SECONDS
-    indexer.unload_if_idle()
+    indexer.unload_if_idle(settings)
 
     assert indexer.run_once(session, settings) == 0
     assert loads.calls == 1
@@ -390,6 +390,45 @@ def test_an_unloaded_model_is_loaded_again_when_it_is_needed(
     assert indexer.run_once(session, settings) == 1
     assert loads.calls == 2
     assert indexer.model_loaded()
+
+
+def test_the_unload_drops_the_database_and_the_model_files_from_the_cache(
+    settings: Settings,
+    idle: tuple[Indexer, Clock, Loads],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    indexer, clock, _ = idle
+    database = tmp_path / "libra.db"
+    database.write_bytes(b"db")
+    model_file = tmp_path / "models" / "bge" / "model.onnx"
+    model_file.parent.mkdir(parents=True)
+    model_file.write_bytes(b"model")
+    on_disk = settings.model_copy(
+        update={"database_url": f"sqlite:///{database}", "model_cache_dir": tmp_path / "models"}
+    )
+    dropped: list[Path] = []
+    monkeypatch.setattr(indexer_module, "_drop_from_cache", dropped.append)
+
+    assert not indexer.unload_if_idle(on_disk)
+    assert dropped == []
+    clock.now += IDLE_SECONDS
+    assert indexer.unload_if_idle(on_disk)
+
+    assert sorted(dropped) == sorted([database, model_file])
+
+
+def test_dropping_a_file_from_the_cache_is_skipped_where_the_system_has_no_such_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "libra.db"
+    path.write_bytes(b"db")
+    monkeypatch.delattr(indexer_module.os, "posix_fadvise", raising=False)
+
+    indexer_module._drop_from_cache(path)
+    indexer_module._drop_from_cache(tmp_path / "gone.db")
+
+    assert path.read_bytes() == b"db"
 
 
 def test_the_worker_thread_unloads_the_idle_model(
