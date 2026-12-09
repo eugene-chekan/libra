@@ -969,7 +969,45 @@ The largest open item is the author's judgements for checks 3, 5 and 6.
 
 # Conclusion {-}
 
-[TODO: see "CONCLUSION" in outline.md.]
+The goal of the work is reached. The retrieval technique for the Librarian
+was chosen by a controlled experiment, and it is the hybrid of BM25 and text
+embeddings, not LLM-written descriptors. Each objective gave one result.
+
+1. **Analysis.** No analog combines a personal e-book library with an
+   assistant that answers from the reader's own books and shows the passage.
+   Library managers search titles and keywords, and document assistants use
+   embeddings that were never measured on books. The vocabulary problem,
+   strongest in fiction, made semantic descriptors the candidate worth a
+   test.
+2. **Requirements.** Five epics and 22 user stories, 17 of them Must, and four
+   KPIs, each with a baseline and a target: recall@10 above the hybrid, a
+   search in 2 s or less, and an LLM cost of 10 USD or less for 40 books.
+3. **The retrieval module** is built into Libra. It cuts each chapter into
+   chunks of about 250 words, and searches them by BM25 in SQLite FTS5, by
+   text embeddings on the CPU, and by eight LLM-written descriptors per
+   chunk. Reciprocal Rank Fusion joins any of these lists. The 75,752
+   descriptors of 9,476 chunks cost about 5 USD.
+4. **The comparison** on 415 questions rejected the method under test.
+   Descriptors did not improve dense search (H1: −1.4 and −4.3 points of
+   recall@10, both intervals include zero). They lost to the hybrid by 16.8
+   points in fiction and 11.6 in non-fiction (H2), and helped neither genre
+   more (H3). The hybrid found the source passage in the first ten for 86.0%
+   of the questions. The secondary gain for interpretive questions (H4,
+   +7.8 points, p = 0.12) is not significant.
+5. **The Librarian panel** searches with `bm25+dense` by default, falls back
+   to `bm25` when the model is not loaded, and shows nothing when no passage
+   reaches the measured score 0.529. A search takes 86 ms at the 95th
+   percentile. Each passage opens the reader at its chapter, and a reader can
+   still pick the tested method to compare it.
+
+So the answer to the research question is no. On these books and questions,
+descriptors written by an LLM did not help to find the passage that answers
+a question, and the cheaper hybrid was the right choice. The limit of this
+answer is the questions: each was written from a known passage and shares
+many words with it, and a real reader's question may share fewer. The next
+steps, after the diploma, are to measure the methods on questions from real
+readers, and then to let an LLM write answers from the passages the Librarian
+finds.
 
 # References {-}
 

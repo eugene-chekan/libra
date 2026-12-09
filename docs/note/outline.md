@@ -47,7 +47,7 @@ not count.
 | 2. SYSTEM REQUIREMENTS | 6–7 | 1,800–2,100 | **moved** to `note.md` | 2,080 (1,611 of prose) |
 | 3. TECHNICAL IMPLEMENTATION | 9–10 | 2,700–3,000 | **written** in `note.md` | 2,765 |
 | 4. RETROSPECTIVE | 1.5–2 | 450–600 | **written** in `note.md` | 619 with the table, about 535 of prose |
-| CONCLUSION | 1–1.5 | 300–450 | — | 0 |
+| CONCLUSION | 1–1.5 | 300–450 | **written** in `note.md` | 432 |
 | **Total** | **23.5–28.5** | **7,200–8,550** | | |
 
 Count the characters of the built DOCX in Word, not the words of the
@@ -352,6 +352,14 @@ Compromises:
 
 ### CONCLUSION — 300–450 words
 
+**Written on 9 December.** Page 33 of the build, just under one page. An
+opening that answers the goal, five numbered findings in the order of the
+objectives, then the answer to the research question, its limit (the
+questions were written from known passages) and the next steps after the
+diploma.
+
+The plan was:
+
 New. One finding for each of the five objectives in the introduction, in the
 same order (guide 5.5). No repeat of the part summaries or the
 retrospective.
@@ -466,7 +474,7 @@ retested, and the four blocks brought up to date with `dev`.
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
 | 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. ~~The checklists appendix~~ (done 9 Dec) |
-| 21–27 Dec | ~~Part 4~~ (done 9 Dec), CONCLUSION, the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
+| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with the User Guide and the statements, the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 
 ## Questions for the supervisor
