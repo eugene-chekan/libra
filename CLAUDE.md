@@ -153,8 +153,13 @@ fails on whitespace. `npm run e2e` needs a browser once:
 ### Git hooks
 
 A pre-commit config (`.pre-commit-config.yaml`, repo root) mirrors CI locally:
-ruff check/format + hygiene checks run on every commit; the full pytest suite
-runs on every push, so a broken branch never reaches the remote. One-time
+ruff check/format + hygiene checks run on every commit. On push, the full
+pytest suite runs when the pushed commits change a `.py` file under `backend/`
+(or `alembic.ini`), and Vitest runs when they change a file under `web/` that
+is not `.md`. A push of docs or of a version number runs neither. So a broken
+branch never reaches the remote, and a push with no code waits for nothing. A
+dependency change in `pyproject.toml` or `uv.lock` alone skips pytest too:
+run `uv run pytest` yourself for it. One-time
 setup: `uv tool install pre-commit && pre-commit install --hook-type
 pre-commit --hook-type pre-push`. Run everything on demand with `pre-commit
 run --all-files`.
