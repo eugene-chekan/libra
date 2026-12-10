@@ -16,11 +16,75 @@ file: Note_Chekan_Yauheni.docx
 
 # Abstract {.unlisted}
 
-[TODO: write last. See "Abstract and résumé" in outline.md.]
+**Yauheni Chekan.** A Passage Retrieval System for an E-book Library Using
+LLM-Generated Semantic Descriptors.
 
-# Résumé {.unlisted}
+**Keywords:** *passage retrieval, semantic descriptors, large language models,
+retrieval-augmented generation, e-book library*
 
-[TODO: write last, in Russian.]
+The project builds Libra, a self-hosted e-book library, and chooses the
+retrieval technique for its AI assistant, the Librarian, by a controlled
+experiment. The object is the process of finding, in a personal e-book
+library, the passages that answer a reader's question. The subject is
+retrieval with semantic descriptors written by a large language model (LLM),
+compared with keyword, embedding and hybrid search. The goal is to choose the
+Librarian's retrieval technique by experiment. The objectives are to analyse
+the domain and the analogs, to specify the requirements, to build the
+retrieval module, to compare six retrieval configurations, and to connect the
+best one to the Librarian panel.
+
+The methods are analysis of documents and analogs, a literature review,
+requirements engineering, automated and manual testing, and a controlled
+experiment on 40 public-domain books and 415 questions, each written from one
+known passage. BM25, text embeddings, LLM-written descriptors and their
+hybrids by Reciprocal Rank Fusion were compared by recall@10, with paired
+bootstrap intervals, randomisation tests and the Holm correction, under a
+protocol fixed in advance.
+
+The descriptors did not help. They did not improve embedding search, and they
+lost to the hybrid of BM25 and embeddings by 16.8 points of recall@10 in
+fiction and by 11.6 in non-fiction. The hybrid found the source passage in the
+first ten for 86.0% of the questions. The Librarian now uses this hybrid by
+default: a search takes 86 ms at the 95th percentile, and each passage opens
+the book in the reader at its chapter. The limit of the result is that the
+test questions share many words with their passages.
+
+# Резюме {.unlisted}
+
+**Евгений Чекан.** Система поиска фрагментов в электронной библиотеке с
+использованием семантических дескрипторов, генерируемых большой языковой
+моделью.
+
+**Ключевые слова:** *поиск фрагментов, семантические дескрипторы, большие
+языковые модели, генерация с дополненным поиском, электронная библиотека*
+
+В проекте создана Libra — электронная библиотека на собственном сервере
+владельца, и с помощью контролируемого эксперимента выбран метод поиска для
+её ИИ-ассистента, Библиотекаря. Объект — процесс
+поиска в личной электронной библиотеке фрагментов, которые отвечают на вопрос
+читателя. Предмет — поиск фрагментов с помощью семантических дескрипторов,
+написанных большой языковой моделью (LLM), в сравнении с поиском по ключевым
+словам, по эмбеддингам и гибридным поиском. Цель — экспериментально выбрать
+метод поиска для Библиотекаря. Задачи: проанализировать предметную
+область и аналоги, сформулировать требования, построить модуль поиска,
+сравнить шесть конфигураций поиска и подключить лучшую к панели
+Библиотекаря.
+
+Методы: анализ документов и аналогов, обзор литературы, разработка
+требований, автоматическое и ручное тестирование и контролируемый
+эксперимент на 40 книгах из общественного достояния и 415 вопросах, каждый
+написан по одному известному фрагменту. BM25, текстовые эмбеддинги,
+дескрипторы LLM и их гибриды через Reciprocal Rank Fusion сравнивались по
+recall@10, с парными бутстреп-интервалами, рандомизационными тестами и
+поправкой Холма, по протоколу, зафиксированному заранее.
+
+Дескрипторы не помогли. Они не улучшили поиск по эмбеддингам и уступили
+гибриду BM25 и эмбеддингов 16,8 пункта recall@10 в художественной литературе
+и 11,6 пункта в нехудожественной. Гибрид нашёл исходный фрагмент среди первых
+десяти для 86,0 % вопросов. Теперь Библиотекарь по умолчанию использует этот
+гибрид: поиск занимает 86 мс на 95-м процентиле, а каждый фрагмент открывает
+книгу в читалке на своей главе. Ограничение результата: тестовые вопросы
+имеют много общих слов со своими фрагментами.
 
 [[TOC]]
 

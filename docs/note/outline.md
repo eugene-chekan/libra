@@ -115,7 +115,9 @@ Not in CONTENTS, not counted.
 - **Résumé** in Russian, the same content. The Russian title is the approved
   one: «Система поиска фрагментов в электронной библиотеке с использованием
   семантических дескрипторов, генерируемых большой языковой моделью».
-- Write both last, after the conclusion.
+- **Done** 10 December, pages 3 and 4: the abstract is 1,907 characters and
+  the résumé 1,988, with the name, the title and the keywords. The heading
+  of the résumé is «Резюме», and the name in it is «Евгений Чекан».
 
 ### CONTENTS
 
@@ -480,7 +482,7 @@ Still to do by hand:
 
 | Rule | Guide | What is left |
 |---|---|---|
-| Declaration, abstract, résumé pages | 3.1 | The headings are in `note.md`, with `{.unlisted}`. The text is not written |
+| Declaration, abstract, résumé pages | 3.1 | The headings are in `note.md`, with `{.unlisted}`. The abstract and the résumé are written (10 Dec); the declaration is not |
 | A single figure or table is not numbered | 7.6 | The build numbers it. Check at the end |
 | The file opens in Word | 7.1 | Only LibreOffice was tried. Check the first real build in Word |
 
@@ -497,7 +499,7 @@ retested, and the four blocks brought up to date with `dev`.
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
 | 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. ~~The checklists appendix~~ (done 9 Dec) |
-| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with ~~the User Guide~~ (done 9 Dec) and ~~the statements~~ (done 10 Dec), the abstract and résumé, REFERENCES |
+| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with ~~the User Guide~~ (done 9 Dec) and ~~the statements~~ (done 10 Dec), ~~the abstract and résumé~~ (done 10 Dec), REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 
 ## Questions for the supervisor
