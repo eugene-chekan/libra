@@ -435,10 +435,10 @@ still to add, after them.
 | 6. Experiment results in full | optional | `summary.md`, `checks.md` on `dev` (**done**) |
 | Manual test cases | optional | `docs/testing/manual-cases.md` |
 | **5. Checklists, one per criterion** | **required** | **Done** 9 December: seven tables, from the rubric of each block, checked against `dev` at 70fdd46. Business analysis is checked against the department's BA requirements, and the AI assistant against what the topic application promised, because no rubric of its own was found |
-| **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it. On 10 December the install moved to the published image `ghcr.io/eugene-chekan/libra-experimental`: two files downloaded with `curl`, no `git clone` and no build; checked in an empty folder (`0.3.0.dev9` healthy, `admin` signed in) |
+| **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it. On 10 December the install moved to the published image `ghcr.io/eugene-chekan/libra-experimental`: two files downloaded with `curl`, no `git clone` and no build; checked in an empty folder (`0.3.0.dev9` healthy, `admin` signed in). A section "Set up Send to Kindle" gives the `LIBRA_SMTP_*` lines (Table A.7.1, Gmail as the example), the restart, and the reader's Amazon approval; checked with a local test mail server. The guide is now pages 55–61 |
 | Statements | **required**, last | BA "Statements", updated |
 
-**The User Guide** (done, appendix 7, pages 55–60). The plan was: for a reader, not an expert: install
+**The User Guide** (done, appendix 7, pages 55–61). The plan was: for a reader, not an expert: install
 with Docker, the first admin, upload a book, read it, send it to a Kindle,
 ask the Librarian, the admin's Librarian tab. Use screenshots of the real
 app, with English text.

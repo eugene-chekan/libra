@@ -1337,7 +1337,7 @@ memory; 2 cores and 2 GB are better. No graphics card is needed.
 3. Open `.env` in a text editor. Write a password after
    `LIBRA_ADMIN_PASSWORD=`. The first start makes an administrator called
    `admin` with this password. To send books to a Kindle, also fill in the
-   `LIBRA_SMTP_` lines with the details of a mail account. `LIBRA_PORT`
+   `LIBRA_SMTP_` lines, as “Set up Send to Kindle” below says. `LIBRA_PORT`
    changes the port, 8000 by default.
 4. Download the image, about 133 MB, and start Libra:
 
@@ -1365,6 +1365,61 @@ These steps were checked on 10 December 2026 in an empty folder: the image
 of `0.3.0.dev9` became healthy, and `admin` signed in. The released product,
 without the Librarian, is `ghcr.io/eugene-chekan/libra`; this guide uses the
 diploma build.
+
+## Set up Send to Kindle
+
+Libra sends a book to a Kindle as an e-mail, with the EPUB file attached.
+It sends the mail through an ordinary mail account, by SMTP, the protocol
+that mail programs use to send mail. The setup has two halves: the
+administrator sets up the mail account once, and each reader approves its
+address in Amazon once.
+
+**1. The mail account (administrator, once).** Use a mailbox made only for
+Libra, not a personal one. Every reader must approve its address, and its
+password can be changed without touching anything else. Fill in these lines
+of `.env` (Table [[ref:guide-smtp]]).
+
+[[TABLE: The mail settings in `.env`, with Gmail as the example {#guide-smtp}]]
+
+| Line | What to write | Gmail |
+|---|---|---|
+| `LIBRA_SMTP_HOST` | The provider's server for sending mail | `smtp.gmail.com` |
+| `LIBRA_SMTP_PORT` | `587`. Libra starts the encryption on this port with STARTTLS; port 465 does not work | `587` |
+| `LIBRA_SMTP_USERNAME` | The name the mailbox signs in with | The full address |
+| `LIBRA_SMTP_PASSWORD` | A password for this program only, if the provider has them, not the account's own password | An app password: Google Account, Security, 2-Step Verification on, then App passwords |
+| `LIBRA_SMTP_FROM` | The sender address. Readers approve this address | The same address |
+| `LIBRA_SMTP_STARTTLS` | `true`. Write `false` only for a server with no encryption | `true` |
+
+Send to Kindle stays off while `LIBRA_SMTP_HOST` or `LIBRA_SMTP_FROM` is
+empty. Libra reads `.env` only when the container starts, so after a change
+run:
+
+```
+docker compose up -d --force-recreate
+```
+
+Then give every reader the address in `LIBRA_SMTP_FROM`.
+
+**2. The approved address (each reader, once).** Sign in to Amazon and open
+**Account & Lists**, **Manage Your Content and Devices**, **Preferences**,
+**Personal Document Settings**. Amazon moves this page from time to time.
+
+- Under **Approved Personal Document E-mail List**, add the address in
+  `LIBRA_SMTP_FROM`.
+- On the same page, find your Kindle's own address, which ends in
+  `@kindle.com`. In Libra, press your name at the bottom of the left menu,
+  choose **Kindle Email…**, and save that address.
+
+Amazon throws away mail from an address that is not approved, and it sends
+no error back. Libra can see only that the mail server accepted the
+message. So if a book never arrives, check the approved list first. A book
+larger than about 37 MB cannot be sent: Amazon takes at most 50 MB, and the
+attachment of an e-mail is about a third larger than the file.
+
+These settings were checked on 10 December 2026 with a local test mail
+server: the message came from the address in `LIBRA_SMTP_FROM`, went to the
+reader's `@kindle.com` address, had the book's title as its subject, and had
+the EPUB attached.
 
 ## Sign in, and add the household
 
@@ -1401,10 +1456,9 @@ Click a book to open its page (Image [[ref:guide-book]]). From here you can:
 
 - **Start Reading**, or **Continue Reading** where you stopped;
 - **Download** the EPUB file;
-- **Send to Kindle**: Libra emails the book to your Kindle. Set your Kindle's
-  address first, under your name at the bottom of the left menu, in
-  **Kindle Email…**. Amazon delivers only mail from an address you approved,
-  so approve the address in `LIBRA_SMTP_FROM` in your Amazon account;
+- **Send to Kindle**: Libra emails the book to your Kindle. It works once
+  the mail account is set up and your Kindle address is saved, as “Set up
+  Send to Kindle” says;
 - rate the book, add tags, **Move to Shelf**, and write notes. Your rating,
   progress, shelves and notes are yours alone; nobody else sees them.
 
