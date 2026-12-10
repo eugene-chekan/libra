@@ -132,6 +132,10 @@ stores the file under a generated name. Missing metadata falls back to the
 filename and `"Unknown"` rather than failing the upload, and `PATCH` is there
 to fix whatever the parser guessed wrong.
 
+The Add Book window takes many EPUBs at once. It uploads them one at a time,
+shows what happened to each file, and can put them all on one shelf. See
+[`docs/specs/batched-add.md`](docs/specs/batched-add.md).
+
 **The librarian answers, but it does not think yet.** Each reader has one
 conversation, created on first access. `POST /api/conversations/{id}/messages`
 saves the question, then streams the reply back as Server-Sent Events — a
