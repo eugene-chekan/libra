@@ -40,7 +40,9 @@ CODE_PT = 9
 TEXT_WIDTH_CM = 16.5
 TEXT_FIGURE_WIDTH_CM, TEXT_FIGURE_HEIGHT_CM = 16, 7
 PAIR_WIDTH_CM = 6.8
-FULL_WIDTH_CM, FULL_HEIGHT_CM = 16, 23
+# Of the page's 25.7 cm of text, a full-size figure leaves room for an appendix's label and
+# title above it and a two-line caption below.
+FULL_WIDTH_CM, FULL_HEIGHT_CM = 16, 21
 # The note only: the guide's section 7.
 NOTE_HEADING_PT = 14
 CAPTION_PT = 11
@@ -773,6 +775,7 @@ class NoteBuilder(Builder):
         self.numbered_part = False
         p = self.doc.add_paragraph()
         p.paragraph_format.page_break_before = True
+        p.paragraph_format.keep_with_next = True
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         self.run(p, f"APPENDIX {self.appendices}", None, False, True)
         heading = self.doc.add_heading(level=1)

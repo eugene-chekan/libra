@@ -289,3 +289,11 @@ def test_a_short_table_stays_on_one_page_and_a_long_one_may_break(tmp_path: Path
 
     assert kept(short_table) == [True, True, True, False]
     assert not any(kept(long_table))
+
+
+def test_an_appendix_label_stays_on_the_page_of_its_title(built: Path) -> None:
+    body = Document(str(built)).paragraphs
+    label = next(p for p in body if p.text == "APPENDIX 1")
+
+    assert label.paragraph_format.page_break_before
+    assert label.paragraph_format.keep_with_next is True
