@@ -274,3 +274,18 @@ def test_the_declaration_fills_the_form_with_the_name_and_title_of_the_front_mat
     assert body[start].paragraph_format.page_break_before
     assert not body[start].style.name.startswith("Heading")
     assert body[start + 1]._p.find(f"{W}pPr/{W}pBdr/{W}bottom") is not None
+
+
+def test_a_short_table_stays_on_one_page_and_a_long_one_may_break(tmp_path: Path) -> None:
+    def rows(n: int) -> str:
+        return "| A |\n|---|\n" + "".join(f"| {i} |\n" for i in range(n))
+
+    long = build_docx.SHORT_TABLE_ROWS + 1
+    _, out = build_text(tmp_path, f"# Part\n\n{rows(3)}\nText.\n\n{rows(long)}")
+    short_table, long_table = Document(str(out)).tables
+
+    def kept(table) -> list[bool]:
+        return [bool(row.cells[0].paragraphs[0].paragraph_format.keep_with_next) for row in table.rows]
+
+    assert kept(short_table) == [True, True, True, False]
+    assert not any(kept(long_table))

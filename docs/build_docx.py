@@ -62,6 +62,8 @@ DECLARATION_TEXT = (
     " submitted to any other higher education institution as a thesis, academic paper, or final"
     " project."
 )
+# A table of this many rows or fewer is kept on one page; a longer one may break.
+SHORT_TABLE_ROWS = 15
 # Where the form's lines for the name, the title and the signature start.
 FORM_INDENT_CM = 7
 # The guide writes "П.1.2", after "Приложение"; the note is in English, so "A" for "Appendix".
@@ -418,6 +420,7 @@ class Builder:
         widths = self.column_widths(rows, cols)
         for column, width in zip(table.columns, widths):
             column.width = width
+        keep = len(rows) <= SHORT_TABLE_ROWS + 1
         for r, cells in enumerate(rows):
             for c in range(cols):
                 cell = table.cell(r, c)
@@ -425,6 +428,7 @@ class Builder:
                 p = cell.paragraphs[0]
                 p.paragraph_format.line_spacing = 1.0
                 p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.keep_with_next = keep and r < len(rows) - 1
                 self.inline(p, cells[c] if c < len(cells) else "", size=TABLE_PT, bold=r == 0)
                 if r == 0:
                     set_cell_shading(cell, "D9E2F3")

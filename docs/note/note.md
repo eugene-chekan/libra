@@ -88,7 +88,75 @@ recall@10, с парными бутстреп-интервалами, рандо
 
 # Abbreviations {-}
 
-[TODO: see "ABBREVIATIONS" in outline.md.]
+| Abbreviation | Meaning |
+|---|---|
+| AA | The middle level of conformance in WCAG |
+| ADR | Architecture decision record |
+| AI | Artificial intelligence |
+| API | Application programming interface |
+| ARM | A family of processors used in small, low-power computers; `arm64` in Docker |
+| AS-IS, TO-BE | A process as it is today, and as it will be |
+| BA | Business analysis: the first block of the project |
+| BABOK | A Guide to the Business Analysis Body of Knowledge |
+| BEIR | A benchmark of retrieval on varied text collections |
+| BGE | BAAI General Embedding: a family of text embedding models |
+| BM25 | Best Matching 25: a ranking of texts by the question's keywords |
+| CC0 | Creative Commons Zero: a dedication of a work to the public domain |
+| CI | Continuous integration: the tests that run on every pull request |
+| CPU, GPU | Central processing unit, graphics processing unit |
+| CSS | Cascading Style Sheets: the rules for how a web page looks |
+| DBMS | Database management system |
+| DDL | Data definition language: the SQL that creates tables |
+| E1–E5 | The epics of the backlog |
+| EPUB | Electronic publication: the open format of e-books |
+| ER | Entity–relationship |
+| FTS5 | Full-text search, version 5: SQLite's keyword index |
+| G1–G3 | The business goals |
+| GDPR | General Data Protection Regulation of the EU |
+| H1–H4 | The hypotheses of the experiment |
+| HTTP | Hypertext Transfer Protocol |
+| HyDE | Hypothetical Document Embeddings |
+| ID | Identifier |
+| ISO/IEC | International Organization for Standardization / International Electrotechnical Commission |
+| JSON | JavaScript Object Notation: a text format for data |
+| KPI | Key performance indicator |
+| LLM | Large language model |
+| MB, GB | Megabyte, gigabyte: 10⁶ and 10⁹ bytes |
+| MiB, GiB | Mebibyte, gibibyte: 2²⁰ and 2³⁰ bytes |
+| MIT | The MIT License: a permissive software licence |
+| MoSCoW | Must, Should, Could, Won't: the levels of priority of a story |
+| MRR | Mean reciprocal rank |
+| NFR | Non-functional requirement |
+| ONNX | Open Neural Network Exchange: a file format of machine-learning models |
+| ORM | Object–relational mapping |
+| P1–P5 | The problems found in part 1 |
+| R1–R6 | The risks of the project |
+| RAG | Retrieval-augmented generation |
+| RAM | Random-access memory |
+| RRF | Reciprocal Rank Fusion |
+| SDK | Software development kit |
+| SMTP | Simple Mail Transfer Protocol: how mail is sent |
+| SOLID | Five principles of object-oriented design |
+| UC | Use case |
+| UI | User interface |
+| US | User story |
+| USD | United States dollar |
+| WCAG | Web Content Accessibility Guidelines |
+
+## Terms {.unlisted}
+
+| Term | Meaning |
+|---|---|
+| Chunk | A piece of a chapter of about 250 words; the unit that search returns |
+| Dense search | Search by text embeddings; the method `dense` |
+| Embedding | A list of numbers that a model computes for a text, so that texts with close meanings get close lists |
+| Hybrid search | Search that joins the rankings of two methods by RRF, such as `bm25+dense` |
+| Librarian | Libra's AI assistant: a panel that shows the passages of the reader's books that answer a question |
+| MRR@10 | The mean of 1/rank of the source passage among the first ten results, with 0 when it is not there |
+| Recall@k | The share of questions whose source passage is among the first k results |
+| Semantic descriptor | A short phrase that an LLM writes about what a passage is about, such as “moral choice under pressure” |
+| Source passage | The chunk that a test question was written from: the question's only correct answer |
+| Success@3 | The share of questions whose source passage is among the three passages that the panel shows |
 
 # Introduction {-}
 

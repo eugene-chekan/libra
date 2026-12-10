@@ -15,7 +15,9 @@ same day removed repeats, mostly of the introduction and of other sections,
 and left **53,563**: body text 39,192, footnotes 6,510, tables 5,132,
 captions 2,729; 47,053 without the footnotes. By part: introduction 5,568;
 part 1 11,567; part 2 12,170; part 3 18,256; part 4 3,538; conclusion
-2,464. The main text is pages 7–33, 27 pages; part 3 is pages 21–30. Keep
+2,464. The main text is pages 8–34, 27 pages; part 3 is pages 22–31,
+part 4 pages 32–33 (since the abbreviations, 10 December). On 10 December
+the new captions made it 53,521. Keep
 any new text inside 54,000: count the DOCX from INTRODUCTION up to
 REFERENCES, with the text of the tables, the captions and the footnotes. Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,
@@ -133,6 +135,16 @@ Automatic, with page numbers. The builder already makes it.
 Needed: the text uses more than one abbreviation 3 times or more (guide 3.1).
 At least: ADR, API, BM25, CI, CPU, DBMS, EPUB, ER, FTS, HTTP, KPI, LLM, MRR,
 RAG, RRF, SQL, UI. Add each term the text cannot explain in one line.
+
+**Done** 10 December, pages 6–7. A scan of the text from INTRODUCTION to the
+end, outside code, links and citations, found every word with two or more
+capitals. The list keeps the abbreviations, the codes (E, G, H, P, R, UC, US,
+NFR) and the units MB/MiB, and leaves out product names (SQLite, DeepSeek)
+and SQL keywords. "Terms" explains ten words the text uses in its own sense:
+chunk, dense and hybrid search, embedding, the Librarian, MRR@10, recall@k,
+semantic descriptor, source passage, Success@3. The builder now keeps a
+table of 15 rows or fewer on one page. Check the list again after any new
+text.
 
 ### INTRODUCTION — 450–600 words
 
@@ -444,10 +456,10 @@ still to add, after them.
 | 6. Experiment results in full | optional | `summary.md`, `checks.md` on `dev` (**done**) |
 | Manual test cases | optional | `docs/testing/manual-cases.md` |
 | **5. Checklists, one per criterion** | **required** | **Done** 9 December: seven tables, from the rubric of each block, checked against `dev` at 70fdd46. Business analysis is checked against the department's BA requirements, and the AI assistant against what the topic application promised, because no rubric of its own was found |
-| **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it. On 10 December the install moved to the published image `ghcr.io/eugene-chekan/libra-experimental`: two files downloaded with `curl`, no `git clone` and no build; checked in an empty folder (`0.3.0.dev9` healthy, `admin` signed in). A section "Set up Send to Kindle" gives the `LIBRA_SMTP_*` lines (Table A.7.1, Gmail as the example), the restart, and the reader's Amazon approval; checked with a local test mail server. The guide is now pages 56–62 |
-| **8. Statements** | **required**, last | **Done** 10 December, pages 63–64: one table of AI tools for the whole project (Claude Code for the code, with the co-author counts of `main` and `dev`; Claude for the text, the diagram sources, the mockups and the screenshot scripts; DeepSeek as part of the method; Perplexity; NotebookLM as an analog), how each kind of image was made, the author's responsibility, the project type and the organisation's consent. The three mockups were replaced by real screenshots the same day, so no image needs an AI mark (guide 10.3) |
+| **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it. On 10 December the install moved to the published image `ghcr.io/eugene-chekan/libra-experimental`: two files downloaded with `curl`, no `git clone` and no build; checked in an empty folder (`0.3.0.dev9` healthy, `admin` signed in). A section "Set up Send to Kindle" gives the `LIBRA_SMTP_*` lines (Table A.7.1, Gmail as the example), the restart, and the reader's Amazon approval; checked with a local test mail server. The guide is now pages 57–63 |
+| **8. Statements** | **required**, last | **Done** 10 December, pages 64–65: one table of AI tools for the whole project (Claude Code for the code, with the co-author counts of `main` and `dev`; Claude for the text, the diagram sources, the mockups and the screenshot scripts; DeepSeek as part of the method; Perplexity; NotebookLM as an analog), how each kind of image was made, the author's responsibility, the project type and the organisation's consent. The three mockups were replaced by real screenshots the same day, so no image needs an AI mark (guide 10.3) |
 
-**The User Guide** (done, appendix 7, pages 56–62). The plan was: for a reader, not an expert: install
+**The User Guide** (done, appendix 7, pages 57–63). The plan was: for a reader, not an expert: install
 with Docker, the first admin, upload a book, read it, send it to a Kindle,
 ask the Librarian, the admin's Librarian tab. Use screenshots of the real
 app, with English text.
