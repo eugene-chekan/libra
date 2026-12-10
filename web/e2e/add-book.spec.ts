@@ -38,6 +38,42 @@ test.describe('Add Book, in a real browser', () => {
     await expect(page.getByText(/EPUB\s+·\s+1839/)).toBeVisible()
   })
 
+  test('takes an EPUB dragged onto the visible drop zone', async ({ page }) => {
+    const title = `E2E Drag Drop ${Date.now()}`
+    const bytes = [...buildMinimalEpub({ title, author: 'E2E Author' })]
+
+    await page.goto('/library')
+    await page.getByRole('button', { name: 'Add Book' }).click()
+    const zone = await page.getByText(/drag an epub here/i).boundingBox()
+    if (!zone) throw new Error('The drop zone is not on screen')
+
+    // A real drag goes to the element under the pointer, and the browser fires
+    // `drop` there only if `dragover` was cancelled first.
+    const accepted = await page.evaluate(
+      ({ x, y, bytes }) => {
+        const target = document.elementFromPoint(x, y)
+        if (!target) return false
+        const data = new DataTransfer()
+        data.items.add(new File([new Uint8Array(bytes)], 'dragged.epub'))
+        const over = new DragEvent('dragover', {
+          dataTransfer: data,
+          bubbles: true,
+          cancelable: true,
+        })
+        target.dispatchEvent(over)
+        if (!over.defaultPrevented) return false
+        target.dispatchEvent(
+          new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true })
+        )
+        return true
+      },
+      { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2, bytes }
+    )
+
+    expect(accepted).toBe(true)
+    await expect(page.getByLabel('Title')).toHaveValue(title)
+  })
+
   test('refuses a non-EPUB with the server’s own sentence', async ({ page }) => {
     await page.goto('/library')
     await page.getByRole('button', { name: 'Add Book' }).click()
