@@ -51,6 +51,19 @@ TABLE_EM_CM = TABLE_PT * 2.54 / 72
 # Both margins of a table cell, and a little more so that a word just fits.
 CELL_MARGIN_CM = 0.4
 INDENT_CM = 1.25
+# The guide's appendix 3, from the EHU rules, with "bachelor" and "project" chosen.
+DECLARATION_TITLE = "Declaration of authenticity of the bachelor project"
+DECLARATION_TEXT = (
+    "I confirm that this bachelor project is the result of my own original work. The project"
+    " does not contain any violations listed in the “Regulation on the Independence of Written"
+    " and Creative Work at the European Humanities University”. I certify that I have read this"
+    " Regulation, including the consequences that may result from the discovery of violations of"
+    " academic ethics by me. Also, neither the entire project nor any part of it has been"
+    " submitted to any other higher education institution as a thesis, academic paper, or final"
+    " project."
+)
+# Where the form's lines for the name, the title and the signature start.
+FORM_INDENT_CM = 7
 # The guide writes "П.1.2", after "Приложение"; the note is in English, so "A" for "Appendix".
 APPENDIX_PREFIX = "A."
 
@@ -139,6 +152,16 @@ def set_cell_shading(cell, fill):
     shd.set(qn("w:color"), "auto")
     shd.set(qn("w:fill"), fill)
     cell._tc.get_or_add_tcPr().append(shd)
+
+
+def add_bottom_border(paragraph):
+    """Draw a line under a paragraph, as a form's line to fill in."""
+    border = OxmlElement("w:pBdr")
+    bottom = OxmlElement("w:bottom")
+    for key, value in (("val", "single"), ("sz", "4"), ("space", "1"), ("color", "auto")):
+        bottom.set(qn(f"w:{key}"), value)
+    border.append(bottom)
+    paragraph._p.get_or_add_pPr().append(border)
 
 
 def column_widths(rows, cols):
@@ -478,6 +501,9 @@ class Builder:
             elif stripped == "[[TOC]]":
                 flush()
                 self.toc()
+            elif stripped == "[[DECLARATION]]":
+                flush()
+                self.declaration()
             elif stripped == "[[REFERENCES]]":
                 flush()
                 self.references()
@@ -658,6 +684,40 @@ class NoteBuilder(Builder):
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_after = Pt(space)
             self.inline(p, text, bold=bold)
+
+    def declaration(self):
+        """Write the declaration of the guide's appendix 3, to be signed by hand."""
+        p = self.doc.add_paragraph()
+        p.paragraph_format.page_break_before = True
+        p.paragraph_format.space_after = Pt(24)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        self.run(p, DECLARATION_TITLE, NOTE_HEADING_PT, False, True)
+        for value, label in (
+            (self.meta.get("author", ""), "(name of the author)"),
+            (self.meta.get("title", ""), "(title of the final project in English)"),
+        ):
+            self.form_line(value, label)
+        p = self.doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(18)
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        self.inline(p, DECLARATION_TEXT)
+        self.form_line("", "(author’s signature)", space_before=48)
+
+    def form_line(self, value, label, space_before=0):
+        """A filled-in line of a form, at the right, with its small label under it."""
+        line = self.doc.add_paragraph()
+        line.paragraph_format.left_indent = Cm(FORM_INDENT_CM)
+        line.paragraph_format.space_before = Pt(space_before)
+        line.paragraph_format.first_line_indent = Cm(0)
+        line.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        self.inline(line, value)
+        add_bottom_border(line)
+        under = self.doc.add_paragraph()
+        under.paragraph_format.left_indent = Cm(FORM_INDENT_CM)
+        under.paragraph_format.first_line_indent = Cm(0)
+        under.paragraph_format.space_after = Pt(12)
+        under.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        self.run(under, label, TABLE_PT, False, False, italic=True)
 
     def toc(self):
         """Write CONTENTS, centred, with the automatic table of contents."""

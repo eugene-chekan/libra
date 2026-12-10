@@ -249,3 +249,28 @@ def test_a_wide_letter_counts_more_than_a_narrow_one_and_a_hyphen_may_break() ->
     assert build_docx.word_cm("Ab", bold=True) > build_docx.word_cm("Ab")
     assert build_docx.words("Calibre-Web (A)") == ["Calibre-", "Web", "(A)"]
     assert build_docx.words("US-1.1 and NFR-01") == ["US-1.1", "and", "NFR-01"]
+
+
+def test_the_declaration_fills_the_form_with_the_name_and_title_of_the_front_matter(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "note.md").write_text(
+        "---\nstyle: note\nauthor: Ann Lee\ntitle: A Title\nfile: n.docx\n---\n\n[[DECLARATION]]\n",
+        encoding="utf-8",
+    )
+    out, _ = build_docx.build(tmp_path / "note.md")
+    body = [p for p in Document(str(out)).paragraphs if p.text.strip()]
+    text = [p.text for p in body]
+    start = text.index(build_docx.DECLARATION_TITLE)
+
+    assert text[start + 1 : start + 5] == [
+        "Ann Lee",
+        "(name of the author)",
+        "A Title",
+        "(title of the final project in English)",
+    ]
+    assert text[start + 5].startswith("I confirm that this bachelor project is the result")
+    assert text[start + 6] == "(author’s signature)"
+    assert body[start].paragraph_format.page_break_before
+    assert not body[start].style.name.startswith("Heading")
+    assert body[start + 1]._p.find(f"{W}pPr/{W}pBdr/{W}bottom") is not None

@@ -10,9 +10,7 @@ place: Vilnius, 2027
 file: Note_Chekan_Yauheni.docx
 ---
 
-# Declaration {.unlisted}
-
-[TODO: the English text of guide appendix 3. Signed. See "Declaration" in outline.md.]
+[[DECLARATION]]
 
 # Abstract {.unlisted}
 

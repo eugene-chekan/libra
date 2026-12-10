@@ -104,6 +104,11 @@ Vilnius, 2027
 Right after the title page, signed (guide 3.2, 10.1). The English text is in
 guide appendix 3. It does not count in the length.
 
+**Done** 10 December, page 2. `[[DECLARATION]]` in `note.md` makes the
+builder write the form: the template's text with "bachelor" and "project"
+chosen, the name and the title from the front matter on lines at the right,
+and an empty line for the signature. Sign it by hand on the printed copy.
+
 ### Abstract and résumé
 
 Each on its own page, each up to 2,000 characters (guide 2.3, appendix 2).
@@ -482,7 +487,7 @@ Still to do by hand:
 
 | Rule | Guide | What is left |
 |---|---|---|
-| Declaration, abstract, résumé pages | 3.1 | The headings are in `note.md`, with `{.unlisted}`. The abstract and the résumé are written (10 Dec); the declaration is not |
+| Declaration, abstract, résumé pages | 3.1 | The headings are in `note.md`, with `{.unlisted}`. The abstract, the résumé and the declaration are written (10 Dec); the declaration is signed by hand |
 | A single figure or table is not numbered | 7.6 | The build numbers it. Check at the end |
 | The file opens in Word | 7.1 | Only LibreOffice was tried. Check the first real build in Word |
 
