@@ -1507,4 +1507,45 @@ its own. **Search** at the top of the panel changes the method for your own
 questions, and your browser remembers it. **New chat** starts an empty
 conversation. Each person's conversations are private.
 
-[TODO: the statements appendix, last. See "APPENDICES" in outline.md.]
+# Appendix: Statements {#statements}
+
+## Use of AI tools
+
+Table [[ref:ai-tools]] lists every AI tool used in the project, from its
+start on 29 July 2026 to this note, and what each was used for.
+
+[[TABLE: The AI tools used in the project {#ai-tools}]]
+
+| Tool | Purpose | Parts of the project |
+|---|---|---|
+| Claude Code (Anthropic; the models Claude Opus 5 and 5.5, Sonnet 5 and 5.5, Fable 5.2) | Code generation and changes to code, on the author's instructions; tests; reviews of code before a merge; commit messages and pull request descriptions | The server (`app/`, `rag/`), the client (`web/`), the experiment's code (`experiment/`), the tests, the Docker and CI files. 159 of the 168 commits on `main` and 216 of the 225 on `dev` name Claude as co-author |
+| Claude (Anthropic) | A first version of the structure and the text, from the project's own code and documents; checking the text against the code; language editing into simple English; the sources of the diagrams and the scripts that draw them; the mockups; the scripts that take the screenshots | This note, all parts and appendices; the BA, database, back-end, front-end and testing blocks; the specifications in `docs/` |
+| DeepSeek API | Part of the method under study: it wrote the 75,752 semantic descriptors of the 9,476 chunks, and drafted 375 of the 415 test questions, each reviewed by the author. In the Librarian, it describes a question when a reader picks `dense+descriptors` | The experiment (section [[ref:ai]], Appendix [[ref:results]]) and the Librarian. It wrote no text of this note |
+| Perplexity | Finding sources and checking facts | Section [[ref:sources]] and the list of references |
+| NotebookLM | Compared as one of the analogs only | Section [[ref:analogs-section]]. It wrote no text of this note |
+
+The embedding model `bge-base-en-v1.5` is a part of the system under study,
+not a tool that wrote any part of the project.
+
+**The images.** No image was made by an image-generating model. The
+diagrams were drawn by PlantUML and by Python scripts, from sources that
+Claude drafted and the author checked against the code. The recall chart
+was drawn by the experiment's own report code from the measured results.
+The three layouts (Images [[ref:mockup]], [[ref:mockup-fallback]] and
+[[ref:mockup-reader]]) are mockups that Claude built as web pages. The
+screenshots show the running application.
+
+The author gave every instruction, reviewed and corrected all AI output
+before using it, ran and checked the tests and the experiment, and is
+responsible for the whole content of the project and of this note.
+
+## Project type
+
+This is an individual project, so it has no table of contributions.
+
+## Consent of an organisation
+
+The project is not done for an organisation and uses no organisation's
+data. The test books are public-domain texts from Standard Ebooks. No
+interviews or surveys were done, so no personal data of participants was
+used: the test questions were written by the author or drafted by an LLM.

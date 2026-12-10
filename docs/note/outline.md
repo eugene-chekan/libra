@@ -436,7 +436,7 @@ still to add, after them.
 | Manual test cases | optional | `docs/testing/manual-cases.md` |
 | **5. Checklists, one per criterion** | **required** | **Done** 9 December: seven tables, from the rubric of each block, checked against `dev` at 70fdd46. Business analysis is checked against the department's BA requirements, and the AI assistant against what the topic application promised, because no rubric of its own was found |
 | **7. User Guide** | **required** | **Done** 9 December: install with Docker, the household's accounts, adding books, a book's page and Kindle, the reader, and the Librarian (admin and reader). Six new screenshots from a scratch instance with four test books; the panel is Image 3.3. Part 3's deployment section refers to it. On 10 December the install moved to the published image `ghcr.io/eugene-chekan/libra-experimental`: two files downloaded with `curl`, no `git clone` and no build; checked in an empty folder (`0.3.0.dev9` healthy, `admin` signed in). A section "Set up Send to Kindle" gives the `LIBRA_SMTP_*` lines (Table A.7.1, Gmail as the example), the restart, and the reader's Amazon approval; checked with a local test mail server. The guide is now pages 55–61 |
-| Statements | **required**, last | BA "Statements", updated |
+| **8. Statements** | **required**, last | **Done** 10 December, pages 62–63: one table of AI tools for the whole project (Claude Code for the code, with the co-author counts of `main` and `dev`; Claude for the text, the diagram sources, the mockups and the screenshot scripts; DeepSeek as part of the method; Perplexity; NotebookLM as an analog), how each kind of image was made, the author's responsibility, the project type and the organisation's consent. Open: whether guide 10.3 wants the three mockup captions marked as made with AI |
 
 **The User Guide** (done, appendix 7, pages 55–61). The plan was: for a reader, not an expert: install
 with Docker, the first admin, upload a book, read it, send it to a Kindle,
@@ -495,7 +495,7 @@ retested, and the four blocks brought up to date with `dev`.
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
 | 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. ~~The checklists appendix~~ (done 9 Dec) |
-| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with ~~the User Guide~~ (done 9 Dec) and the statements, the abstract and résumé, REFERENCES |
+| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with ~~the User Guide~~ (done 9 Dec) and ~~the statements~~ (done 10 Dec), the abstract and résumé, REFERENCES |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 
 ## Questions for the supervisor
