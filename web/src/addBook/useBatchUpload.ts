@@ -30,36 +30,45 @@ export function useBatchUpload(files: File[]): BatchUpload {
     files.map((file) => ({ file, status: 'waiting' }))
   )
   const [shelfId, setShelfId] = useState<number | null>(null)
-  // Read when an upload finishes, so a shelf chosen during the upload still applies.
+  // Read when a shelf write is sent, so the newest choice always wins.
   const shelf = useRef<number | null>(null)
 
   function setRow(index: number, row: BatchRow) {
     setRows((current) => current.map((old, i) => (i === index ? row : old)))
   }
 
-  async function placeOnShelf(index: number, book: Book, target: number | null) {
-    let shelfError: string | null = null
-    try {
-      await api.setBookState(book.id, { shelf_id: target })
-    } catch (caught) {
-      shelfError = messageFor(caught)
-    }
-    setRows((current) =>
-      current.map((row, i) =>
-        i === index && row.status === 'added' ? { ...row, shelfError } : row
+  // The books this batch added, by row. A ref, so a shelf chosen between an
+  // upload's answer and the next render still finds the book.
+  const added = useRef(new Map<number, Book>())
+  // One chain of shelf writes per book: a later write never overtakes an earlier one.
+  const writes = useRef(new Map<number, Promise<void>>())
+
+  function placeOnShelf(index: number, book: Book): Promise<void> {
+    const previous = writes.current.get(book.id) ?? Promise.resolve()
+    const next = previous.then(async () => {
+      let shelfError: string | null = null
+      try {
+        await api.setBookState(book.id, { shelf_id: shelf.current })
+      } catch (caught) {
+        shelfError = messageFor(caught)
+      }
+      setRows((current) =>
+        current.map((row, i) =>
+          i === index && row.status === 'added' ? { ...row, shelfError } : row
+        )
       )
-    )
-    void queryClient.invalidateQueries({ queryKey: queryKeys.book(book.id) })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.books })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.shelves })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.book(book.id) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.books })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.shelves })
+    })
+    writes.current.set(book.id, next)
+    return next
   }
 
   function chooseShelf(target: number | null) {
     shelf.current = target
     setShelfId(target)
-    for (const [index, row] of rows.entries()) {
-      if (row.status === 'added') void placeOnShelf(index, row.book, target)
-    }
+    for (const [index, book] of added.current) void placeOnShelf(index, book)
   }
 
   // Cleared only by a real unmount: StrictMode runs effects twice, and a
@@ -83,8 +92,9 @@ export function useBatchUpload(files: File[]): BatchUpload {
         setRow(index, { file, status: 'adding' })
         try {
           const book = await upload.mutateAsync(file)
+          added.current.set(index, book)
           setRow(index, { file, status: 'added', book, shelfError: null })
-          if (shelf.current !== null) await placeOnShelf(index, book, shelf.current)
+          if (shelf.current !== null) await placeOnShelf(index, book)
         } catch (caught) {
           setRow(
             index,

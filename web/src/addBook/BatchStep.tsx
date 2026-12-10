@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useShelves } from '../library/useShelves'
@@ -10,6 +11,8 @@ import { useBatchUpload, type BatchRow } from './useBatchUpload'
 export function BatchStep({ files, onDone }: { files: File[]; onDone: () => void }) {
   const { rows, shelfId, chooseShelf } = useBatchUpload(files)
   const mine = (useShelves().data ?? []).filter((shelf) => shelf.editable)
+  // A link closes the window, and closing stops the queue, so links wait for the end.
+  const finished = rows.every((row) => row.status !== 'waiting' && row.status !== 'adding')
 
   return (
     <>
@@ -36,7 +39,7 @@ export function BatchStep({ files, onDone }: { files: File[]; onDone: () => void
             // A file's place in the batch never changes, and two files may share a name.
             <li key={index} className={styles.batchRow}>
               <span className={styles.fileName}>{row.file.name}</span>
-              <RowStatus row={row} onOpen={onDone} />
+              <RowStatus row={row} onOpen={finished ? onDone : null} />
             </li>
           ))}
         </ul>
@@ -51,7 +54,7 @@ export function BatchStep({ files, onDone }: { files: File[]; onDone: () => void
   )
 }
 
-function RowStatus({ row, onOpen }: { row: BatchRow; onOpen: () => void }) {
+function RowStatus({ row, onOpen }: { row: BatchRow; onOpen: (() => void) | null }) {
   switch (row.status) {
     case 'waiting':
       return <span className={styles.status}>Waiting</span>
@@ -61,9 +64,9 @@ function RowStatus({ row, onOpen }: { row: BatchRow; onOpen: () => void }) {
       return (
         <span className={styles.status}>
           <span>Added</span>{' '}
-          <Link to={bookPath(row.book.id)} onClick={onOpen}>
+          <BookLink id={row.book.id} onOpen={onOpen}>
             {row.book.title}
-          </Link>
+          </BookLink>
           {row.shelfError && (
             <span className={styles.rowError}>Not put on the shelf: {row.shelfError}</span>
           )}
@@ -73,12 +76,30 @@ function RowStatus({ row, onOpen }: { row: BatchRow; onOpen: () => void }) {
       return (
         <span className={styles.status}>
           <span>Already in your library</span>{' '}
-          <Link to={bookPath(row.bookId)} onClick={onOpen}>
+          <BookLink id={row.bookId} onOpen={onOpen}>
             Open the book
-          </Link>
+          </BookLink>
         </span>
       )
     case 'failed':
       return <span className={styles.rowError}>{row.message}</span>
   }
+}
+
+/** A link to the book, or its text alone while there is no `onOpen` yet. */
+function BookLink({
+  id,
+  onOpen,
+  children,
+}: {
+  id: number
+  onOpen: (() => void) | null
+  children: ReactNode
+}) {
+  if (!onOpen) return <span>{children}</span>
+  return (
+    <Link to={bookPath(id)} onClick={onOpen}>
+      {children}
+    </Link>
+  )
 }

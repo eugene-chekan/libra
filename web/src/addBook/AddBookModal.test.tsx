@@ -540,3 +540,62 @@ describe('AddBookModal, one shelf for the batch', () => {
     expect(within(batchRow(0)).getByText('Added')).toBeInTheDocument()
   })
 })
+
+describe('AddBookModal, batch review fixes', () => {
+  it('ends on the last shelf chosen, even when an older write finishes last', async () => {
+    const user = userEvent.setup()
+    const { api } = renderModal({ shelves: [fakeShelf({ id: 7, name: 'Dune saga', owner_id: 1 })] })
+    await user.upload(screen.getByLabelText(/drag an epub here/i), [
+      distinctEpub('a.epub'),
+      distinctEpub('b.epub'),
+    ])
+    await waitFor(() => expect(screen.getAllByText('Added')).toHaveLength(2))
+
+    const real = api.setBookState.bind(api)
+    const pending: (() => void)[] = []
+    vi.spyOn(api, 'setBookState').mockImplementation(
+      (id, state) =>
+        new Promise((resolve, reject) => {
+          pending.push(() => void real(id, state).then(resolve, reject))
+        })
+    )
+    const select = screen.getByRole('combobox', { name: 'Shelf' })
+    await user.selectOptions(select, 'Dune saga')
+    await user.selectOptions(select, 'No shelf')
+
+    // Answer the newest writes first, so an older write is the last to land.
+    for (let round = 0; round < 10 && pending.length > 0; round++) {
+      while (pending.length > 0) pending.pop()?.()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+
+    const { items } = await api.listBooks({})
+    expect(items.map((book) => book.shelf_id)).toEqual([null, null])
+  })
+
+  it('shows a title as plain text until the batch is finished, so a click cannot stop it', async () => {
+    const user = userEvent.setup()
+    const { api } = renderModal()
+    const real = api.uploadBook.bind(api)
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.spyOn(api, 'uploadBook').mockImplementation(async (file) => {
+      if (file.name === 'b.epub') await gate
+      return real(file)
+    })
+
+    await user.upload(screen.getByLabelText(/drag an epub here/i), [
+      distinctEpub('a.epub'),
+      distinctEpub('b.epub'),
+    ])
+
+    await waitFor(() => expect(within(batchRow(0)).getByText('Added')).toBeInTheDocument())
+    expect(within(batchRow(0)).queryByRole('link')).not.toBeInTheDocument()
+
+    release()
+    await waitFor(() => expect(within(batchRow(1)).getByText('Added')).toBeInTheDocument())
+    expect(within(batchRow(0)).getByRole('link')).toBeInTheDocument()
+  })
+})
