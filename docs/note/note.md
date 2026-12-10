@@ -1300,7 +1300,16 @@ Ebooks; the screens in them have not changed since.
 ## Install Libra
 
 Libra runs in Docker, a program that starts other programs in a closed box
-called a container. One container holds the whole of Libra.
+called a container. One container holds the whole of Libra. The image, the
+ready-made program for that container, is built from `dev` on every merge,
+for `x86_64` and `arm64`. It is published on the GitHub Container Registry
+as:
+
+```
+ghcr.io/eugene-chekan/libra-experimental
+```
+
+No source code and no build are needed, only two small files.
 
 **What you need.** A computer with Docker and Docker Compose, on `x86_64` or
 `arm64` (for example, a Raspberry Pi 5). At least 1 CPU core and 1 GB of
@@ -1308,37 +1317,54 @@ memory; 2 cores and 2 GB are better. No graphics card is needed.
 
 **Steps.**
 
-1. Get the files and go into the folder:
+1. Make a folder for Libra and go into it:
 
    ```
-   git clone --branch dev https://github.com/eugene-chekan/libra.git
+   mkdir libra
    cd libra
    ```
 
-2. Make your own settings file from the example:
+2. Download the file that describes the container and the example
+   settings. Then copy the example to your own settings file, `.env`. On
+   Windows, type `curl.exe` instead of `curl` in PowerShell.
 
    ```
+   curl -fsSLO https://raw.githubusercontent.com/eugene-chekan/libra/dev/docker-compose.yml
+   curl -fsSLO https://raw.githubusercontent.com/eugene-chekan/libra/dev/.env.example
    cp .env.example .env
    ```
 
 3. Open `.env` in a text editor. Write a password after
    `LIBRA_ADMIN_PASSWORD=`. The first start makes an administrator called
    `admin` with this password. To send books to a Kindle, also fill in the
-   `LIBRA_SMTP_` lines with the details of a mail account.
-4. Start Libra:
+   `LIBRA_SMTP_` lines with the details of a mail account. `LIBRA_PORT`
+   changes the port, 8000 by default.
+4. Download the image, about 133 MB, and start Libra:
 
    ```
+   docker compose pull
    docker compose up -d
    ```
 
-5. Open `http://localhost:8000` in a web browser on the same computer. On a
-   phone or another computer at home, use the computer's address in the home
+5. Wait until `docker compose ps` shows `healthy`, a few seconds. Then open
+   `http://localhost:8000` in a web browser on the same computer. On a phone
+   or another computer at home, use the computer's address in the home
    network instead of `localhost`, for example `http://192.168.1.6:8000`.
 
 **Your data.** The database, the books and the search model are kept in one
-Docker volume, `libra_data`, so they stay when the container is replaced. A
-copy of this volume is a backup of everything. To get a newer version, run
-`docker compose pull`, then `docker compose up -d`.
+Docker volume, shown as `libra_libra_data` by `docker volume ls`, so they
+stay when the container is replaced. A copy of this volume is a backup of
+everything.
+
+**A newer version.** Run `docker compose pull`, then `docker compose up -d`.
+The database is brought up to date when the server starts. To stay on one
+build, set `LIBRA_IMAGE_TAG` in `.env` to its tag, for example
+`sha-ce0ad38`; the default is `latest`.
+
+These steps were checked on 10 December 2026 in an empty folder: the image
+of `0.3.0.dev9` became healthy, and `admin` signed in. The released product,
+without the Librarian, is `ghcr.io/eugene-chekan/libra`; this guide uses the
+diploma build.
 
 ## Sign in, and add the household
 
