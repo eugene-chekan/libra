@@ -711,7 +711,7 @@ other requests.
 **Decision.** Three layers (Image [[ref:architecture]]). The routers in
 `app/routers/` read a request and turn named exceptions into HTTP status
 codes. `app/library.py` and `app/librarian.py` hold the rules and know
-nothing about HTTP. SQLModel sessions and `app/storage.py` reach the data. An
+nothing about HTTP. SQLModel sessions [@sqlmodel] and `app/storage.py` reach the data. An
 error that no route handles becomes status 500 with a fixed sentence, and it
 is logged with its traceback; every log line is one JSON object.
 

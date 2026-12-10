@@ -252,7 +252,15 @@ def bibliography(source):
     return " ".join(finish(p) for p in [people, *parts] if p)
 
 
+def _words(text):
+    return " ".join(re.sub(r"[^\w\s]", " ", text).casefold().split())
+
+
 def sort_key(source):
-    """Where the source goes in the list: Cyrillic first, then by author or title."""
-    text = re.sub(r"[“”\"*]", "", bibliography(source)).casefold()
-    return (0 if CYRILLIC.match(text) else 1, text)
+    """Where the source goes in the list: Cyrillic first, then by author or title.
+
+    One author's sources go by title, and a title that starts a longer one comes first.
+    """
+    title = _words(source["title"])
+    first = _words(bib_names(authors(source))) if source.get("author") else title
+    return (0 if CYRILLIC.match(first) else 1, first, title, _words(bibliography(source)))

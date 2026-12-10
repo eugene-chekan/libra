@@ -186,3 +186,24 @@ def test_finish_puts_the_period_inside_a_closing_quotation_mark(
     note: str, finished: str
 ) -> None:
     assert chicago.finish(note) == finished
+
+
+def test_one_author_s_sources_go_by_title_and_a_shorter_title_comes_first() -> None:
+    def site(title: str) -> dict[str, str]:
+        return {"type": "web", "author": "Chekan, Yauheni", "title": title, "container": "GitHub"}
+
+    longer, shorter, later = site("libra — Architecture"), site("libra"), site("Notes")
+
+    assert sorted([longer, later, shorter], key=chicago.sort_key) == [shorter, longer, later]
+
+
+def test_a_source_with_no_author_goes_by_its_title_among_the_authors() -> None:
+    regulation = {"type": "web", "title": "Regulation (EU) 2016/679"}
+    ramirez = {"type": "web", "author": "Ramírez, Sebastián", "title": "FastAPI"}
+    robertson = {"type": "web", "author": "Robertson, Stephen", "title": "BM25"}
+
+    assert sorted([robertson, regulation, ramirez], key=chicago.sort_key) == [
+        ramirez,
+        regulation,
+        robertson,
+    ]

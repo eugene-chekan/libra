@@ -429,6 +429,15 @@ alphabetical order, Cyrillic sources first. Hanging indent 1.25 cm.
   test pyramid (Vocke) and Railway's environments.
 - AI-generated text is cited only in a footnote, never in the list (guide
   appendix 5).
+- Checked on 10 December, pages 35–38: 44 sources, every one cited, so the
+  build gives no "never cited" warning. Codd, RFC 9106 and two SQLite pages
+  came from the DB block and back no claim of the note, so they left
+  `references.md`; SQLModel is now cited where part 3 argues from its
+  session. Lewis 2020 got its pages and publisher from the NeurIPS
+  proceedings' own citation file; Standard Ebooks got an access date. One
+  author's sources now go by title, a shorter title first. No Cyrillic
+  source, so the "Cyrillic first" rule has nothing to order. Main text with
+  the new footnote: 53,652.
 
 ### APPENDICES
 

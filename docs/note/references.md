@@ -136,7 +136,7 @@ url: https://notebooklm.google
 type: web
 author: Standard Ebooks
 title: Standard Ebooks: Free and Liberated Ebooks, Carefully Produced for the True Book Lover
-date: 2026
+accessed: 2026-12-10
 url: https://standardebooks.org
 
 @robertson2009
@@ -149,17 +149,6 @@ volume: 3
 issue: 4
 year: 2009
 pages: 333–389
-
-@codd1970
-type: article
-author: Codd, E. F.
-title: A Relational Model of Data for Large Shared Data Banks
-short: Relational Model of Data
-container: Communications of the ACM
-volume: 13
-issue: 6
-year: 1970
-pages: 377–387
 
 @karpukhin2020
 type: paper
@@ -177,7 +166,9 @@ author: Lewis, Patrick; Perez, Ethan; Piktus, Aleksandra; Petroni, Fabio; Karpuk
 title: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
 short: Retrieval-Augmented Generation
 container: Advances in Neural Information Processing Systems 33 (NeurIPS 2020)
+publisher: Curran Associates
 year: 2020
+pages: 9459–9474
 
 @nogueira2019
 type: preprint
@@ -299,16 +290,6 @@ container: W3C Recommendation
 date: May 2023
 url: https://www.w3.org/TR/epub-33/
 
-@rfc9106
-type: report
-author: Biryukov, Alex; Dinu, Daniel; Khovratovich, Dmitry; Josefsson, Simon
-title: Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications
-short: Argon2
-number: RFC 9106
-publisher: Internet Engineering Task Force
-date: September 2021
-url: https://www.rfc-editor.org/rfc/rfc9106
-
 @sqliteuse
 type: web
 author: SQLite
@@ -316,26 +297,12 @@ title: Appropriate Uses for SQLite
 accessed: 2026-11-15
 url: https://www.sqlite.org/whentouse.html
 
-@sqlitefk
-type: web
-author: SQLite
-title: SQLite Foreign Key Support
-accessed: 2026-11-15
-url: https://www.sqlite.org/foreignkeys.html
-
 @sqlitefts5
 type: web
 author: SQLite
 title: SQLite FTS5 Extension
 accessed: 2026-11-15
 url: https://www.sqlite.org/fts5.html
-
-@sqlitefunc
-type: web
-author: SQLite
-title: Built-In Scalar SQL Functions
-accessed: 2026-11-15
-url: https://www.sqlite.org/lang_corefunc.html
 
 @sqlmodel
 type: web
