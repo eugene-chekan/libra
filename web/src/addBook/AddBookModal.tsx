@@ -21,11 +21,13 @@ import { ErrorBlock } from '../widgets/ErrorBlock'
 import { Icon } from '../widgets/Icon'
 import { Modal, ModalFooter } from '../widgets/Modal'
 import styles from './AddBookModal.module.css'
+import { BatchStep } from './BatchStep'
 import { useUploadBook } from './useUploadBook'
 
 /** Drop an EPUB, then confirm or correct what the server parsed out of it. */
 export function AddBookModal({ onClose }: { onClose: () => void }) {
   const [uploadedId, setUploadedId] = useState<number | null>(null)
+  const [batch, setBatch] = useState<File[] | null>(null)
   const [uploadError, setUploadError] = useState<UploadError | null>(null)
   const upload = useUploadBook()
 
@@ -42,13 +44,22 @@ export function AddBookModal({ onClose }: { onClose: () => void }) {
     }
   }
 
+  function handleFiles(files: File[]) {
+    const [first, ...rest] = files
+    if (!first) return
+    if (rest.length === 0) void handleFile(first)
+    else setBatch(files)
+  }
+
   return (
-    <Modal title="Add Book" width={480} onClose={onClose}>
-      {uploadedId === null ? (
+    <Modal title="Add Book" width={batch ? 560 : 480} onClose={onClose}>
+      {batch ? (
+        <BatchStep files={batch} onDone={onClose} />
+      ) : uploadedId === null ? (
         <DropStep
           uploading={upload.isPending}
           error={uploadError}
-          onFile={(file) => void handleFile(file)}
+          onFiles={handleFiles}
           onCancel={onClose}
         />
       ) : (
@@ -67,18 +78,17 @@ interface UploadError {
 interface DropStepProps {
   uploading: boolean
   error: UploadError | null
-  onFile: (file: File) => void
+  onFiles: (files: File[]) => void
   onCancel: () => void
 }
 
-function DropStep({ uploading, error, onFile, onCancel }: DropStepProps) {
+function DropStep({ uploading, error, onFiles, onCancel }: DropStepProps) {
   const [dragOver, setDragOver] = useState(false)
 
   function handleDrop(event: DragEvent<HTMLInputElement>) {
     event.preventDefault()
     setDragOver(false)
-    const file = event.dataTransfer.files[0]
-    if (file) onFile(file)
+    onFiles([...event.dataTransfer.files])
   }
 
   return (
@@ -91,12 +101,13 @@ function DropStep({ uploading, error, onFile, onCancel }: DropStepProps) {
         <input
           type="file"
           accept=".epub"
+          multiple
           className={styles.hiddenInput}
           disabled={uploading}
           onChange={(event) => {
-            const file = event.target.files?.[0]
+            const files = [...(event.target.files ?? [])]
             event.target.value = ''
-            if (file) onFile(file)
+            onFiles(files)
           }}
           onDragOver={(event) => {
             event.preventDefault()

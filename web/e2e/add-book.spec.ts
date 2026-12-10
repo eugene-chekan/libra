@@ -38,6 +38,32 @@ test.describe('Add Book, in a real browser', () => {
     await expect(page.getByText(/EPUB\s+·\s+1839/)).toBeVisible()
   })
 
+  test('adds two real EPUBs at once and lists both', async ({ page }) => {
+    const stamp = Date.now()
+    const titles = [`E2E Batch One ${stamp}`, `E2E Batch Two ${stamp}`]
+
+    await page.goto('/library')
+    await page.getByRole('button', { name: 'Add Book' }).click()
+    await page.getByLabel(/drag an epub here/i).setInputFiles(
+      titles.map((title, index) => ({
+        name: `batch-${index}.epub`,
+        mimeType: 'application/epub+zip',
+        buffer: buildMinimalEpub({ title, author: 'E2E Author' }),
+      }))
+    )
+
+    const files = page.getByRole('list', { name: 'Files' })
+    await expect(files.getByText('Added', { exact: true })).toHaveCount(2)
+    for (const title of titles) {
+      await expect(files.getByRole('link', { name: title })).toBeVisible()
+    }
+
+    await page.getByRole('button', { name: 'Done' }).click()
+    for (const title of titles) {
+      await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
+    }
+  })
+
   test('takes an EPUB dragged onto the visible drop zone', async ({ page }) => {
     const title = `E2E Drag Drop ${Date.now()}`
     const bytes = [...buildMinimalEpub({ title, author: 'E2E Author' })]
