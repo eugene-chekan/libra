@@ -1,6 +1,6 @@
 [project]
 name = "libra-backend"
-version = "0.2.10"
+version = "0.2.11"
 description = "Local personal ebook management system - backend"
 requires-python = ">=3.12"
 dependencies = [
