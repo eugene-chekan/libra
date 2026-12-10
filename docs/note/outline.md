@@ -136,7 +136,7 @@ Needed: the text uses more than one abbreviation 3 times or more (guide 3.1).
 At least: ADR, API, BM25, CI, CPU, DBMS, EPUB, ER, FTS, HTTP, KPI, LLM, MRR,
 RAG, RRF, SQL, UI. Add each term the text cannot explain in one line.
 
-**Done** 10 December, pages 6–7. A scan of the text from INTRODUCTION to the
+**Done** 10 December, pages 6–7: 52 rows of abbreviations and codes. A scan of the text from INTRODUCTION to the
 end, outside code, links and citations, found every word with two or more
 capitals. The list keeps the abbreviations, the codes (E, G, H, P, R, UC, US,
 NFR) and the units MB/MiB, and leaves out product names (SQLite, DeepSeek)
