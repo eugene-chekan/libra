@@ -437,7 +437,8 @@ alphabetical order, Cyrillic sources first. Hanging indent 1.25 cm.
   proceedings' own citation file; Standard Ebooks got an access date. One
   author's sources now go by title, a shorter title first. No Cyrillic
   source, so the "Cyrillic first" rule has nothing to order. Main text with
-  the new footnote: 53,652.
+  the new footnote: 53,652. The same day, at the user's choice, a repeated author
+  became Chicago 16's 3-em dash "———." (14.63): eight entries.
 
 ### APPENDICES
 

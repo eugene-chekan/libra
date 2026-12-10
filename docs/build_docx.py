@@ -915,11 +915,11 @@ class NoteBuilder(Builder):
 
     def references(self):
         """Write the Chicago list: Cyrillic first, alphabetical, with a hanging indent."""
-        for key in sorted(self.citations, key=lambda k: chicago.sort_key(self.refs[k])):
+        for entry in chicago.bibliography_list(self.refs[key] for key in self.citations):
             p = self.doc.add_paragraph()
             p.paragraph_format.left_indent = Cm(INDENT_CM)
             p.paragraph_format.first_line_indent = Cm(-INDENT_CM)
-            self.inline(p, chicago.bibliography(self.refs[key]))
+            self.inline(p, entry)
 
 
 def build(source):

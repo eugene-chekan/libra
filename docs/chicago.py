@@ -10,6 +10,8 @@ from datetime import date
 
 TYPES = ("book", "article", "paper", "web", "preprint", "report")
 CYRILLIC = re.compile(r"[А-Яа-яЁёІіЎў]")
+# Three em dashes stand for the names of the entry above (Chicago 16, 14.63).
+REPEATED_AUTHOR = "———"
 # A note names up to three authors; four or more become the first one and "et al."
 NOTE_AUTHORS = 3
 # The bibliography names up to ten authors; more become the first seven and "et al."
@@ -214,9 +216,16 @@ def ibid(locator=""):
     return _join("Ibid.", locator)
 
 
-def bibliography(source):
-    """The entry in the list of sources, with its final period."""
+def bibliography(source, repeated=False):
+    """The entry in the list of sources, with its final period.
+
+    Args:
+        source: the source's fields.
+        repeated: The entry above has the same authors, so a dash stands for them.
+    """
     people = bib_names(authors(source)) if source.get("author") else ""
+    if people and repeated:
+        people = REPEATED_AUTHOR
     title, kind = source["title"], source["type"]
     if kind in ("book", "report"):
         parts = [
@@ -250,6 +259,16 @@ def bibliography(source):
             source.get("url"),
         ]
     return " ".join(finish(p) for p in [people, *parts] if p)
+
+
+def bibliography_list(sources):
+    """The list of sources in order, each author's name written once (Chicago 16, 14.63)."""
+    entries, above = [], None
+    for source in sorted(sources, key=sort_key):
+        names = authors(source) if source.get("author") else None
+        entries.append(bibliography(source, repeated=names == above))
+        above = names
+    return entries
 
 
 def _words(text):

@@ -207,3 +207,26 @@ def test_a_source_with_no_author_goes_by_its_title_among_the_authors() -> None:
         regulation,
         robertson,
     ]
+
+
+def test_a_repeated_author_becomes_a_dash_and_other_authors_stay_whole() -> None:
+    def site(author: str, title: str) -> dict[str, str]:
+        return {"type": "web", "author": author, "title": title}
+
+    entries = chicago.bibliography_list(
+        [
+            site("Goyal, Kovid", "calibre"),
+            site("Goyal, Kovid; Lee, Ann", "Plugins"),
+            site("Goyal, Kovid", "What’s New"),
+            {"type": "web", "title": "No Author"},
+            {"type": "web", "title": "Nobody Either"},
+        ]
+    )
+
+    assert entries == [
+        "Goyal, Kovid. “calibre.”",
+        f"{chicago.REPEATED_AUTHOR}. “What’s New.”",
+        "Goyal, Kovid and Ann Lee. “Plugins.”",
+        "“No Author.”",
+        "“Nobody Either.”",
+    ]
