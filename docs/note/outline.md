@@ -526,7 +526,7 @@ retested, and the four blocks brought up to date with `dev`.
 |---|---|
 | 7–13 Dec | ~~Choose the citation tool and change the builder~~ (done 8 Dec). ~~Write INTRODUCTION~~ (done). ~~Cut parts 1 and 2 from the BA block~~ (done 8 Dec). Send parts 1–2 to the supervisor |
 | 14–20 Dec | ~~Part 3: architecture, the six ADRs, the experiment, deployment. The diagrams~~ (done 9 Dec). Send part 3. ~~The checklists appendix~~ (done 9 Dec) |
-| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with ~~the User Guide~~ (done 9 Dec) and ~~the statements~~ (done 10 Dec), ~~the abstract and résumé~~ (done 10 Dec), REFERENCES |
+| 21–27 Dec | ~~Part 4~~ (done 9 Dec), ~~CONCLUSION~~ (done 9 Dec), the appendices with ~~the User Guide~~ (done 9 Dec) and ~~the statements~~ (done 10 Dec), ~~the abstract and résumé~~ (done 10 Dec), ~~REFERENCES~~ (done 10 Dec) |
 | 28–29 Dec | Read it through, check the length in characters, check every rule in "Form", send the final version |
 
 ## Questions for the supervisor
