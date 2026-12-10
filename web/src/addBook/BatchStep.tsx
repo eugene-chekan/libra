@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 
+import { useShelves } from '../library/useShelves'
 import { bookPath } from '../routes'
 import { ModalFooter } from '../widgets/Modal'
 import styles from './AddBookModal.module.css'
@@ -7,10 +8,28 @@ import { useBatchUpload, type BatchRow } from './useBatchUpload'
 
 /** The list of a many-file upload: one row for each file, with what happened to it. */
 export function BatchStep({ files, onDone }: { files: File[]; onDone: () => void }) {
-  const rows = useBatchUpload(files, null)
+  const { rows, shelfId, chooseShelf } = useBatchUpload(files)
+  const mine = (useShelves().data ?? []).filter((shelf) => shelf.editable)
 
   return (
     <>
+      <label className={styles.shelfChoice}>
+        Shelf
+        <select
+          value={shelfId ?? ''}
+          onChange={(event) =>
+            chooseShelf(event.target.value === '' ? null : Number(event.target.value))
+          }
+        >
+          <option value="">No shelf</option>
+          {mine.map((shelf) => (
+            <option key={shelf.id} value={shelf.id}>
+              {shelf.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <div className={styles.scroller}>
         <ul aria-label="Files" className={styles.batch}>
           {rows.map((row, index) => (
@@ -45,7 +64,9 @@ function RowStatus({ row, onOpen }: { row: BatchRow; onOpen: () => void }) {
           <Link to={bookPath(row.book.id)} onClick={onOpen}>
             {row.book.title}
           </Link>
-          {row.shelfError && <span className={styles.rowError}>{row.shelfError}</span>}
+          {row.shelfError && (
+            <span className={styles.rowError}>Not put on the shelf: {row.shelfError}</span>
+          )}
         </span>
       )
     case 'duplicate':

@@ -125,3 +125,23 @@
   display: block;
   color: var(--libra-danger);
 }
+
+.shelfChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-family: var(--libra-sans);
+  font-size: 13px;
+  color: var(--libra-text-mid);
+}
+
+.shelfChoice select {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid var(--libra-border);
+  border-radius: var(--libra-radius);
+  background: var(--libra-bg);
+  color: var(--libra-text);
+  font: inherit;
+}

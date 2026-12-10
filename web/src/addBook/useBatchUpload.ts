@@ -1,7 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
+import { useApi } from '../api/ApiProvider'
 import { ApiError, messageFor } from '../api/errors'
 import type { Book } from '../api/types'
+import { queryKeys } from '../queryKeys'
 import { useUploadBook } from './useUploadBook'
 
 /** What happened to one file of a batch. */
@@ -11,13 +14,53 @@ export type BatchRow =
   | { file: File; status: 'duplicate'; bookId: number }
   | { file: File; status: 'failed'; message: string }
 
+export interface BatchUpload {
+  rows: BatchRow[]
+  shelfId: number | null
+  /** Puts every book this batch added, and every one it adds later, on `shelfId`. */
+  chooseShelf: (shelfId: number | null) => void
+}
+
 /** Uploads `files` one at a time, in order, and reports each file's row. */
-export function useBatchUpload(files: File[], shelfId: number | null): BatchRow[] {
+export function useBatchUpload(files: File[]): BatchUpload {
+  const api = useApi()
+  const queryClient = useQueryClient()
   const upload = useUploadBook()
   const [rows, setRows] = useState<BatchRow[]>(() =>
     files.map((file) => ({ file, status: 'waiting' }))
   )
-  void shelfId
+  const [shelfId, setShelfId] = useState<number | null>(null)
+  // Read when an upload finishes, so a shelf chosen during the upload still applies.
+  const shelf = useRef<number | null>(null)
+
+  function setRow(index: number, row: BatchRow) {
+    setRows((current) => current.map((old, i) => (i === index ? row : old)))
+  }
+
+  async function placeOnShelf(index: number, book: Book, target: number | null) {
+    let shelfError: string | null = null
+    try {
+      await api.setBookState(book.id, { shelf_id: target })
+    } catch (caught) {
+      shelfError = messageFor(caught)
+    }
+    setRows((current) =>
+      current.map((row, i) =>
+        i === index && row.status === 'added' ? { ...row, shelfError } : row
+      )
+    )
+    void queryClient.invalidateQueries({ queryKey: queryKeys.book(book.id) })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.books })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.shelves })
+  }
+
+  function chooseShelf(target: number | null) {
+    shelf.current = target
+    setShelfId(target)
+    for (const [index, row] of rows.entries()) {
+      if (row.status === 'added') void placeOnShelf(index, row.book, target)
+    }
+  }
 
   // Cleared only by a real unmount: StrictMode runs effects twice, and a
   // cleanup flag would stop the batch after its first file.
@@ -33,8 +76,6 @@ export function useBatchUpload(files: File[], shelfId: number | null): BatchRow[
   useEffect(() => {
     if (started.current) return
     started.current = true
-    const setRow = (index: number, row: BatchRow) =>
-      setRows((current) => current.map((old, i) => (i === index ? row : old)))
 
     async function run() {
       for (const [index, file] of files.entries()) {
@@ -43,6 +84,7 @@ export function useBatchUpload(files: File[], shelfId: number | null): BatchRow[
         try {
           const book = await upload.mutateAsync(file)
           setRow(index, { file, status: 'added', book, shelfError: null })
+          if (shelf.current !== null) await placeOnShelf(index, book, shelf.current)
         } catch (caught) {
           setRow(
             index,
@@ -59,5 +101,5 @@ export function useBatchUpload(files: File[], shelfId: number | null): BatchRow[
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return rows
+  return { rows, shelfId, chooseShelf }
 }
