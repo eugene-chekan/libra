@@ -124,7 +124,7 @@ recall@10, с парными бутстреп-интервалами, рандо
 | MB, GB | Megabyte, gigabyte: 10⁶ and 10⁹ bytes |
 | MiB, GiB | Mebibyte, gibibyte: 2²⁰ and 2³⁰ bytes |
 | MIT | The MIT License: a permissive software licence |
-| MoSCoW | Must, Should, Could, Won't: the levels of priority of a story |
+| MoSCoW | Must have, Should have, Could have, Won't have this time: four levels of priority of a requirement; here, of a user story |
 | MRR | Mean reciprocal rank |
 | NFR | Non-functional requirement |
 | ONNX | Open Neural Network Exchange: a file format of machine-learning models |
