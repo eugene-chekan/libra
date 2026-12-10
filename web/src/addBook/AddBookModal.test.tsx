@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ApiProvider } from '../api/ApiProvider'
+import { ApiError } from '../api/errors'
 import { fakeShelf, fakeTag, fakeUser, FakeLibraApi } from '../api/FakeLibraApi'
 import { createQueryClient } from '../queryClient'
 import { bookPath } from '../routes'
@@ -13,12 +14,13 @@ import { AddBookModal } from './AddBookModal'
 
 function renderModal({
   admin = false,
+  strict = false,
   ...apiOptions
-}: { admin?: boolean } & ConstructorParameters<typeof FakeLibraApi>[0] = {}) {
+}: { admin?: boolean; strict?: boolean } & ConstructorParameters<typeof FakeLibraApi>[0] = {}) {
   const user = fakeUser({ id: 1, username: 'reader1', is_admin: admin })
   const api = new FakeLibraApi({ users: [user], signedInAs: user, ...apiOptions })
   const onClose = vi.fn()
-  render(
+  const view = render(
     <MemoryRouter initialEntries={['/library']}>
       <ApiProvider api={api}>
         <QueryClientProvider client={createQueryClient()}>
@@ -27,9 +29,10 @@ function renderModal({
           </SessionProvider>
         </QueryClientProvider>
       </ApiProvider>
-    </MemoryRouter>
+    </MemoryRouter>,
+    { reactStrictMode: strict }
   )
-  return { api, onClose }
+  return { api, onClose, unmount: view.unmount }
 }
 
 function epubFile(name = 'dune.epub') {
@@ -245,5 +248,175 @@ describe('AddBookModal, confirm step', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(api.calls.some((call) => call.startsWith('updateBook'))).toBe(false)
+  })
+})
+
+/** A file whose bytes differ by name, since the fake finds a duplicate by the file's hash. */
+function distinctEpub(name: string) {
+  return new File([`bytes of ${name}`], name, { type: 'application/epub+zip' })
+}
+
+/** The rows of the batch list, in order. */
+function batchRows() {
+  return within(screen.getByRole('list', { name: 'Files' })).getAllByRole('listitem')
+}
+
+/** One row of the batch list, by its place. */
+function batchRow(index: number) {
+  const row = batchRows()[index]
+  if (!row) throw new Error(`The batch list has no row ${index}`)
+  return row
+}
+
+/** Holds `uploadBook` open until `release` is called, then lets the real fake answer. */
+function holdUploads(api: FakeLibraApi) {
+  const real = api.uploadBook.bind(api)
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const spy = vi.spyOn(api, 'uploadBook').mockImplementation(async (file) => {
+    await gate
+    return real(file)
+  })
+  return { spy, release: () => release() }
+}
+
+describe('AddBookModal, many files', () => {
+  it('takes more than one file', () => {
+    renderModal()
+
+    expect(screen.getByLabelText(/drag an epub here/i)).toHaveAttribute('multiple')
+  })
+
+  it('adds every file and shows a row for each', async () => {
+    const user = userEvent.setup()
+    const { api } = renderModal()
+    const files = ['a.epub', 'b.epub', 'c.epub'].map(distinctEpub)
+
+    await user.upload(screen.getByLabelText(/drag an epub here/i), files)
+
+    await waitFor(() => expect(screen.getAllByText('Added')).toHaveLength(3))
+    const rows = batchRows()
+    expect(rows).toHaveLength(3)
+    for (const [index, name] of ['a.epub', 'b.epub', 'c.epub'].entries()) {
+      expect(within(batchRow(index)).getByText(name)).toBeInTheDocument()
+    }
+    const links = rows.map((row) => within(row).getByRole('link').getAttribute('href'))
+    const books = (await api.listBooks({})).items
+    expect(links.sort()).toEqual(books.map((book) => bookPath(book.id)).sort())
+    expect(api.calls.filter((call) => call === 'uploadBook')).toHaveLength(3)
+  })
+
+  it('uploads one file at a time, in order', async () => {
+    const user = userEvent.setup()
+    const { api } = renderModal()
+    const { spy, release } = holdUploads(api)
+    const first = distinctEpub('a.epub')
+    const second = distinctEpub('b.epub')
+
+    await user.upload(screen.getByLabelText(/drag an epub here/i), [first, second])
+
+    await waitFor(() => expect(within(batchRow(0)).getByText('Adding…')).toBeInTheDocument())
+    expect(within(batchRow(1)).getByText('Waiting')).toBeInTheDocument()
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy).toHaveBeenLastCalledWith(first)
+
+    release()
+
+    await waitFor(() => expect(screen.getAllByText('Added')).toHaveLength(2))
+    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenLastCalledWith(second)
+  })
+
+  it('shows a file the library already has, with a link to it', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.upload(screen.getByLabelText(/drag an epub here/i), [
+      epubFile('dune.epub'),
+      epubFile('dune-copy.epub'),
+    ])
+
+    const second = await waitFor(() => {
+      const row = batchRow(1)
+      expect(within(row).getByText('Already in your library')).toBeInTheDocument()
+      return row
+    })
+    const addedHref = within(batchRow(0)).getByRole('link').getAttribute('href')
+    expect(within(second).getByRole('link')).toHaveAttribute('href', addedHref)
+  })
+
+  it('shows a failed file and goes on with the rest', async () => {
+    const user = userEvent.setup()
+    const { api } = renderModal()
+    const real = api.uploadBook.bind(api)
+    vi.spyOn(api, 'uploadBook').mockImplementation(async (file) => {
+      if (file.name === 'b.epub') throw new ApiError(415, 'Only EPUB files are supported')
+      return real(file)
+    })
+
+    await user.upload(
+      screen.getByLabelText(/drag an epub here/i),
+      ['a.epub', 'b.epub', 'c.epub'].map(distinctEpub)
+    )
+
+    await waitFor(() => expect(within(batchRow(2)).getByText('Added')).toBeInTheDocument())
+    expect(within(batchRow(1)).getByText('Only EPUB files are supported')).toBeInTheDocument()
+    expect(within(batchRow(0)).getByText('Added')).toBeInTheDocument()
+  })
+
+  it('stops the queue when the window closes', async () => {
+    const user = userEvent.setup()
+    const { api, unmount } = renderModal()
+    const { spy, release } = holdUploads(api)
+
+    await user.upload(
+      screen.getByLabelText(/drag an epub here/i),
+      ['a.epub', 'b.epub', 'c.epub'].map(distinctEpub)
+    )
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
+
+    unmount()
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('uploads each file once under StrictMode, which starts effects twice', async () => {
+    const user = userEvent.setup()
+    const { api } = renderModal({ strict: true })
+
+    await user.upload(
+      screen.getByLabelText(/drag an epub here/i),
+      ['a.epub', 'b.epub'].map(distinctEpub)
+    )
+
+    await waitFor(() => expect(screen.getAllByText('Added')).toHaveLength(2))
+    expect(api.calls.filter((call) => call === 'uploadBook')).toHaveLength(2)
+  })
+
+  it('keeps the one-file flow', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.upload(screen.getByLabelText(/drag an epub here/i), [epubFile()])
+
+    expect(await screen.findByLabelText('Title')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Files' })).not.toBeInTheDocument()
+  })
+
+  it('closes on Done', async () => {
+    const user = userEvent.setup()
+    const { onClose } = renderModal()
+
+    await user.upload(
+      screen.getByLabelText(/drag an epub here/i),
+      ['a.epub', 'b.epub'].map(distinctEpub)
+    )
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
+
+    expect(onClose).toHaveBeenCalled()
   })
 })

@@ -92,3 +92,36 @@
   opacity: 0.6;
   cursor: default;
 }
+
+.batch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.batchRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--libra-border);
+  font-family: var(--libra-sans);
+  font-size: 13px;
+}
+
+.fileName {
+  color: var(--libra-text);
+  overflow-wrap: anywhere;
+}
+
+.status {
+  color: var(--libra-text-mid);
+}
+
+.rowError {
+  display: block;
+  color: var(--libra-danger);
+}
