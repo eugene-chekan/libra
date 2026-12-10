@@ -421,14 +421,12 @@ retrieval.
   with any of the six configurations, *then* it returns at most `k` passages,
   each with the book, the chapter, the text and the score, best first.
 
-Image [[ref:mockup]] shows the layout for US-4.1. It was made in the running
-application, with a mockup of the panel that shows real passages from the
-test books. The layouts for US-3.3 and US-4.2 are Images
-[[ref:mockup-fallback]] and [[ref:mockup-reader]] in Appendix
-[[ref:diagrams]]. Table [[ref:trace]] traces each goal to its KPI, epics and
+Image [[ref:mockup]] shows US-4.1 in the built application, with six of the
+test books. Images [[ref:mockup-fallback]] and [[ref:mockup-reader]] in
+Appendix [[ref:diagrams]] show US-3.3 and US-4.2 in the same way. Table [[ref:trace]] traces each goal to its KPI, epics and
 stories.
 
-[[FIGURE: mockup-passages.png | Layout for US-4.1: three passages for a question {#mockup} | 9]]
+[[FIGURE: librarian-passages.png | US-4.1 in the application: three passages for a question {#mockup} | 9]]
 
 [[TABLE: Traceability from goals to stories {#trace}]]
 
@@ -913,9 +911,9 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 - **The `arm64` image** is built by CI, but CI does not run it.
 - **Changed from part 2.** UC-1 asks the LLM only when `dense+descriptors` is
   picked. A failed call then falls back to `dense` after up to 30 s, not to
-  BM25 + embeddings after 10 s (US-3.3). A passage opens at its chapter, as
-  US-4.2 asks, not at the passage itself as Image [[ref:mockup-reader]]
-  shows: the chunker keeps no place inside a chapter.
+  BM25 + embeddings after 10 s (US-3.3). A passage opens at the start of its
+  chapter (Image [[ref:mockup-reader]]), not at the passage itself as the
+  first layout of US-4.2 did: the chunker keeps no place inside a chapter.
 - **Not released.** The work is on `dev` (`0.3.0.dev9`); `main` still gives a
   fixed reply.
 
@@ -997,9 +995,9 @@ finds.
 
 [[FIGURE: sequence-uc1.png | System sequence diagram for UC-1, full size {#sequence}]]
 
-[[FIGURE: mockup-fallback.png | Layout for US-3.3: the notice that a simpler search was used {#mockup-fallback} | 9]]
+[[FIGURE: librarian-fallback.png | US-3.3 in the application: `dense+descriptors` was picked, no book has descriptors, so the line above the reply says that `dense` ran {#mockup-fallback} | 9]]
 
-[[FIGURE: mockup-reader.png | Layout for US-4.2: “Open in the reader” opens the book at the passage {#mockup-reader} | 9]]
+[[FIGURE: librarian-reader.png | US-4.2 in the application: the link of the first passage in Image [[ref:mockup]] opened its chapter {#mockup-reader} | 9]]
 
 [[FIGURE: er.png | ER diagram of the database on `dev`, revision `d80ab505a009` {#er}]]
 
@@ -1131,7 +1129,7 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | In scope and out of scope; 3–5 assumptions and constraints | Section [[ref:scope]], Table [[ref:assumptions]] | Yes |
 | The solution and a context diagram; two alternatives with a reason | Section [[ref:concept]], Image [[ref:context]], Table [[ref:index-alternatives]] | Yes |
 | Epics, user stories, MoSCoW, Given/When/Then criteria for every Must story | Section [[ref:functional]], Table [[ref:epics]], Appendix [[ref:backlog]] | Yes |
-| Layouts for 3–4 key stories; traceability from goal to epic to story | Images [[ref:mockup]], [[ref:mockup-fallback]] and [[ref:mockup-reader]]; Table [[ref:trace]] | Yes |
+| Layouts for 3–4 key stories; traceability from goal to epic to story | Images [[ref:mockup]], [[ref:mockup-fallback]] and [[ref:mockup-reader]], screenshots of the built application; Table [[ref:trace]] | Yes |
 | Two use cases with actor, precondition, main and other flows; a sequence diagram | Section [[ref:use-case-section]], Images [[ref:use-cases]] and [[ref:sequence]] | Yes |
 | Measurable non-functional requirements, linked to KPIs and stories | Section [[ref:nfr-section]], Table [[ref:nfr]] | Yes |
 | Personal data and its legal basis, licences; WCAG 2.1 AA | Section [[ref:legal]] | Yes |
@@ -1519,7 +1517,7 @@ start on 29 July 2026 to this note, and what each was used for.
 | Tool | Purpose | Parts of the project |
 |---|---|---|
 | Claude Code (Anthropic; the models Claude Opus 5 and 5.5, Sonnet 5 and 5.5, Fable 5.2) | Code generation and changes to code, on the author's instructions; tests; reviews of code before a merge; commit messages and pull request descriptions | The server (`app/`, `rag/`), the client (`web/`), the experiment's code (`experiment/`), the tests, the Docker and CI files. 159 of the 168 commits on `main` and 216 of the 225 on `dev` name Claude as co-author |
-| Claude (Anthropic) | A first version of the structure and the text, from the project's own code and documents; checking the text against the code; language editing into simple English; the sources of the diagrams and the scripts that draw them; the mockups; the scripts that take the screenshots | This note, all parts and appendices; the BA, database, back-end, front-end and testing blocks; the specifications in `docs/` |
+| Claude (Anthropic) | A first version of the structure and the text, from the project's own code and documents; checking the text against the code; language editing into simple English; the sources of the diagrams and the scripts that draw them; the scripts that take the screenshots | This note, all parts and appendices; the BA, database, back-end, front-end and testing blocks; the specifications in `docs/` |
 | DeepSeek API | Part of the method under study: it wrote the 75,752 semantic descriptors of the 9,476 chunks, and drafted 375 of the 415 test questions, each reviewed by the author. In the Librarian, it describes a question when a reader picks `dense+descriptors` | The experiment (section [[ref:ai]], Appendix [[ref:results]]) and the Librarian. It wrote no text of this note |
 | Perplexity | Finding sources and checking facts | Section [[ref:sources]] and the list of references |
 | NotebookLM | Compared as one of the analogs only | Section [[ref:analogs-section]]. It wrote no text of this note |
@@ -1531,9 +1529,8 @@ not a tool that wrote any part of the project.
 diagrams were drawn by PlantUML and by Python scripts, from sources that
 Claude drafted and the author checked against the code. The recall chart
 was drawn by the experiment's own report code from the measured results.
-The three layouts (Images [[ref:mockup]], [[ref:mockup-fallback]] and
-[[ref:mockup-reader]]) are mockups that Claude built as web pages. The
-screenshots show the running application.
+The other images are screenshots of the running application, taken by
+scripts in a test instance.
 
 The author gave every instruction, reviewed and corrected all AI output
 before using it, ran and checked the tests and the experiment, and is
