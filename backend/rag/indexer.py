@@ -92,6 +92,7 @@ class Indexer:
         self._generation = 0
         self._retry = False
         self._wake = threading.Event()
+        self._stopping = threading.Event()
         self._start = threading.Lock()
         self._thread: threading.Thread | None = None
 
@@ -108,9 +109,37 @@ class Indexer:
                 self._thread.start()
         self._wake.set()
 
+    def stop(self, timeout: float) -> bool:
+        """End the work after the book in hand, and start none again.
+
+        Args:
+            timeout: How many seconds to wait for the worker thread to end.
+
+        Returns:
+            Whether no worker thread is left running.
+        """
+        self._stopping.set()
+        self._wake.set()
+        thread = self._thread
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout)
+        return not self.running
+
+    @property
+    def stopping(self) -> bool:
+        """Whether a stop was asked for."""
+        return self._stopping.is_set()
+
+    @property
+    def running(self) -> bool:
+        """Whether the worker thread is alive."""
+        return self._thread is not None and self._thread.is_alive()
+
     def _loop(self) -> None:
         while True:
             woken = self._wake.wait(timeout=IDLE_CHECK_SECONDS)
+            if self._stopping.is_set():
+                break
             try:
                 if woken:
                     self._wake.clear()
@@ -261,7 +290,7 @@ class Indexer:
             if model is None:
                 return 0
             for book in todo:
-                if not _active(session):
+                if self._stopping.is_set() or not _active(session):
                     break
                 self._current_book = book.title
                 book_id = book.id
@@ -300,7 +329,7 @@ class Indexer:
         todo = self._to_describe(session, settings)
         data = experiment_data.load_from(settings) if todo else None
         for state in todo if data else []:
-            if not _active(session):
+            if self._stopping.is_set() or not _active(session):
                 break
             self._current_book = f"{state.book.title} (descriptors)"
             try:

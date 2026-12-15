@@ -167,6 +167,24 @@ def test_turning_the_librarian_off_stops_after_the_book_in_hand(
     assert len(indexed_book_ids(session, settings.embedding_model)) == 1
 
 
+def test_a_stop_ends_indexing_after_the_book_in_hand(
+    session: Session, settings: Settings, tmp_path: Path
+) -> None:
+    add_books(session, settings, tmp_path, 3)
+    instance_settings.update(session, READY_SETTINGS)
+    indexer: Indexer
+
+    class Stops(FakeEmbedder):
+        def embed(self, documents, **kwargs):
+            indexer.stop(timeout=0)
+            return super().embed(documents, **kwargs)
+
+    indexer = Indexer(lambda _: Stops(), background=False)
+
+    assert indexer.run_once(session, settings) == 1
+    assert len(indexed_book_ids(session, settings.embedding_model)) == 1
+
+
 @pytest.fixture(name="installation")
 def installation_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
     """A real database file, as the worker thread opens it through get_engine."""
@@ -267,6 +285,15 @@ def test_the_server_start_wakes_the_indexer(quiet_indexer: Indexer) -> None:
         pass
 
     assert quiet_indexer.wakes == 1
+
+
+def test_the_server_stop_stops_the_indexer(quiet_indexer: Indexer) -> None:
+    from app.main import create_app
+
+    with TestClient(create_app()):
+        assert not quiet_indexer.stopping
+
+    assert quiet_indexer.stopping
 
 
 def test_the_server_does_not_load_the_model_runtime_at_start() -> None:
@@ -450,3 +477,12 @@ def test_the_worker_thread_unloads_the_idle_model(
         threading.Event().wait(0.05)
     assert indexer._loaded_once
     assert not indexer.model_loaded()
+
+
+def test_the_worker_thread_ends_on_a_stop(installation: None) -> None:
+    indexer = Indexer(Loads())
+    indexer.wake()
+    assert indexer.running
+
+    assert indexer.stop(timeout=10)
+    assert not indexer.running
