@@ -5,8 +5,10 @@ name: Experimental release
 #
 # Every push to dev (a merged pull request) runs CI, then:
 # - pushes the image ghcr.io/<owner>/libra-experimental, tagged `latest` and
-#   `sha-<short commit>`. It is a package of its own, so the real `libra`
-#   package never holds an experiment build;
+#   `sha-<short commit>`, and with the version (such as 0.3.0.dev10) the first
+#   time that version is built. A later build of the same version does not move
+#   that tag, so .env.example can pin it. It is a package of its own, so the
+#   real `libra` package never holds an experiment build;
 # - replaces the GitHub pre-release `experimental` (and its tag) with one that
 #   points at this commit. It is never marked as the latest release.
 #
@@ -78,6 +80,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A version tag is pushed once and then never moved, the same as
+      # release.yml does for real versions. The next version-bump PR makes a new one.
+      - name: Is the version's tag new
+        id: fresh
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}-experimental
+          VERSION: ${{ steps.read.outputs.version }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null 2>&1; then
+            echo "$IMAGE:$VERSION exists already; it keeps pointing at its first build"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Work out the image tags
         id: meta
         uses: docker/metadata-action@v6
@@ -86,6 +103,7 @@ jobs:
           tags: |
             type=raw,value=latest
             type=raw,value=sha-${{ steps.read.outputs.short }}
+            type=raw,value=${{ steps.read.outputs.version }},enable=${{ steps.fresh.outputs.new == 'true' }}
 
       # /health reports the version from pyproject.toml: on dev a development
       # version such as 0.3.0.dev0, which the client marks with a DEV badge. The

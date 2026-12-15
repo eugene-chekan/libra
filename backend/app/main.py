@@ -48,6 +48,7 @@ async def lifespan(app: FastAPI):
     # Picks up where indexing stopped when the server last stopped.
     library_librarian.wake_indexing()
     yield
+    library_librarian.stop_indexing()
 
 
 def is_client_route(path: str) -> bool:

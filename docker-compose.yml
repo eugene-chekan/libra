@@ -10,7 +10,9 @@ services:
   libra:
     # `up` pulls this when it is not on the machine yet; `up --build` builds it
     # from this checkout. On dev the published image is libra-experimental.
-    image: ghcr.io/eugene-chekan/libra-experimental:${LIBRA_IMAGE_TAG:-latest}
+    # The tag has no default, so nobody runs `latest` without choosing it:
+    # .env.example sets the version of this checkout, and CI checks that it does.
+    image: ghcr.io/eugene-chekan/libra-experimental:${LIBRA_IMAGE_TAG:?set LIBRA_IMAGE_TAG in .env, see .env.example}
     build:
       # The repository root, not backend/: the image builds the client from web/.
       context: .
@@ -35,6 +37,10 @@ services:
       LIBRA_LIBRARY_DIR: /app/data/library
     # The health check comes from the image (HEALTHCHECK in backend/Dockerfile).
     restart: unless-stopped
+    # How long `docker compose stop` waits before it kills the server. The
+    # server waits up to 20 s for the indexer to finish the book in hand
+    # (STOP_WAIT_SECONDS in backend/app/librarian.py), so this is longer.
+    stop_grace_period: 30s
     deploy:
       resources:
         # Measured in docs/containers.md: about 150 MB idle, about 0.8 GB while

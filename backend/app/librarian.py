@@ -8,6 +8,7 @@ from sqlmodel import Session, col, func, select
 from app import instance_settings
 from app.config import Settings
 from app.live_descriptors import describe_question
+from app.logging_config import get_logger
 from app.models import (
     Book,
     Chunk,
@@ -28,6 +29,11 @@ FALLBACK_METHOD = "bm25"
 # What is left when a descriptor method has no descriptors for the question or the books.
 DESCRIPTOR_FALLBACK = "dense"
 EXCERPT_CHARACTERS = 300
+# How long the shutdown waits for the book in hand; docker-compose.yml's stop_grace_period
+# gives the whole stop more than this.
+STOP_WAIT_SECONDS = 20
+
+log = get_logger(__name__)
 
 FOUND = "Here are the passages in your library that match your question."
 NOTHING_FOUND = "I couldn't find anything in your library about that."
@@ -225,6 +231,22 @@ def progress(session: Session, settings: Settings) -> LibrarianProgress:
             for failure, title in failures
         ],
     )
+
+
+def stop_indexing() -> None:
+    """End indexing for the server's shutdown, after the book in hand.
+
+    A book cut off by the wait's end is stored in one transaction, so none of it is kept,
+    and the next start indexes it again.
+    """
+    if indexer.stop(timeout=STOP_WAIT_SECONDS):
+        log.info("Indexing stopped for the shutdown", extra={"event": "indexing_stopped"})
+    else:
+        log.warning(
+            "Indexing did not stop within %s s; the next start indexes the book in hand again",
+            STOP_WAIT_SECONDS,
+            extra={"event": "indexing_stop_timeout"},
+        )
 
 
 def books_changed() -> None:

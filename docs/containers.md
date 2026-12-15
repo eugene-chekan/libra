@@ -65,10 +65,10 @@ flowchart LR
 | Name | `ghcr.io/eugene-chekan/libra-experimental` on `dev` (the diploma build); `ghcr.io/eugene-chekan/libra` for releases from `main` |
 | Purpose | Run the libra server and serve its web client, for `linux/amd64` and `linux/arm64` |
 | Dockerfile | [`backend/Dockerfile`](../backend/Dockerfile), built from the repository root |
-| Base image | `python:3.12-slim`: Debian 13, Python 3.12.16 |
+| Base image | `python:3.12-slim`: Debian 13, Python 3.12.16, pinned by digest (see [Pinned versions](#pinned-versions)) |
 | Size | **561 MB** on disk, **133 MB** to download (compressed) |
 | Layers | The base (177 MB), the dependencies in `/opt/venv` (291 MB), the app in `/opt/app` (2.5 MB), and small files |
-| Runs as | The user `libra` (uid 1000), never `root` |
+| Runs as | The user `libra` (uid 1000), never `root`: `USER libra` in the Dockerfile, so `docker exec` is `libra` too. See [Not root](#not-root) |
 
 ### Why `python:3.12-slim`
 
@@ -81,7 +81,8 @@ flowchart LR
   part is compilers and headers, and every dependency of libra installs from
   a ready-made wheel, so nothing needs them.
 - **Not distroless.** The entry script needs a shell, `find`, `setpriv` and
-  `getent` to hand the data folder to `libra` and drop root
+  `getent` to check the data folder, and to hand it to `libra` and drop root
+  when a host starts the container as root
   ([`docker-entrypoint.sh`](../backend/docker-entrypoint.sh)). A distroless
   Python image also fixes the Python version for you.
 - **The same base in every Python stage.** The dependencies are installed in
@@ -90,6 +91,42 @@ flowchart LR
   installed against.
 - `node:22-slim` is used only in stage 1, to build the client. Nothing of
   Node reaches the final image.
+
+### Pinned versions
+
+A build of one commit gets the same software today and next month, and a
+running copy can be matched to its source.
+
+- **Base images by digest.** A digest is the checksum of one exact image. Each
+  `FROM` line names one: `python:3.12-slim@sha256:5b5f…` and
+  `node:22-slim@sha256:bb1b…`. The tag before `@` is only for people. A tag
+  like `3.12-slim` moves to a new image every few weeks; a digest never moves.
+- **uv by version** (`UV_VERSION=0.12.20`), and **every Python package by
+  `uv.lock`** (`uv sync --frozen`).
+- **The published image by version.** Each build of `dev` is tagged
+  `sha-<commit>`, and the first build of each version is also tagged with the
+  version, such as `0.3.0.dev10`. That tag is never moved to a later build.
+  `latest` always moves to the newest build.
+- **The compose file has no default tag.** `LIBRA_IMAGE_TAG` is required, and
+  `.env.example` sets it to the version of its own checkout. CI fails when the
+  two differ. So nobody runs `latest` without choosing it.
+- **`/health` names the commit.** The publish workflow passes it as
+  `LIBRA_BUILD`. Railway builds from the repository itself and passes its own
+  `RAILWAY_GIT_COMMIT_SHA`, which the Dockerfile uses when `LIBRA_BUILD` is
+  empty. So each deployed copy says which commit it runs.
+
+**Known vulnerabilities.** CI scans every image with Trivy 0.76.2, pinned by
+digest. A vulnerability counts only when a fixed version exists. A critical one
+fails the job. The high ones are printed in the job's log. On 2026-12-15 the
+scan found 5 critical and 24 high in Pillow 12.3.0, which fastembed installs.
+Moving fastembed from 0.9.0 to 0.9.1 allowed Pillow 13.0.0, which fixes all of
+them; the embedding model gives the same vectors with both versions (the
+largest difference was 0.0). Nine high ones are left, in Debian's libc,
+OpenSSL and zstd. Debian has fixed them, but after the newest
+`python:3.12-slim` image was built. They go away when the digest is moved to a
+newer image: `docker buildx imagetools inspect python:3.12-slim` prints the
+newest digest. The scan does not install the Debian fixes itself
+(`apt-get upgrade`), because then two builds of one commit would differ.
 
 ### Optimizations
 
@@ -135,14 +172,65 @@ in [Metrics](#metrics).
 | Health check | `GET http://127.0.0.1:8000/health` from Python every 30 s, 5 s timeout, 3 retries, 20 s start period (`HEALTHCHECK` in `backend/Dockerfile`) |
 | Limits | Memory `LIBRA_MEMORY_LIMIT` (default `2g`), CPUs `LIBRA_CPU_LIMIT` (default `2`); 256 MB reserved |
 | Restart | `unless-stopped`: Docker starts it again after a crash or a reboot |
-| User | Starts as `root` for one step: the entry script makes `libra` the owner of the volume's files, then runs the server as `libra` |
+| Stop | `stop_grace_period: 30s`: Docker waits 30 s after `SIGTERM` before it kills the server. See [Stopping](#stopping) |
+| User | `libra` from the start. A host that mounts volumes as root starts it as root instead; see [Not root](#not-root) |
 | Logs | One JSON object per line on stdout (`LIBRA_LOG_FORMAT=json`); read them with `docker compose logs -f` |
 
 The health check uses Python, not `curl`, because the slim image has no
 `curl`. The `docker` job in [`ci.yml`](../.github/workflows/ci.yml) starts
 the image on every pull request and checks that it becomes `healthy`, that
 `/health` reports the version in `pyproject.toml`, that `/` serves the client,
-and that the server runs as `libra`.
+that the server and `docker exec` run as `libra`, that `docker stop` ends it
+cleanly, that a volume written by root is refused or repaired (see
+[Not root](#not-root)), and that the image has no fixable critical
+vulnerability.
+
+## Not root
+
+The image ends with `USER libra`, so the container starts as `libra` (uid
+1000). The server, everything it starts, and a shell from `docker exec` run as
+`libra`. A fault in the server cannot change the image or anything else that
+root owns.
+
+A new volume takes the owner of `/app/data` from the image, so it belongs to
+`libra` at once. The entry script
+([`docker-entrypoint.sh`](../backend/docker-entrypoint.sh)) only checks that
+every file in `/app/data` belongs to `libra`. If one does not, the container
+stops at once with this message:
+
+```text
+/app/data does not belong to libra, most likely because an older image ran as root. Repair the volume once, then start as usual: docker compose run --rm --user root libra true
+```
+
+**Root on purpose, for one step.** The script has a second branch for a
+container that is started as root. It makes `libra` the owner of every file
+in `/app/data`, and then runs the server as `libra` with `setpriv`. Root is
+used for nothing else. Two cases need it:
+
+- **The repair above**, once, for a volume made by an image older than this
+  one, which ran as root.
+- **Railway.** Railway mounts a volume as root, and the volume's owner cannot
+  be set. Railway's documented answer is the service variable
+  `RAILWAY_RUN_UID=0`, which starts the container as root. The script then
+  hands the volume to `libra` on each start, and the server still runs as
+  `libra`.
+
+So the compromise is known and limited: on Railway the entry script runs as
+root for a moment. CI checks both branches on every pull request: the image
+refuses a volume that root wrote, the root branch repairs it and still runs as
+`libra`, and then the image starts as `libra` again.
+
+## Stopping
+
+`docker stop` sends `SIGTERM` to the server, and uvicorn shuts down. The
+librarian's indexer runs in a thread of the server. On shutdown the server asks
+it to stop after the book in hand, and waits up to 20 s
+(`STOP_WAIT_SECONDS`). A book is stored in one database transaction, so a book
+cut off half-way leaves nothing behind, and the next start indexes it again.
+The log says `indexing_stopped`, or `indexing_stop_timeout` when the book
+needed longer than 20 s. `stop_grace_period: 30s` in `docker-compose.yml`
+gives the whole stop more time than that before Docker kills the process. A
+stop with nothing to index took 0.7 s.
 
 ## Environment variables
 
@@ -153,11 +241,11 @@ Three kinds of variables. None of them is a key that the repository holds:
 
 | Variable | Default | What it does |
 |---|---|---|
-| `LIBRA_IMAGE_TAG` | `latest` | The published image tag to pull: `latest`, or `sha-<commit>` |
+| `LIBRA_IMAGE_TAG` | none: required | The published image tag to pull. `.env.example` sets the version of its checkout, such as `0.3.0.dev10`. `sha-<commit>` names one build; `latest` moves to every new build |
 | `LIBRA_PORT` | `8000` | The port on the host |
 | `LIBRA_MEMORY_LIMIT` | `2g` | The container's memory limit |
 | `LIBRA_CPU_LIMIT` | `2` | The container's CPU limit |
-| `LIBRA_BUILD` | empty | Build argument: the short commit that `/health` reports. Set it in the shell: `LIBRA_BUILD=$(git rev-parse --short HEAD) docker compose build` |
+| `LIBRA_BUILD` | empty | Build argument: the short commit that `/health` reports. Set it in the shell: `LIBRA_BUILD=$(git rev-parse --short HEAD) docker compose build`. On Railway, `RAILWAY_GIT_COMMIT_SHA` is used instead |
 
 **Set by the image or by `docker-compose.yml`** (change them only with a
 reason):
@@ -278,8 +366,7 @@ runs each:
 
 Both start in about 1.5 to 2 seconds, so the smaller image does not cost start
 time. The baseline is a little faster because it has no entry script: the
-script checks the owner of the volume's files and drops root before the
-server starts. The baseline also keeps its database outside the volume, so in
+script checks the owner of the volume's files before the server starts. The baseline also keeps its database outside the volume, so in
 its second row the database is created again too.
 
 ### Memory and CPU
