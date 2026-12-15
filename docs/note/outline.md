@@ -17,7 +17,8 @@ captions 2,729; 47,053 without the footnotes. By part: introduction 5,568;
 part 1 11,567; part 2 12,170; part 3 18,256; part 4 3,538; conclusion
 2,464. The main text is pages 8–34, 27 pages; part 3 is pages 22–31,
 part 4 pages 32–33 (since the abbreviations, 10 December). On 10 December
-the new captions made it 53,521. Keep
+the new captions made it 53,521. On 15 December, after the containerization
+review, it is **53,883** (part 3 18,577): 117 characters are left. Keep
 any new text inside 54,000: count the DOCX from INTRODUCTION up to
 REFERENCES, with the text of the tables, the captions and the footnotes. Since the first version: defects D-1, D-2 and D-3 are fixed and
 retested, the Librarian has a measured minimum score, and the back-end,

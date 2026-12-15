@@ -903,7 +903,10 @@ builds a wheel with the client inside. The third installs the dependencies
 from `uv.lock`. The fourth, the image itself, has no Node, no uv and no
 source code. The base is `python:3.12-slim`. The image is 561 MB on disk and
 133 MB to download. A rebuild after a server code change takes 3.4–4.5 s and
-adds a layer of 2.5 MB. The container runs as the user `libra`, not `root`.
+adds a layer of 2.5 MB. The container runs as the user `libra`, not `root`;
+only on Railway, which mounts volumes as root, does a start script hand the
+volume to `libra` first. The base images are pinned by digest, the compose
+file requires a version tag, and CI scans the image with Trivy.
 It has a health check on `/health` and a memory limit of 2 GiB in
 `docker-compose.yml`, and it keeps the database, the books and the model on
 one volume. Idle, the server uses 79 MiB; while it indexes books, up to
@@ -969,7 +972,7 @@ each has a volume at `/app/data`. `production` builds `main`. `dev` builds
 version publishes a release: a tag, a GitHub Release, and the image
 `ghcr.io/eugene-chekan/libra` for `amd64` and `arm64`. A merge into `dev`
 publishes `libra-experimental`. At home, `docker compose up -d` pulls the
-image and starts one container. The two branches never share a database,
+version that `.env` names and starts one container. The two branches never share a database,
 because `dev` has migrations that `main` does not. Appendix [[ref:guide]] is
 the User Guide.
 
@@ -1345,7 +1348,13 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | No keys or passwords in the repository | `.env` is ignored by Git; every secret in `.env.example` is empty | Yes |
 | Each image: purpose, base and why, size, optimizations | Section [[ref:containers]]: `python:3.12-slim`, 561 MB, four build stages | Yes |
 | Each container: role, ports, volumes, variables, health check, limits | Section [[ref:containers]]; `docs/containers.md` lists every variable | Yes |
-| Health check; resource limits; not running as root | `HEALTHCHECK` on `/health`; 2 GiB memory limit; the user `libra` | Yes |
+| Health check; resource limits; not running as root | `HEALTHCHECK` on `/health`; 2 GiB memory limit; `USER libra`, also for `docker exec` | Yes |
+| Pinned versions | Base images by digest; `uv.lock`; a required image tag, set to the version in `.env.example` | Yes |
+| A clean stop | The indexer stops after the book in hand; `stop_grace_period: 30s` | Yes |
+| Known vulnerabilities | Trivy in CI fails on a fixable critical one | Yes |
+
+The containerization rows were checked again at commit 30f3a94
+(`0.3.0.dev11`), on 15 December 2026, after an expert review of this block.
 | An architecture scheme | Images [[ref:architecture]] and [[ref:deployment]] | Yes |
 | Minimum RAM and CPU | 1 CPU core and 1 GB of RAM; 2 cores and 2 GB recommended | Yes |
 | Metrics: build time, size before and after, cold start | Section [[ref:containers]]: 561 MB, against 3,017 MB for a one-stage build; a cold start of 1.52–2.04 s | Yes |
@@ -1421,7 +1430,9 @@ a drafted one.
 # Appendix: User Guide {#guide}
 
 This guide is for the people who run Libra at home and read with it. It
-follows `dev`, version `0.3.0.dev9`, the version of this note. The pictures
+follows `dev`, version `0.3.0.dev11` (commit 30f3a94). The rest of this note
+describes `0.3.0.dev9`; the two versions differ in how the container is run,
+not in the screens. The pictures
 come from a fresh installation of `0.3.0.dev7` with four books from Standard
 Ebooks; the screens in them have not changed since.
 
@@ -1457,8 +1468,8 @@ memory; 2 cores and 2 GB are better. No graphics card is needed.
    Windows, type `curl.exe` instead of `curl` in PowerShell.
 
    ```
-   curl -fsSLO https://raw.githubusercontent.com/eugene-chekan/libra/dev/docker-compose.yml
-   curl -fsSLO https://raw.githubusercontent.com/eugene-chekan/libra/dev/.env.example
+   curl -fsSLO https://raw.githubusercontent.com/eugene-chekan/libra/30f3a94/docker-compose.yml
+   curl -fsSLO https://raw.githubusercontent.com/eugene-chekan/libra/30f3a94/.env.example
    cp .env.example .env
    ```
 
@@ -1466,7 +1477,8 @@ memory; 2 cores and 2 GB are better. No graphics card is needed.
    `LIBRA_ADMIN_PASSWORD=`. The first start makes an administrator called
    `admin` with this password. To send books to a Kindle, also fill in the
    `LIBRA_SMTP_` lines, as “Set up Send to Kindle” below says. `LIBRA_PORT`
-   changes the port, 8000 by default.
+   changes the port, 8000 by default. Leave `LIBRA_IMAGE_TAG` as it is: it
+   names the version to run, `0.3.0.dev11`.
 4. Download the image, about 133 MB, and start Libra:
 
    ```
@@ -1484,13 +1496,13 @@ Docker volume, shown as `libra_libra_data` by `docker volume ls`, so they
 stay when the container is replaced. A copy of this volume is a backup of
 everything.
 
-**A newer version.** Run `docker compose pull`, then `docker compose up -d`.
-The database is brought up to date when the server starts. To stay on one
-build, set `LIBRA_IMAGE_TAG` in `.env` to its tag, for example
-`sha-ce0ad38`; the default is `latest`.
+**A newer version.** Set `LIBRA_IMAGE_TAG` in `.env` to the newer version,
+then run `docker compose pull` and `docker compose up -d`. The database is
+brought up to date when the server starts. A version's tag always names the
+same build, so Libra changes only when you change this line.
 
-These steps were checked on 10 December 2026 in an empty folder: the image
-of `0.3.0.dev9` became healthy, and `admin` signed in. The released product,
+These steps were checked on 15 December 2026 in an empty folder: the image
+of `0.3.0.dev11` became healthy, and `admin` signed in. The released product,
 without the Librarian, is `ghcr.io/eugene-chekan/libra`; this guide uses the
 diploma build.
 
