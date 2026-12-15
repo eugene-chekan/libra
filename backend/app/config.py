@@ -1,9 +1,14 @@
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# How many characters of a commit /health reports, the same as `git rev-parse --short`.
+SHORT_COMMIT = 7
+_FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
 class Settings(BaseSettings):
@@ -23,9 +28,10 @@ class Settings(BaseSettings):
     max_cover_bytes: int = 10 * 1024 * 1024
 
     # Set by the run scripts, and by the release workflow through the
-    # Dockerfile's build argument, to the short commit. Empty everywhere else,
-    # including a wheel built from a source tree with no repository, which is
-    # why nothing may assume it is there.
+    # Dockerfile's build argument, to the short commit. Railway sets the full
+    # one, which is cut to the short one. Empty everywhere else, including a
+    # wheel built from a source tree with no repository, which is why nothing
+    # may assume it is there.
     build: str = ""
 
     log_level: str = "INFO"
@@ -70,6 +76,12 @@ class Settings(BaseSettings):
     @property
     def kindle_delivery_configured(self) -> bool:
         return bool(self.smtp_host and self.smtp_from)
+
+    @field_validator("build")
+    @classmethod
+    def _short_commit(cls, build: str) -> str:
+        """A full commit hash cut to its short form; any other build name as it is."""
+        return build[:SHORT_COMMIT] if _FULL_COMMIT.fullmatch(build) else build
 
 
 @lru_cache

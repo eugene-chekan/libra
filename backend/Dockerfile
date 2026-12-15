@@ -89,7 +89,8 @@ USER libra
 # Which commit this image was built from, for /health to report. The build
 # context has no repository (.dockerignore leaves .git out), so it has to be
 # handed in: `docker build --build-arg LIBRA_BUILD=$(git rev-parse --short HEAD)`.
-# Railway hands in its own variable instead, the full commit it builds.
+# Railway hands in its own variable instead, the full commit it builds, which
+# the server cuts to the short one (Settings.build in backend/app/config.py).
 # Empty when nobody passes either, which is why nothing may assume it is there.
 ARG LIBRA_BUILD=""
 ARG RAILWAY_GIT_COMMIT_SHA=""
