@@ -178,13 +178,24 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
 
-      # docker-compose.yml and .env.example in the repository root: the file
-      # must parse, with and without a .env made from the example.
+      # docker-compose.yml and .env.example in the repository root. With no
+      # .env the file must refuse to start, because the image tag has no
+      # default. With a .env made from the example it must parse, and the
+      # example must pin the version of this commit.
       - name: Check docker-compose.yml
         run: |
-          docker compose config --quiet
+          if docker compose config --quiet 2> /dev/null; then
+            echo "docker-compose.yml parsed with no LIBRA_IMAGE_TAG; the tag must be required" >&2
+            exit 1
+          fi
           cp .env.example .env
           docker compose config --quiet
+          expected=$(python3 -c "import tomllib; print(tomllib.load(open('backend/pyproject.toml', 'rb'))['project']['version'])")
+          pinned=$(sed -n 's/^LIBRA_IMAGE_TAG=//p' .env.example)
+          if [ "$pinned" != "$expected" ]; then
+            echo ".env.example pins LIBRA_IMAGE_TAG=$pinned, pyproject.toml says $expected" >&2
+            exit 1
+          fi
 
       # The context is the repository root because the image builds the client
       # from web/. See the top of backend/Dockerfile.
@@ -263,6 +274,11 @@ jobs:
             echo "the server does not run as libra" >&2
             exit 1
           }
+          # The image says USER libra, so a shell from `docker exec` is not root either.
+          [ "$(docker exec libra id -un)" = libra ] || {
+            echo "docker exec does not run as libra" >&2
+            exit 1
+          }
 
       - name: Check the logs are JSON on stdout
         run: |
@@ -277,3 +293,63 @@ jobs:
             docker logs libra >&2
             exit 1
           }
+
+      # `docker stop` sends SIGTERM. The server stops the indexer, says so in
+      # the log, and ends with exit code 0, well before Docker's 10 s kill.
+      - name: Check the server stops cleanly
+        run: |
+          docker stop libra
+          code=$(docker inspect -f '{{.State.ExitCode}}' libra)
+          [ "$code" = 0 ] || {
+            echo "the server ended with exit code $code" >&2
+            docker logs libra >&2
+            exit 1
+          }
+          docker logs libra 2>/dev/null | grep -F '"indexing_stopped"' \
+            | jq -e '.event == "indexing_stopped" and .level == "INFO"' > /dev/null || {
+            echo "the log has no indexing_stopped line" >&2
+            docker logs libra >&2
+            exit 1
+          }
+
+      # A volume that an older image wrote as root. Started as libra, the image
+      # refuses it with the repair command. Started as root, as Railway does with
+      # RAILWAY_RUN_UID=0, it gives the files to libra and runs as libra. Then it
+      # starts as libra again.
+      - name: Check a volume that root wrote
+        run: |
+          docker volume create old-data
+          docker run --rm --user 0 --entrypoint sh -v old-data:/app/data libra:ci \
+            -c 'touch /app/data/libra.db && chown 0:0 /app/data /app/data/libra.db'
+          if docker run --rm -v old-data:/app/data libra:ci true 2> refused.txt; then
+            echo "libra started on a volume with files it does not own" >&2
+            exit 1
+          fi
+          grep -q 'docker compose run --rm --user root libra true' refused.txt || {
+            echo "the refusal does not give the repair command:" >&2
+            cat refused.txt >&2
+            exit 1
+          }
+          as_root=$(docker run --rm --user 0 -v old-data:/app/data libra:ci \
+            sh -c 'echo "$(id -un) $(stat -c %U /app/data/libra.db)"')
+          [ "$as_root" = "libra libra" ] || {
+            echo "started as root: expected 'libra libra' (the user, the file's owner), got '$as_root'" >&2
+            exit 1
+          }
+          docker run --rm -v old-data:/app/data libra:ci true
+
+      # Known vulnerabilities in the image's packages that have a fix. A
+      # critical one fails the job. The high ones are listed in the log: most
+      # are Debian fixes newer than the pinned base image, and they arrive with
+      # its next digest. Trivy runs from its own image, pinned by digest: in
+      # March 2026 the tags of trivy-action were moved to code that stole CI secrets.
+      - name: Scan the image for known vulnerabilities
+        env:
+          TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        run: |
+          scan() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+              "$TRIVY" image --scanners vuln --ignore-unfixed --skip-version-check --no-progress "$@" libra:ci
+          }
+          scan --severity HIGH,CRITICAL --exit-code 0
+          scan --severity CRITICAL --exit-code 1 --quiet

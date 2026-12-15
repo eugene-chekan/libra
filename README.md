@@ -488,7 +488,8 @@ cp .env.example .env
 ```
 
 Open `.env` and set `LIBRA_ADMIN_PASSWORD`: the first start then creates the
-admin `admin` with that password. `.env` is in `.gitignore`, so the password
+admin `admin` with that password. `LIBRA_IMAGE_TAG` is already set to the
+version of this checkout; compose refuses to start without it. `.env` is in `.gitignore`, so the password
 never reaches the repository. Then build the image from this checkout and
 start it in the background:
 
@@ -524,16 +525,24 @@ with the version in `backend/pyproject.toml`.
   Librarian page of the admin panel. The first time, the server downloads its
   model (0.21 GB) from Hugging Face into the volume.
 - **The published image instead of a build:** `docker compose up -d` without
-  `--build` pulls `ghcr.io/eugene-chekan/libra-experimental` (tag
-  `LIBRA_IMAGE_TAG`, default `latest`). It is built for `linux/amd64` and
-  `linux/arm64` on every merge into `dev`. Releases from `main` are
+  `--build` pulls `ghcr.io/eugene-chekan/libra-experimental` with the tag in
+  `LIBRA_IMAGE_TAG`. It is built for `linux/amd64` and `linux/arm64` on every
+  merge into `dev`. The version tag, such as `0.3.0.dev10`, never moves to a
+  later build. To update, set the newer version in `.env` and run
+  `docker compose up -d` again. Releases from `main` are
   `ghcr.io/eugene-chekan/libra`, and how they are made is in
   [`docs/architecture.md`](docs/architecture.md#version-numbers).
 
-The server in the container runs as the user `libra`, not as `root`. Each time
-the container starts, it first makes `libra` the owner of every file in the
-volume. So a volume from an older release, which `root` wrote, keeps working
-with no extra step.
+The container runs as the user `libra`, not as `root`, and so does
+`docker compose exec`. A volume from an older release, which `root` wrote, is
+refused with a message. Repair it once, then start as usual:
+
+```bash
+docker compose run --rm --user root libra true
+```
+
+Why, and the one case where the entry script runs as root (Railway), is in
+[docs/containers.md, Not root](docs/containers.md#not-root).
 
 #### Where each requirement is
 
@@ -548,7 +557,10 @@ with no extra step.
 | Each container: role, ports, volumes, variables, health check, limits | [docs/containers.md, The container](docs/containers.md#the-container) | `docker inspect libra-libra-1` |
 | Health check | `HEALTHCHECK` in [`backend/Dockerfile`](backend/Dockerfile) | `docker compose ps` shows `(healthy)` after about 30 s |
 | Limits | `deploy.resources` in [`docker-compose.yml`](docker-compose.yml) | `docker stats libra-libra-1` shows the memory limit (2 GiB) |
-| Not running as root | [`backend/docker-entrypoint.sh`](backend/docker-entrypoint.sh) | `docker compose exec libra stat -c %U /proc/1` prints `libra` |
+| Not running as root | `USER libra` in [`backend/Dockerfile`](backend/Dockerfile); [`backend/docker-entrypoint.sh`](backend/docker-entrypoint.sh) | `docker compose exec libra id -un` and `docker compose exec libra stat -c %U /proc/1` both print `libra` |
+| Pinned versions | Base images by digest in [`backend/Dockerfile`](backend/Dockerfile); `uv.lock`; a required `LIBRA_IMAGE_TAG`, set in [`.env.example`](.env.example) to the version; [why](docs/containers.md#pinned-versions) | `docker compose config` with no `.env` fails on `LIBRA_IMAGE_TAG` |
+| Known vulnerabilities | Trivy in the `docker` job of [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | The step "Scan the image for known vulnerabilities" lists them |
+| A clean stop | [docs/containers.md, Stopping](docs/containers.md#stopping) | `docker compose stop`, then `docker compose logs` ends with `indexing_stopped` |
 | List of environment variables | [docs/containers.md, Environment variables](docs/containers.md#environment-variables) | Compare with [`.env.example`](.env.example) |
 | Architecture scheme | [docs/containers.md, Architecture](docs/containers.md#architecture) | GitHub draws the diagrams |
 | Minimum RAM and CPU | [docs/containers.md, Requirements](docs/containers.md#requirements) | `docker stats` while the librarian indexes |
@@ -574,6 +586,7 @@ deprecated its `railway.json`.
    | `LIBRA_LIBRARY_DIR` | `/app/data/library` | The books on the same volume |
    | `LIBRA_SESSION_COOKIE_SECURE` | `true` | Railway serves HTTPS |
    | `LIBRA_ADMIN_PASSWORD` | a password you choose | Makes the first admin, `admin`, on the first start |
+   | `RAILWAY_RUN_UID` | `0` | Railway mounts the volume as root. This starts the container as root, so the entry script can give the volume to `libra`; the server still runs as `libra`. See [Not root](docs/containers.md#not-root) |
 
 3. **Volume →** mount path `/app/data`. Without it, every deploy starts with an
    empty library.
