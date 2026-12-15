@@ -113,7 +113,9 @@ running copy can be matched to its source.
 - **`/health` names the commit.** The publish workflow passes it as
   `LIBRA_BUILD`. Railway builds from the repository itself and passes its own
   `RAILWAY_GIT_COMMIT_SHA`, which the Dockerfile uses when `LIBRA_BUILD` is
-  empty. So each deployed copy says which commit it runs.
+  empty. That is the full commit, and the server cuts it to the first 7
+  characters, the same as `git rev-parse --short`. So each deployed copy says
+  which commit it runs, in `/health` and under the account row of every page.
 
 **Known vulnerabilities.** CI scans every image with Trivy 0.76.2, pinned by
 digest. A vulnerability counts only when a fixed version exists. A critical one
