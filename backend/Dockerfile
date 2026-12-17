@@ -73,9 +73,12 @@ ENTRYPOINT ["docker-entrypoint.sh"]
 # Which commit this image was built from, for /health to report. The build
 # context has no repository (.dockerignore leaves .git out), so it has to be
 # handed in: `docker build --build-arg LIBRA_BUILD=$(git rev-parse --short HEAD)`.
-# Empty when nobody passes it, which is why nothing may assume it is there.
+# Railway hands in its own variable instead, the full commit it builds, which
+# the server cuts to the short one (Settings.build in backend/app/config.py).
+# Empty when nobody passes either, which is why nothing may assume it is there.
 ARG LIBRA_BUILD=""
-ENV LIBRA_BUILD=$LIBRA_BUILD
+ARG RAILWAY_GIT_COMMIT_SHA=""
+ENV LIBRA_BUILD=${LIBRA_BUILD:-$RAILWAY_GIT_COMMIT_SHA}
 
 # One JSON object per log line, so `docker compose logs` can be read by a log collector.
 ENV LIBRA_LOG_FORMAT=json
