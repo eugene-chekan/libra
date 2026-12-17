@@ -192,7 +192,10 @@ the package to public in its settings on GitHub. This happens once.
 
 **The commit does the fine-grained work.** `scripts/run.sh` and `run.ps1` set
 `LIBRA_BUILD` from `git rev-parse --short HEAD`, and the Dockerfile takes the
-same value as a build argument. So the version answers "which phase, and which
+same value as a build argument. Railway builds from the repository itself and
+passes its own `RAILWAY_GIT_COMMIT_SHA`, which the Dockerfile uses when
+`LIBRA_BUILD` is empty. That is the full commit, and the server cuts it to the
+first 7 characters, the same as `git rev-parse --short`. So the version answers "which phase, and which
 group of fixes", and the build answers "which exact code".
 
 `GET /health` reports both — `{"status": "ok", "version": "0.2.12", "build":

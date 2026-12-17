@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app.config import Settings, get_settings
+from app.config import SHORT_COMMIT, Settings, get_settings
 from app.main import create_app
 from app.version import VERSION
 
@@ -42,3 +42,18 @@ def test_a_build_id_nobody_set_is_left_out_rather_than_reported_empty(library_di
     client = _client_with(Settings(database_url="sqlite://", library_dir=library_dir, build=""))
 
     assert "build" not in client.get("http://testserver/health").json()
+
+
+def test_a_full_commit_is_reported_as_the_short_one(library_dir) -> None:
+    """Railway hands the image its full commit; every other builder hands the short one."""
+    full = "63ccfdfe427c199bc49b9ee1da25b0dddb7af31c"
+    client = _client_with(Settings(database_url="sqlite://", library_dir=library_dir, build=full))
+
+    assert client.get("http://testserver/health").json()["build"] == full[:SHORT_COMMIT]
+
+
+def test_a_build_that_is_not_a_full_commit_is_reported_as_it_is(library_dir) -> None:
+    named = "experimental-63ccfdf"
+    client = _client_with(Settings(database_url="sqlite://", library_dir=library_dir, build=named))
+
+    assert client.get("http://testserver/health").json()["build"] == named
