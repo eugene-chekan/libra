@@ -1,0 +1,92 @@
+.section {
+  margin-bottom: 32px;
+}
+
+.sectionTitle {
+  font-family: var(--libra-serif);
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--libra-text);
+}
+
+/*
+ Every section says what collects there and why, because none of it is obvious from a count. A
+   number with no explanation invites the wrong action.
+ */
+.hint {
+  margin: 4px 0 12px;
+  max-width: 62ch;
+  font-family: var(--libra-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--libra-text-light);
+  text-wrap: pretty;
+}
+
+.line {
+  font-family: var(--libra-sans);
+  font-size: 13px;
+  color: var(--libra-text-mid);
+}
+
+.action {
+  padding: 9px 18px;
+  border: 1.5px solid var(--libra-border);
+  border-radius: var(--libra-radius);
+  background: var(--libra-card);
+  font-family: var(--libra-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--libra-text-mid);
+  cursor: pointer;
+  transition:
+    border-color var(--libra-t-interactive),
+    color var(--libra-t-interactive);
+}
+
+.action:hover:not(:disabled) {
+  border-color: var(--libra-accent);
+  color: var(--libra-accent);
+}
+
+.action:disabled {
+  cursor: default;
+  color: var(--libra-text-light);
+}
+
+/* The control and what it did, on one line — wrapping rather than squeezing on a narrow screen. */
+.actionRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/*
+ What one action did. Both shapes carry an icon as well as a colour, so the difference between
+   "it worked" and "it did not" does not rest on telling green from red.
+ */
+.succeeded,
+.failed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-family: var(--libra-sans);
+  font-size: 13px;
+}
+
+.succeeded {
+  color: var(--libra-success);
+}
+
+.failed {
+  color: var(--libra-danger);
+}
+
+/* Phone: `PHONE_MAX_WIDTH` in `theme/breakpoints.ts`, which CSS cannot read. */
+@media (max-width: 767px) {
+  .action {
+    min-height: 44px;
+  }
+}

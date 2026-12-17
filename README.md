@@ -160,11 +160,13 @@ file in `backend/`):
 | `LIBRA_CORS_ORIGINS` | `[]` | Browser origins allowed to call the API, as JSON |
 | `LIBRA_SESSION_TTL_DAYS` | `14` | How long a login lasts |
 | `LIBRA_SESSION_COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
-| `LIBRA_SMTP_HOST` | — | Mail server for Kindle delivery; unset disables the feature |
+| `LIBRA_SMTP_HOST` | — | Mail server for Kindle delivery. Each `LIBRA_SMTP_*` value is used only when the admin page saves none for that field |
 | `LIBRA_SMTP_PORT` | `587` | Mail server port |
 | `LIBRA_SMTP_USERNAME` | — | Mail account username |
-| `LIBRA_SMTP_PASSWORD` | — | Mail account password — environment only, never commit it |
+| `LIBRA_SMTP_PASSWORD` | — | Mail account password; never commit it |
 | `LIBRA_SMTP_FROM` | — | Sender address; **every user must approve this one** |
+| `LIBRA_SMTP_STARTTLS` | `true` | Upgrade the connection to TLS before the login |
+| `LIBRA_SMTP_TIMEOUT_SECONDS` | `30` | How long to wait for the mail server |
 | `LIBRA_KINDLE_MAX_ATTACHMENT_BYTES` | `52428800` (50 MB) | Amazon's attachment ceiling |
 
 ## Project structure
@@ -303,27 +305,32 @@ enumerated and there is no permissive default.
 ### Instance settings
 
 A few settings live in the database, not in the environment: whether the
-librarian is on, the LLM model name, and the LLM API key. The first start
-writes their defaults. After that, an admin changes them on the admin page or
-from a shell on the host:
+librarian is on, the LLM model name, the LLM API key, and the mail account for
+Kindle delivery (`smtp_host`, `smtp_port`, `smtp_username`, `smtp_password`,
+`smtp_from`, `smtp_starttls`). The first start writes their defaults. After
+that, an admin changes them on the admin page (**Admin → Settings**) or from a
+shell on the host:
 
 ```bash
 cd backend
 uv run python -m app.cli settings show
 uv run python -m app.cli settings set librarian_enabled true
 uv run python -m app.cli settings set llm_api_key
+uv run python -m app.cli settings set smtp_password
 ```
 
-The API key is asked for with a hidden prompt (or read from standard input),
-never taken as an argument, so it does not stay in the shell history. No
-endpoint and no log line shows it again: `GET /api/settings` says only
-whether it is set. The key is not encrypted in the database, so a backup of
-the database file holds it. Keep backups as safe as the key.
+A secret (the API key, the mail password) is asked for with a hidden prompt
+(or read from standard input), never taken as an argument, so it does not
+stay in the shell history. No endpoint and no log line shows it again:
+`GET /api/settings` says only whether it is set. A secret is not encrypted in
+the database, so a backup of the database file holds it. Keep backups as safe
+as the secret.
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/settings` | The instance settings (admin) |
 | `PATCH` | `/api/settings` | Change some of them (admin) |
+| `POST` | `/api/settings/test-email` | Send a test email with the mail account in use (admin) |
 
 ### Logs
 
@@ -411,10 +418,26 @@ libra cannot do the second half for anyone — Amazon exposes no API for it.
 
 **1. Configure SMTP (server admin, once)**
 
-Set the `LIBRA_SMTP_*` variables above. Use a dedicated mailbox rather than a
-personal one: the address becomes something every user has to approve, and a
-dedicated account's app password is easy to revoke without disrupting anything
-else.
+There are two ways, and they can be mixed:
+
+- **On the admin page.** Open **Admin → Settings**, fill in the mail server,
+  port, username, password and sender address, and press **Save**. Then
+  press **Send test email** to check the account. This needs no restart.
+- **With the environment.** Set the `LIBRA_SMTP_*` variables above and
+  restart. This is how Docker and Railway installs set it up before this page
+  existed, and it keeps working.
+
+Each field is chosen on its own. A field saved on the admin page wins, and a
+field not saved there takes its `LIBRA_SMTP_*` value. For example, you can
+keep the password in `LIBRA_SMTP_PASSWORD` and set only the server on the
+page. The page shows each value in use and where it comes from. It never
+shows a password, only whether one is set. **Use environment** beside a
+saved field removes it, so that field takes its `LIBRA_SMTP_*` value again.
+Full detail is in [`docs/specs/smtp-settings.md`](docs/specs/smtp-settings.md).
+
+Use a dedicated mailbox rather than a personal one: the address becomes
+something every user has to approve, and a dedicated account's app password
+is easy to revoke without disrupting anything else.
 
 **2. Approve the sender address (each user, once)**
 
@@ -423,8 +446,8 @@ Amazon accepts personal documents only from addresses on your approved list:
 1. Sign in to Amazon → **Account & Lists → Manage Your Content and Devices →
    Preferences → Personal Document Settings** (the exact path moves
    occasionally).
-2. Under **Approved Personal Document E-mail List**, add the address in
-   `LIBRA_SMTP_FROM`.
+2. Under **Approved Personal Document E-mail List**, add the sender address
+   (from the admin page, or `LIBRA_SMTP_FROM`).
 3. On the same page, find your device's own **`@kindle.com` address** and set
    it as your Kindle address in libra.
 

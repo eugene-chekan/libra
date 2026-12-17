@@ -11,13 +11,19 @@ from sqlmodel import Session, select
 
 from app import instance_settings
 from app.cli import main
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import get_engine, init_db
 from app.instance_settings import (
     DEFAULTS,
     LIBRARIAN_ENABLED,
     LLM_API_KEY,
     LLM_MODEL,
+    SMTP_FIELDS,
+    SMTP_FROM,
+    SMTP_HOST,
+    SMTP_PASSWORD,
+    SMTP_PORT,
+    SMTP_STARTTLS,
     SettingError,
     load,
     seed_defaults,
@@ -27,6 +33,22 @@ from app.logging_config import LOGGER_NAMESPACE
 from app.models import Setting
 
 API_KEY = "sk-llm-secret-do-not-leak"
+
+# What `GET /settings` answers on a new install with no mail account anywhere:
+# the SMTP port and STARTTLS are the environment defaults, from nowhere.
+DEFAULT_READ = {
+    "librarian_enabled": DEFAULTS[LIBRARIAN_ENABLED],
+    "llm_model": DEFAULTS[LLM_MODEL],
+    "llm_api_key_set": False,
+    "smtp_host": None,
+    "smtp_port": Settings.model_fields[SMTP_PORT].default,
+    "smtp_username": None,
+    "smtp_password_set": False,
+    "smtp_from": None,
+    "smtp_starttls": Settings.model_fields[SMTP_STARTTLS].default,
+    "smtp_sources": dict.fromkeys(SMTP_FIELDS),
+    "smtp_configured": False,
+}
 
 
 def test_the_first_start_writes_every_default_once(session: Session) -> None:
@@ -84,11 +106,7 @@ def test_an_admin_reads_the_settings_and_sees_only_whether_the_key_is_set(
     response = admin_client.get("/settings")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "librarian_enabled": DEFAULTS[LIBRARIAN_ENABLED],
-        "llm_model": DEFAULTS[LLM_MODEL],
-        "llm_api_key_set": False,
-    }
+    assert response.json() == DEFAULT_READ
 
 
 def test_an_admin_changes_only_what_is_sent_and_the_key_never_comes_back(
@@ -108,11 +126,7 @@ def test_an_admin_changes_only_what_is_sent_and_the_key_never_comes_back(
     assert (
         changed.json()
         == read.json()
-        == {
-            "librarian_enabled": True,
-            "llm_model": DEFAULTS[LLM_MODEL],
-            "llm_api_key_set": True,
-        }
+        == {**DEFAULT_READ, "librarian_enabled": True, "llm_api_key_set": True}
     )
     assert API_KEY not in changed.text + read.text
     assert API_KEY not in caplog.text
@@ -196,3 +210,25 @@ def test_the_cli_never_takes_the_key_as_an_argument(
     assert "llm_api_key = set" in out
     assert API_KEY not in out
     assert stored().llm_api_key.get_secret_value() == API_KEY
+
+
+def test_the_cli_sets_the_mail_account_and_asks_for_its_password(
+    fresh_install: None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["settings", "set", SMTP_FROM, "books@example.test"]) == 0
+    assert main(["settings", "set", SMTP_HOST, "mail.example.test"]) == 0
+    assert main(["settings", "set", SMTP_PORT, "2525"]) == 0
+    assert main(["settings", "set", SMTP_PASSWORD, API_KEY]) == 1
+    monkeypatch.setattr("sys.stdin", io.StringIO(API_KEY + "\n"))
+    assert main(["settings", "set", SMTP_PASSWORD]) == 0
+    assert main(["settings", "show"]) == 0
+
+    out = capsys.readouterr().out
+    assert "smtp_password = set" in out
+    assert API_KEY not in out
+    assert stored().smtp_port == 2525
+    assert stored().smtp_password.get_secret_value() == API_KEY
+
+    # An empty value takes the field back to its LIBRA_SMTP_* value.
+    assert main(["settings", "set", SMTP_PORT, ""]) == 0
+    assert stored().smtp_port is None

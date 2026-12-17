@@ -47,8 +47,8 @@ def plausible_year(value: int | None) -> int | None:
     return value
 
 
-def kindle_address(value: str | None) -> str | None:
-    """Trim a Kindle address, turn an empty one into none, and refuse one that is not an address."""
+def email_address(value: str | None) -> str | None:
+    """Trim an email address, turn an empty one into none, and refuse one that is not an address."""
     if value is None or not value.strip():
         return None
     value = value.strip()
@@ -447,23 +447,77 @@ class Setting(SQLModel, table=True):
     value: str
 
 
+SmtpSource = Literal["settings", "environment"]
+
+
+class SmtpSourcesRead(SQLModel):
+    """Where each SMTP field in use comes from; None when neither sets it (its default applies)."""
+
+    smtp_host: SmtpSource | None
+    smtp_port: SmtpSource | None
+    smtp_username: SmtpSource | None
+    smtp_password: SmtpSource | None
+    smtp_from: SmtpSource | None
+    smtp_starttls: SmtpSource | None
+
+
 class SettingsRead(SQLModel):
-    """The settings as an admin sees them; a secret shows only whether it is set."""
+    """The settings as an admin sees them; a secret shows only whether it is set.
+
+    The `smtp_` fields are the values in use, each saved here or from the environment.
+    """
 
     librarian_enabled: bool
     llm_model: str
     llm_api_key_set: bool
+    smtp_host: str | None
+    smtp_port: int
+    smtp_username: str | None
+    smtp_password_set: bool
+    smtp_from: str | None
+    smtp_starttls: bool
+    smtp_sources: SmtpSourcesRead
+    # Whether Send to Kindle can send: a mail server and a sender address are set.
+    smtp_configured: bool
 
 
 class SettingsUpdate(SQLModel):
     """The settings to change; a field left out stays as it is.
 
-    `llm_api_key` set to null or "" removes the key.
+    A secret (`llm_api_key`, `smtp_password`) set to null or "" is removed. An
+    `smtp_` field set to null is removed, so its environment value is used again.
     """
 
     librarian_enabled: bool | None = None
     llm_model: str | None = None
     llm_api_key: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int | None = None
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
+    smtp_starttls: bool | None = None
+
+
+class EmailTestCreate(SQLModel):
+    """Where the admin's test email goes."""
+
+    to: str
+
+    @field_validator("to")
+    @classmethod
+    def _address(cls, value: str) -> str:
+        address = email_address(value)
+        if address is None:
+            raise ValueError("is not an e-mail address")
+        return address
+
+
+class EmailTestRead(SQLModel):
+    """What a test email attempt reports back."""
+
+    sent_to: str
+    attempted_at: datetime
 
 
 class UserCreate(SQLModel):
@@ -475,7 +529,7 @@ class UserCreate(SQLModel):
     @field_validator("kindle_email")
     @classmethod
     def _kindle_address(cls, value: str | None) -> str | None:
-        return kindle_address(value)
+        return email_address(value)
 
 
 class UserRead(SQLModel):
@@ -504,7 +558,7 @@ class UserUpdate(SQLModel):
     @field_validator("kindle_email")
     @classmethod
     def _kindle_address(cls, value: str | None) -> str | None:
-        return kindle_address(value)
+        return email_address(value)
 
 
 class LoginRequest(SQLModel):

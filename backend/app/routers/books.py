@@ -3,14 +3,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app import covers, library
+from app import covers, instance_settings, library
 from app.auth import current_user, require_admin
 from app.config import Settings, get_settings
 from app.covers_from_url import FetchFailedError, TooLargeError, UnsafeUrlError
 from app.db import get_session
 from app.epub import InvalidEpubError
 from app.logging_config import get_logger
-from app.mailer import SendFailedError, SmtpNotConfiguredError, get_mailer
+from app.mailer import SendFailedError, get_mailer
 from app.models import (
     SORT_TITLE,
     Book,
@@ -307,7 +307,8 @@ def send_to_kindle(
     send=Depends(get_mailer),
 ) -> KindleDeliveryRead:
     """Mail a book to the caller's own Kindle address."""
-    if not settings.kindle_delivery_configured:
+    account = instance_settings.load(session).smtp_account(settings)
+    if account is None:
         raise HTTPException(
             status_code=503, detail="Kindle delivery is not configured on this server"
         )
@@ -317,7 +318,7 @@ def send_to_kindle(
         raise HTTPException(status_code=404, detail="Book not found")
 
     try:
-        attempted_at = library.send_to_kindle(session, book, user, settings, send)
+        attempted_at = library.send_to_kindle(session, book, user, settings, account, send)
     except library.NoKindleAddressError as exc:
         raise HTTPException(
             status_code=422, detail="Set your Kindle address before sending"
@@ -330,10 +331,6 @@ def send_to_kindle(
     except FileNotFoundError as exc:
         log.error("Book %s references a missing file: %s", book_id, book.file_path)
         raise HTTPException(status_code=500, detail="The stored file is missing") from exc
-    except SmtpNotConfiguredError as exc:
-        raise HTTPException(
-            status_code=503, detail="Kindle delivery is not configured on this server"
-        ) from exc
     except SendFailedError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 

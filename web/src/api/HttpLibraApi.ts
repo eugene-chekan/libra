@@ -7,11 +7,14 @@ import type {
   BookSearchParams,
   BookStateWrite,
   CurrentUser,
+  EmailTest,
   Health,
+  InstanceSettings,
   KindleDelivery,
   MaintenanceReport,
   Note,
   NoteDraft,
+  SettingsPatch,
   Shelf,
   ShelfCreate,
   ShelfPatch,
@@ -96,6 +99,18 @@ export class HttpLibraApi implements LibraApi {
 
   async deleteOrphan(name: string): Promise<void> {
     await this.send<void>('DELETE', `/maintenance/orphans/${encodeURIComponent(name)}`)
+  }
+
+  async getSettings(): Promise<InstanceSettings> {
+    return this.send<InstanceSettings>('GET', '/settings')
+  }
+
+  async updateSettings(patch: SettingsPatch): Promise<InstanceSettings> {
+    return this.send<InstanceSettings>('PATCH', '/settings', patch)
+  }
+
+  async sendTestEmail(to: string): Promise<EmailTest> {
+    return this.send<EmailTest>('POST', '/settings/test-email', { to })
   }
 
   async listBooks(params: BookSearchParams = {}): Promise<BookList> {

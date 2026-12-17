@@ -9,15 +9,19 @@ import type {
   BookSearchParams,
   BookStateWrite,
   CurrentUser,
+  EmailTest,
   Health,
+  InstanceSettings,
   KindleDelivery,
   MaintenanceReport,
   MissingFile,
   Note,
   NoteDraft,
+  SettingsPatch,
   Shelf,
   ShelfCreate,
   ShelfPatch,
+  SmtpSource,
   Tag,
   TagCreate,
   TagPatch,
@@ -141,8 +145,15 @@ interface FakeOptions {
   users?: FakeUser[]
   /** Who is already signed in when the test starts. */
   signedInAs?: FakeUser | null
-  /** The instance's send-from address, as `/auth/me` reports it. */
+  /**
+   * `LIBRA_SMTP_FROM`, or null when the environment sets none. When it is set, `LIBRA_SMTP_HOST`
+   * is too, unless `environmentSmtp` says otherwise, so a sender alone is a working account.
+   */
   kindleSender?: string | null
+  /** The other `LIBRA_SMTP_*` variables. */
+  environmentSmtp?: Partial<FakeEnvironmentSmtp>
+  /** The stored settings; a key left out has the server's default. */
+  settings?: Partial<FakeStoredSettings>
   books?: FakeBook[]
   tags?: Tag[]
   shelves?: Shelf[]
@@ -159,7 +170,7 @@ interface FakeOptions {
   missingFiles?: MissingFile[]
   /** What a vacuum would give back. The fake has no file to shrink. */
   reclaimableBytes?: number
-  /** What the mail server does with the next send. */
+  /** What the mail server does with the next send, a book or a test email. */
   kindleFailure?: string | null
   /**
    * What the next cover-from-link request is refused with. Stands in for the checks the fake
@@ -174,6 +185,84 @@ interface FakeOptions {
   uploadMetadata?: Partial<FakeBook> | null
   /** What `uploadBook` refuses with, for the errors only real file content can trigger. */
   uploadFailure?: { status: number; detail: string } | null
+}
+
+/** The settings as the server stores them: the secrets themselves, which it never sends back. */
+export interface FakeStoredSettings {
+  librarian_enabled: boolean
+  llm_model: string
+  llm_api_key: string | null
+  smtp_host: string | null
+  smtp_port: number | null
+  smtp_username: string | null
+  smtp_password: string | null
+  smtp_from: string | null
+  smtp_starttls: boolean | null
+}
+
+/** The `LIBRA_SMTP_*` variables but `LIBRA_SMTP_FROM`; null is a variable not set. */
+export interface FakeEnvironmentSmtp {
+  host: string | null
+  port: number | null
+  username: string | null
+  password: string | null
+  starttls: boolean | null
+}
+
+/** What the server's `Settings` falls back to for a port or STARTTLS that nothing sets. */
+const SMTP_DEFAULT_PORT = 587
+const SMTP_DEFAULT_STARTTLS = true
+
+/** One mail field in use, and where it comes from. */
+interface SmtpField<T> {
+  value: T
+  source: SmtpSource | null
+}
+
+/** The server's rule for one field: the stored value, else the environment's, else the default. */
+function pickSmtp<T>(stored: T | null, env: T | null, fallback: T): SmtpField<T> {
+  if (stored !== null) return { value: stored, source: 'settings' }
+  if (env !== null && env !== '') return { value: env, source: 'environment' }
+  return { value: fallback, source: null }
+}
+
+/** The server's `instance_settings.DEFAULTS`. */
+const DEFAULT_SETTINGS: FakeStoredSettings = {
+  librarian_enabled: false,
+  llm_model: 'deepseek-v4-pro',
+  llm_api_key: null,
+  smtp_host: null,
+  smtp_port: null,
+  smtp_username: null,
+  smtp_password: null,
+  smtp_from: null,
+  smtp_starttls: null,
+}
+
+/** Trimmed, and empty means not set: the server's rule for the mail server and the username. */
+function optionalText(value: string | null): string | null {
+  return value?.trim() || null
+}
+
+/**
+ * The server's checks on a whole set of settings, in its field order. Each reason is pydantic's
+ * sentence, so a refusal reads the same as from the real server.
+ */
+function settingsRefusals(next: FakeStoredSettings): string[] {
+  const reasons: string[] = []
+  if (next.llm_model.length < 1) reasons.push('llm_model (String should have at least 1 character)')
+  const port = next.smtp_port
+  if (port !== null && !Number.isInteger(port)) {
+    reasons.push('smtp_port (Input should be a valid integer)')
+  } else if (port !== null && port < 1) {
+    reasons.push('smtp_port (Input should be greater than or equal to 1)')
+  } else if (port !== null && port > 65535) {
+    reasons.push('smtp_port (Input should be less than or equal to 65535)')
+  }
+  if (next.smtp_from !== null && checkKindleEmail(next.smtp_from) !== null) {
+    reasons.push('smtp_from (is not an e-mail address)')
+  }
+  return reasons
 }
 
 /** The in-memory server. It enforces the real one's rules, including the surprising ones. */
@@ -216,7 +305,13 @@ export class FakeLibraApi implements LibraApi {
   private handler: (() => void) | null = null
 
   readonly users: FakeUser[]
-  readonly kindleSender: string | null
+  /** The environment's mail account, by its sender; see `FakeOptions.kindleSender`. */
+  private readonly environmentSender: string | null
+  private readonly environmentSmtp: FakeEnvironmentSmtp
+  /** Settable mid-test, as an admin on another tab would change them. */
+  settings: FakeStoredSettings
+  /** Every test email the mail server took, in order. */
+  readonly testEmails: { to: string; from: string }[] = []
   /** Which user the session cookie belongs to. */
   signedInId: number | null
   readonly books: FakeBook[]
@@ -249,6 +344,8 @@ export class FakeLibraApi implements LibraApi {
     users = [],
     signedInAs = null,
     kindleSender = null,
+    environmentSmtp = {},
+    settings = {},
     books = [],
     tags = [],
     shelves = [],
@@ -265,7 +362,16 @@ export class FakeLibraApi implements LibraApi {
   }: FakeOptions = {}) {
     this.users = users
     this.signedInId = signedInAs?.id ?? null
-    this.kindleSender = kindleSender
+    this.environmentSender = kindleSender
+    this.environmentSmtp = {
+      host: kindleSender !== null ? 'smtp.environment.example' : null,
+      port: null,
+      username: null,
+      password: null,
+      starttls: null,
+      ...environmentSmtp,
+    }
+    this.settings = { ...DEFAULT_SETTINGS, ...settings }
     this.books = books
     this.tags = tags
     this.shelves = shelves
@@ -330,6 +436,45 @@ export class FakeLibraApi implements LibraApi {
     this.libraryFiles.splice(index, 1)
   }
 
+  async getSettings(): Promise<InstanceSettings> {
+    this.calls.push('getSettings')
+    this.requireAdmin()
+    return this.readSettings()
+  }
+
+  /** All or nothing, as the server does it: one refused value stores none of the others. */
+  async updateSettings(patch: SettingsPatch): Promise<InstanceSettings> {
+    this.calls.push('updateSettings')
+    this.requireAdmin()
+
+    const next: FakeStoredSettings = { ...this.settings, ...patch }
+    next.smtp_host = optionalText(next.smtp_host)
+    next.smtp_username = optionalText(next.smtp_username)
+    next.smtp_from = optionalText(next.smtp_from)
+    next.llm_api_key = next.llm_api_key || null
+    next.smtp_password = next.smtp_password || null
+
+    const reasons = settingsRefusals(next)
+    if (reasons.length > 0) throw new ApiError(422, `refused value for: ${reasons.join(', ')}`)
+    this.settings = next
+    return this.readSettings()
+  }
+
+  /** The address is checked before the account, as the request body is checked first. */
+  async sendTestEmail(to: string): Promise<EmailTest> {
+    this.calls.push('sendTestEmail')
+    this.requireAdmin()
+
+    const address = to.trim()
+    if (!address || checkKindleEmail(address) !== null) throw new ApiError(422, FIELD_CHECK_FAILED)
+    const sender = this.smtpSender()
+    if (sender === null) throw new ApiError(503, 'No mail account is set on this server')
+    if (this.kindleFailure !== null) throw new ApiError(502, this.kindleFailure)
+
+    this.testEmails.push({ to: address, from: sender })
+    return { sent_to: address, attempted_at: new Date().toISOString() }
+  }
+
   setOnUnauthorized(handler: (() => void) | null): void {
     this.handler = handler
   }
@@ -355,7 +500,7 @@ export class FakeLibraApi implements LibraApi {
   async me(): Promise<CurrentUser> {
     this.calls.push('me')
     const user = this.requireSession()
-    return { ...publicUser(user), kindle_sender: this.kindleSender }
+    return { ...publicUser(user), kindle_sender: this.smtpSender() }
   }
 
   /**
@@ -794,7 +939,7 @@ export class FakeLibraApi implements LibraApi {
     this.calls.push(`sendToKindle:${id}`)
     const caller = this.requireSession()
 
-    if (this.kindleSender === null) {
+    if (this.smtpSender() === null) {
       throw new ApiError(503, 'Kindle delivery is not configured on this server')
     }
 
@@ -854,6 +999,50 @@ export class FakeLibraApi implements LibraApi {
     this.coverWrites += 1
     book.cover_version = `fake-cover-write-${this.coverWrites}`
     book.has_cover = true
+  }
+
+  /** Each mail field in use, as the server picks it: saved here, else the environment's. */
+  private smtpFields() {
+    const stored = this.settings
+    const env = this.environmentSmtp
+    return {
+      smtp_host: pickSmtp(stored.smtp_host, env.host, null),
+      smtp_port: pickSmtp(stored.smtp_port, env.port, SMTP_DEFAULT_PORT),
+      smtp_username: pickSmtp(stored.smtp_username, env.username, null),
+      smtp_password: pickSmtp(stored.smtp_password, env.password, null),
+      smtp_from: pickSmtp(stored.smtp_from, this.environmentSender, null),
+      smtp_starttls: pickSmtp(stored.smtp_starttls, env.starttls, SMTP_DEFAULT_STARTTLS),
+    }
+  }
+
+  /** The sender of the account in use, or null when no server or no sender is set anywhere. */
+  private smtpSender(): string | null {
+    const { smtp_host, smtp_from } = this.smtpFields()
+    return smtp_host.value && smtp_from.value ? smtp_from.value : null
+  }
+
+  private readSettings(): InstanceSettings {
+    const fields = this.smtpFields()
+    return {
+      librarian_enabled: this.settings.librarian_enabled,
+      llm_model: this.settings.llm_model,
+      llm_api_key_set: this.settings.llm_api_key !== null,
+      smtp_host: fields.smtp_host.value,
+      smtp_port: fields.smtp_port.value,
+      smtp_username: fields.smtp_username.value,
+      smtp_password_set: Boolean(fields.smtp_password.value),
+      smtp_from: fields.smtp_from.value,
+      smtp_starttls: fields.smtp_starttls.value,
+      smtp_sources: {
+        smtp_host: fields.smtp_host.source,
+        smtp_port: fields.smtp_port.source,
+        smtp_username: fields.smtp_username.source,
+        smtp_password: fields.smtp_password.source,
+        smtp_from: fields.smtp_from.source,
+        smtp_starttls: fields.smtp_starttls.source,
+      },
+      smtp_configured: this.smtpSender() !== null,
+    }
   }
 
   /** Refused before any lookup, because `require_admin` is a dependency on the server. */

@@ -236,3 +236,57 @@ export interface MaintenanceReport {
   orphan_files: OrphanFile[]
   missing_files: MissingFile[]
 }
+
+/** Where one mail field in use comes from: saved on the admin page, or the environment. */
+export type SmtpSource = 'settings' | 'environment'
+
+/** Where each mail field in use comes from; null when neither sets it, so its default applies. */
+export interface SmtpSources {
+  smtp_host: SmtpSource | null
+  smtp_port: SmtpSource | null
+  smtp_username: SmtpSource | null
+  smtp_password: SmtpSource | null
+  smtp_from: SmtpSource | null
+  smtp_starttls: SmtpSource | null
+}
+
+/**
+ * `GET /api/settings` — the server settings as an admin sees them. A secret shows only `_set`.
+ * The `smtp_` fields are the values in use, each saved on the page or from the environment.
+ */
+export interface InstanceSettings {
+  librarian_enabled: boolean
+  llm_model: string
+  llm_api_key_set: boolean
+  smtp_host: string | null
+  smtp_port: number
+  smtp_username: string | null
+  smtp_password_set: boolean
+  smtp_from: string | null
+  smtp_starttls: boolean
+  smtp_sources: SmtpSources
+  /** Whether Send to Kindle can send: a mail server and a sender address are set. */
+  smtp_configured: boolean
+}
+
+/**
+ * A change for `PATCH /api/settings`. A secret set to null or '' is removed. An `smtp_` field set
+ * to null is removed, so its environment value is used again.
+ */
+export interface SettingsPatch {
+  librarian_enabled?: boolean
+  llm_model?: string
+  llm_api_key?: string | null
+  smtp_host?: string | null
+  smtp_port?: number | null
+  smtp_username?: string | null
+  smtp_password?: string | null
+  smtp_from?: string | null
+  smtp_starttls?: boolean | null
+}
+
+/** `POST /api/settings/test-email` — the mail server took the test email. */
+export interface EmailTest {
+  sent_to: string
+  attempted_at: string
+}

@@ -195,7 +195,7 @@ def kindle_client_fixture(
     """
 
     def fake_mailer():
-        def send(message, settings):
+        def send(message, account):
             mailbox.append(message)
 
         return send

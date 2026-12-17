@@ -605,6 +605,140 @@ describe('FakeLibraApi.sendToKindle', () => {
   })
 })
 
+/** The rules in docs/specs/smtp-settings.md, which the real server enforces too. */
+describe('FakeLibraApi settings', () => {
+  const STORED = {
+    smtp_host: 'mail.example.com',
+    smtp_from: 'books@example.com',
+    smtp_password: 'secret',
+  }
+
+  function asAdmin(options: ConstructorParameters<typeof FakeLibraApi>[0] = {}) {
+    const admin = fakeUser({ is_admin: true, kindle_email: 'admin@kindle.com' })
+    return new FakeLibraApi({ users: [admin], signedInAs: admin, ...options })
+  }
+
+  it('takes each field from the environment until that field is saved', async () => {
+    const api = asAdmin({
+      kindleSender: 'env@example.com',
+      environmentSmtp: { host: 'smtp.env.example', password: 'env-secret' },
+    })
+
+    const saved = await api.updateSettings({ smtp_host: 'mail.example.com' })
+
+    expect(saved).toMatchObject({
+      smtp_host: 'mail.example.com',
+      smtp_from: 'env@example.com',
+      smtp_password_set: true,
+      smtp_configured: true,
+    })
+    expect(saved.smtp_sources).toMatchObject({
+      smtp_host: 'settings',
+      smtp_from: 'environment',
+      smtp_password: 'environment',
+      smtp_port: null,
+    })
+    expect(saved.smtp_port).toBe(587)
+  })
+
+  it('gives a field back to the environment when it is set to null', async () => {
+    const api = asAdmin({ kindleSender: 'env@example.com', settings: STORED })
+
+    const saved = await api.updateSettings({ smtp_from: null })
+
+    expect(saved.smtp_from).toBe('env@example.com')
+    expect(saved.smtp_sources.smtp_from).toBe('environment')
+    expect((await api.me()).kindle_sender).toBe('env@example.com')
+  })
+
+  it('leaves the fields empty, and delivery off, when nothing sets them', async () => {
+    const none = asAdmin()
+
+    expect(await none.getSettings()).toMatchObject({
+      smtp_host: null,
+      smtp_from: null,
+      smtp_password_set: false,
+      smtp_configured: false,
+    })
+    await none.updateSettings({ smtp_host: 'mail.example.com' })
+    expect((await none.getSettings()).smtp_configured).toBe(false)
+  })
+
+  it('never sends the password back, only whether one is saved', async () => {
+    const api = asAdmin()
+
+    const saved = await api.updateSettings(STORED)
+
+    expect(saved.smtp_password_set).toBe(true)
+    expect(JSON.stringify(saved)).not.toContain('secret')
+    expect((await api.updateSettings({ smtp_password: '' })).smtp_password_set).toBe(false)
+  })
+
+  it('stores none of a change when one value is refused', async () => {
+    const api = asAdmin()
+
+    await expect(
+      api.updateSettings({ smtp_host: 'mail.example.com', smtp_port: 0 })
+    ).rejects.toMatchObject({
+      status: 422,
+      message: 'refused value for: smtp_port (Input should be greater than or equal to 1)',
+    })
+    expect(api.settings.smtp_host).toBeNull()
+  })
+
+  it('refuses a port out of range and a sender that is not an address', async () => {
+    const api = asAdmin()
+
+    await expect(api.updateSettings({ ...STORED, smtp_port: 0 })).rejects.toMatchObject({
+      status: 422,
+    })
+    await expect(api.updateSettings({ ...STORED, smtp_from: 'books' })).rejects.toMatchObject({
+      message: 'refused value for: smtp_from (is not an e-mail address)',
+    })
+  })
+
+  it('is for admins only', async () => {
+    const reader = fakeUser()
+    const api = new FakeLibraApi({ users: [reader], signedInAs: reader })
+
+    await expect(api.getSettings()).rejects.toMatchObject({ status: 403 })
+    await expect(api.sendTestEmail('a@example.com')).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('sends a test email from the account in use, to the address given', async () => {
+    const api = asAdmin({ settings: STORED })
+
+    const sent = await api.sendTestEmail(' me@example.com ')
+
+    expect(sent.sent_to).toBe('me@example.com')
+    expect(api.testEmails).toEqual([{ to: 'me@example.com', from: 'books@example.com' }])
+  })
+
+  it('refuses a test email with no account, to a non-address, or when the server says no', async () => {
+    await expect(asAdmin().sendTestEmail('me@example.com')).rejects.toMatchObject({
+      status: 503,
+    })
+    await expect(asAdmin({ settings: STORED }).sendTestEmail('me')).rejects.toMatchObject({
+      status: 422,
+    })
+    await expect(
+      asAdmin({
+        settings: STORED,
+        kindleFailure: 'The mail server rejected our credentials',
+      }).sendTestEmail('me@example.com')
+    ).rejects.toMatchObject({ status: 502, message: 'The mail server rejected our credentials' })
+  })
+
+  it('lets a saved account turn Send to Kindle on', async () => {
+    const api = asAdmin({ books: [fakeBook({ id: 7 })] })
+    await expect(api.sendToKindle(7)).rejects.toMatchObject({ status: 503 })
+
+    await api.updateSettings(STORED)
+
+    expect((await api.sendToKindle(7)).sent_to).toBe('admin@kindle.com')
+  })
+})
+
 /**
  * Uploading, added for milestone 8 (#30). The real endpoint derives every
  * field from the file itself; the fake cannot parse EPUB bytes, so tests

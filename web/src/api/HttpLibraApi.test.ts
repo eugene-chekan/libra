@@ -351,6 +351,34 @@ describe('HttpLibraApi', () => {
     expect(JSON.parse(init.body as string)).toEqual({ progress: 0.7 })
   })
 
+  it('reads and patches the settings on one path, and sends only the fields given', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse(200, {})))
+    const api = new HttpLibraApi()
+
+    await api.getSettings()
+    expect(lastFetchCall()[0]).toBe('/api/settings')
+
+    await api.updateSettings({ smtp_host: 'mail.example.com', smtp_password: 'secret' })
+    const [url, init] = lastFetchCall()
+    expect(url).toBe('/api/settings')
+    expect(init.method).toBe('PATCH')
+    expect(JSON.parse(init.body as string)).toEqual({
+      smtp_host: 'mail.example.com',
+      smtp_password: 'secret',
+    })
+  })
+
+  it('sends a test email to the address given', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(202, { sent_to: 'me@example.com', attempted_at: 'x' }))
+
+    await new HttpLibraApi().sendTestEmail('me@example.com')
+
+    const [url, init] = lastFetchCall()
+    expect(url).toBe('/api/settings/test-email')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual({ to: 'me@example.com' })
+  })
+
   it('sends a Kindle delivery request with no body and no Content-Type', async () => {
     // The endpoint takes none. A body would put a Content-Type on a request
     // that has no content, and the destination is never the caller's to send.

@@ -5,13 +5,16 @@ import type {
   BookSearchParams,
   BookStateWrite,
   CurrentUser,
+  EmailTest,
   Health,
+  InstanceSettings,
   KindleDelivery,
   MaintenanceReport,
   Note,
   NoteDraft,
   Shelf,
   ShelfCreate,
+  SettingsPatch,
   ShelfPatch,
   Tag,
   TagCreate,
@@ -64,6 +67,15 @@ export interface LibraApi {
 
   /** `DELETE /api/maintenance/orphans/{name}`. Admin only; refuses a file a book points at. */
   deleteOrphan(name: string): Promise<void>
+
+  /** `GET /api/settings`. Admin only. */
+  getSettings(): Promise<InstanceSettings>
+
+  /** `PATCH /api/settings`. Admin only; changes only the fields sent, and refuses all or none. */
+  updateSettings(patch: SettingsPatch): Promise<InstanceSettings>
+
+  /** `POST /api/settings/test-email`. Admin only; sends with the saved mail account. */
+  sendTestEmail(to: string): Promise<EmailTest>
 
   /** `GET /api/books`. */
   listBooks(params?: BookSearchParams): Promise<BookList>
