@@ -447,11 +447,24 @@ class Setting(SQLModel, table=True):
     value: str
 
 
+SmtpSource = Literal["settings", "environment"]
+
+
+class SmtpSourcesRead(SQLModel):
+    """Where each SMTP field in use comes from; None when neither sets it (its default applies)."""
+
+    smtp_host: SmtpSource | None
+    smtp_port: SmtpSource | None
+    smtp_username: SmtpSource | None
+    smtp_password: SmtpSource | None
+    smtp_from: SmtpSource | None
+    smtp_starttls: SmtpSource | None
+
+
 class SettingsRead(SQLModel):
     """The settings as an admin sees them; a secret shows only whether it is set.
 
-    The `smtp_` fields are the mail account in use, saved or from the environment
-    (`smtp_in_use` says which); with none in use, they are the saved values.
+    The `smtp_` fields are the values in use, each saved here or from the environment.
     """
 
     librarian_enabled: bool
@@ -463,14 +476,16 @@ class SettingsRead(SQLModel):
     smtp_password_set: bool
     smtp_from: str | None
     smtp_starttls: bool
-    # Which mail account Kindle delivery uses now; None when there is none.
-    smtp_in_use: Literal["settings", "environment"] | None
+    smtp_sources: SmtpSourcesRead
+    # Whether Send to Kindle can send: a mail server and a sender address are set.
+    smtp_configured: bool
 
 
 class SettingsUpdate(SQLModel):
     """The settings to change; a field left out stays as it is.
 
-    A secret (`llm_api_key`, `smtp_password`) set to null or "" is removed.
+    A secret (`llm_api_key`, `smtp_password`) set to null or "" is removed. An
+    `smtp_` field set to null is removed, so its environment value is used again.
     """
 
     librarian_enabled: bool | None = None

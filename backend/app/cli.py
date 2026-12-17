@@ -219,6 +219,9 @@ def _parse(key: str, text: str) -> object:
         if lowered not in ("true", "false"):
             raise instance_settings.SettingError(f"{key} takes true or false")
         return lowered == "true"
+    if not text.strip() and instance_settings.DEFAULTS[key] is None:
+        # Not set: an SMTP field then takes its LIBRA_SMTP_* value again.
+        return None
     return text
 
 

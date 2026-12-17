@@ -12,6 +12,7 @@ from app.models import (
     EmailTestRead,
     SettingsRead,
     SettingsUpdate,
+    SmtpSourcesRead,
     User,
     utcnow,
 )
@@ -22,33 +23,23 @@ log = get_logger(__name__)
 
 
 def _read(settings: instance_settings.InstanceSettings, env: Settings) -> SettingsRead:
-    """The settings, with the SMTP fields of the account in use, or the stored ones if none is."""
-    shown = dict(
+    """The settings, with each SMTP field as it is in use, and where it comes from."""
+
+    def value(key: str) -> object:
+        return settings.smtp_value(key, env)
+
+    return SettingsRead(
         librarian_enabled=settings.librarian_enabled,
         llm_model=settings.llm_model,
         llm_api_key_set=settings.llm_api_key is not None,
-    )
-    account = settings.smtp_account(env)
-    if account is None:
-        return SettingsRead(
-            **shown,
-            smtp_host=settings.smtp_host,
-            smtp_port=settings.smtp_port,
-            smtp_username=settings.smtp_username,
-            smtp_password_set=settings.smtp_password is not None,
-            smtp_from=settings.smtp_from,
-            smtp_starttls=settings.smtp_starttls,
-            smtp_in_use=None,
-        )
-    return SettingsRead(
-        **shown,
-        smtp_host=account.host,
-        smtp_port=account.port,
-        smtp_username=account.username,
-        smtp_password_set=bool(account.password),
-        smtp_from=account.from_address,
-        smtp_starttls=account.starttls,
-        smtp_in_use=account.source,
+        smtp_host=value(instance_settings.SMTP_HOST) or None,
+        smtp_port=value(instance_settings.SMTP_PORT),
+        smtp_username=value(instance_settings.SMTP_USERNAME) or None,
+        smtp_password_set=bool(value(instance_settings.SMTP_PASSWORD)),
+        smtp_from=value(instance_settings.SMTP_FROM) or None,
+        smtp_starttls=value(instance_settings.SMTP_STARTTLS),
+        smtp_sources=SmtpSourcesRead(**settings.smtp_sources(env)),
+        smtp_configured=settings.smtp_account(env) is not None,
     )
 
 
@@ -102,9 +93,8 @@ def send_test_email(
     except SendFailedError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     log.info(
-        "%s sent a test email with the %s mail account",
+        "%s sent a test email",
         admin.username,
-        account.source,
-        extra={"event": "test_email_sent", "source": account.source, "by_user_id": admin.id},
+        extra={"event": "test_email_sent", "by_user_id": admin.id},
     )
     return EmailTestRead(sent_to=test.to, attempted_at=utcnow())

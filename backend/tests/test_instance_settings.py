@@ -11,13 +11,14 @@ from sqlmodel import Session, select
 
 from app import instance_settings
 from app.cli import main
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import get_engine, init_db
 from app.instance_settings import (
     DEFAULTS,
     LIBRARIAN_ENABLED,
     LLM_API_KEY,
     LLM_MODEL,
+    SMTP_FIELDS,
     SMTP_FROM,
     SMTP_HOST,
     SMTP_PASSWORD,
@@ -33,18 +34,20 @@ from app.models import Setting
 
 API_KEY = "sk-llm-secret-do-not-leak"
 
-# What `GET /settings` answers on a new install with no mail account anywhere.
+# What `GET /settings` answers on a new install with no mail account anywhere:
+# the SMTP port and STARTTLS are the environment defaults, from nowhere.
 DEFAULT_READ = {
     "librarian_enabled": DEFAULTS[LIBRARIAN_ENABLED],
     "llm_model": DEFAULTS[LLM_MODEL],
     "llm_api_key_set": False,
     "smtp_host": None,
-    "smtp_port": DEFAULTS[SMTP_PORT],
+    "smtp_port": Settings.model_fields[SMTP_PORT].default,
     "smtp_username": None,
     "smtp_password_set": False,
     "smtp_from": None,
-    "smtp_starttls": DEFAULTS[SMTP_STARTTLS],
-    "smtp_in_use": None,
+    "smtp_starttls": Settings.model_fields[SMTP_STARTTLS].default,
+    "smtp_sources": dict.fromkeys(SMTP_FIELDS),
+    "smtp_configured": False,
 }
 
 
@@ -225,3 +228,7 @@ def test_the_cli_sets_the_mail_account_and_asks_for_its_password(
     assert API_KEY not in out
     assert stored().smtp_port == 2525
     assert stored().smtp_password.get_secret_value() == API_KEY
+
+    # An empty value takes the field back to its LIBRA_SMTP_* value.
+    assert main(["settings", "set", SMTP_PORT, ""]) == 0
+    assert stored().smtp_port is None

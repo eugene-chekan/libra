@@ -2,13 +2,15 @@
 
 They live in the database only: the first start writes the defaults, and after
 that only the admin Settings tab and the `settings` CLI command change them.
-The SMTP account is the one setting that the environment can also give; see
-`InstanceSettings.smtp_account` and docs/specs/smtp-settings.md.
+The SMTP fields are the exception: each one not stored here comes from its
+`LIBRA_SMTP_*` variable. See `InstanceSettings.smtp_account` and
+docs/specs/smtp-settings.md.
 """
 
 import json
+from typing import Literal
 
-from pydantic import BaseModel, Field, SecretStr, ValidationError, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 from sqlmodel import Session, select
 
 from app.config import Settings
@@ -30,13 +32,18 @@ DEFAULTS: dict[str, object] = {
     LLM_MODEL: "deepseek-v4-pro",
     LLM_API_KEY: None,
     SMTP_HOST: None,
-    SMTP_PORT: 587,
+    SMTP_PORT: None,
     SMTP_USERNAME: None,
     SMTP_PASSWORD: None,
     SMTP_FROM: None,
-    SMTP_STARTTLS: True,
+    SMTP_STARTTLS: None,
 }
 SECRETS = frozenset({LLM_API_KEY, SMTP_PASSWORD})
+
+# The SMTP fields, each named the same here and on the environment `Settings`.
+SMTP_FIELDS = (SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM, SMTP_STARTTLS)
+
+SmtpSource = Literal["settings", "environment"]
 
 
 class SettingError(ValueError):
@@ -44,17 +51,20 @@ class SettingError(ValueError):
 
 
 class InstanceSettings(BaseModel):
-    """Every setting, checked. A secret is a `SecretStr`, so printing it hides it."""
+    """Every setting, checked. A secret is a `SecretStr`, so printing it hides it.
+
+    An SMTP field set to None is not stored: its `LIBRA_SMTP_*` value is used.
+    """
 
     librarian_enabled: bool
     llm_model: str = Field(min_length=1)
     llm_api_key: SecretStr | None
     smtp_host: str | None
-    smtp_port: int = Field(ge=1, le=65535)
+    smtp_port: int | None = Field(ge=1, le=65535)
     smtp_username: str | None
     smtp_password: SecretStr | None
     smtp_from: str | None
-    smtp_starttls: bool
+    smtp_starttls: bool | None
 
     @field_validator(SMTP_HOST, SMTP_USERNAME, mode="before")
     @classmethod
@@ -65,52 +75,70 @@ class InstanceSettings(BaseModel):
 
     @field_validator(SMTP_FROM, mode="before")
     @classmethod
-    def _sender(cls, value: object, info: ValidationInfo) -> object:
-        """An address, and there must be one when a mail server is stored."""
-        if isinstance(value, str):
-            value = email_address(value)
-        if value is None and info.data.get(SMTP_HOST) is not None:
-            raise ValueError("a mail server needs a sender address")
-        return value
+    def _sender(cls, value: object) -> object:
+        return email_address(value) if isinstance(value, str) else value
 
     @property
     def llm_connected(self) -> bool:
         """Whether an LLM is set: a model name and an API key."""
         return self.llm_api_key is not None
 
+    def smtp_value(self, key: str, env: Settings) -> object:
+        """One SMTP field in use: the stored value, else the environment's (or its default).
+
+        Args:
+            key: One of `SMTP_FIELDS`.
+            env: The environment settings.
+
+        Returns:
+            The plain value; a stored password is no longer a `SecretStr`.
+        """
+        stored = getattr(self, key)
+        if stored is None:
+            return getattr(env, key)
+        return stored.get_secret_value() if isinstance(stored, SecretStr) else stored
+
+    def smtp_sources(self, env: Settings) -> dict[str, SmtpSource | None]:
+        """Where each SMTP field in use comes from; None when neither sets it.
+
+        Args:
+            env: The environment settings.
+
+        Returns:
+            One entry for each of `SMTP_FIELDS`. None means the environment default applies.
+        """
+        sources: dict[str, SmtpSource | None] = {}
+        for key in SMTP_FIELDS:
+            if getattr(self, key) is not None:
+                sources[key] = "settings"
+            elif key in env.model_fields_set and getattr(env, key) not in (None, ""):
+                sources[key] = "environment"
+            else:
+                sources[key] = None
+        return sources
+
     def smtp_account(self, env: Settings) -> SmtpAccount | None:
-        """The mail account in use: the stored one if a server is stored, else the environment's.
+        """The mail account in use, built field by field from the stored values and the environment.
 
         Args:
             env: The environment settings, the fallback and the source of the timeout.
 
         Returns:
-            The account, or None when neither place has a complete one. The two are never mixed.
+            The account, or None when no mail server or no sender address is set anywhere.
         """
-        if self.smtp_host is not None and self.smtp_from is not None:
-            password = self.smtp_password
-            return SmtpAccount(
-                host=self.smtp_host,
-                port=self.smtp_port,
-                username=self.smtp_username,
-                password=password.get_secret_value() if password is not None else None,
-                from_address=self.smtp_from,
-                starttls=self.smtp_starttls,
-                timeout_seconds=env.smtp_timeout_seconds,
-                source="settings",
-            )
-        if self.smtp_host is None and env.smtp_host and env.smtp_from:
-            return SmtpAccount(
-                host=env.smtp_host,
-                port=env.smtp_port,
-                username=env.smtp_username,
-                password=env.smtp_password,
-                from_address=env.smtp_from,
-                starttls=env.smtp_starttls,
-                timeout_seconds=env.smtp_timeout_seconds,
-                source="environment",
-            )
-        return None
+        host = self.smtp_value(SMTP_HOST, env)
+        from_address = self.smtp_value(SMTP_FROM, env)
+        if not host or not from_address:
+            return None
+        return SmtpAccount(
+            host=host,
+            port=self.smtp_value(SMTP_PORT, env),
+            username=self.smtp_value(SMTP_USERNAME, env) or None,
+            password=self.smtp_value(SMTP_PASSWORD, env) or None,
+            from_address=from_address,
+            starttls=self.smtp_value(SMTP_STARTTLS, env),
+            timeout_seconds=env.smtp_timeout_seconds,
+        )
 
 
 def _reasons(exc: ValidationError) -> str:

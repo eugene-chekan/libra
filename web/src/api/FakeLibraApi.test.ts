@@ -618,45 +618,50 @@ describe('FakeLibraApi settings', () => {
     return new FakeLibraApi({ users: [admin], signedInAs: admin, ...options })
   }
 
-  it('uses the environment account until a mail server is saved, then the saved one', async () => {
-    const api = asAdmin({ kindleSender: 'env@example.com' })
-    expect((await api.getSettings()).smtp_in_use).toBe('environment')
-
-    const saved = await api.updateSettings(STORED)
-
-    expect(saved.smtp_in_use).toBe('settings')
-    expect((await api.me()).kindle_sender).toBe('books@example.com')
-  })
-
-  it('goes back to the environment when the saved server is cleared', async () => {
-    const api = asAdmin({ kindleSender: 'env@example.com', settings: STORED })
-
-    const saved = await api.updateSettings({ smtp_host: '' })
-
-    expect(saved.smtp_in_use).toBe('environment')
-    expect(api.settings.smtp_host).toBeNull()
-    expect((await api.me()).kindle_sender).toBe('env@example.com')
-  })
-
-  it('shows the environment account while it is in use, and the saved values when none is', async () => {
-    const env = asAdmin({
+  it('takes each field from the environment until that field is saved', async () => {
+    const api = asAdmin({
       kindleSender: 'env@example.com',
       environmentSmtp: { host: 'smtp.env.example', password: 'env-secret' },
     })
-    expect(await env.getSettings()).toMatchObject({
-      smtp_host: 'smtp.env.example',
+
+    const saved = await api.updateSettings({ smtp_host: 'mail.example.com' })
+
+    expect(saved).toMatchObject({
+      smtp_host: 'mail.example.com',
       smtp_from: 'env@example.com',
       smtp_password_set: true,
-      smtp_in_use: 'environment',
+      smtp_configured: true,
     })
+    expect(saved.smtp_sources).toMatchObject({
+      smtp_host: 'settings',
+      smtp_from: 'environment',
+      smtp_password: 'environment',
+      smtp_port: null,
+    })
+    expect(saved.smtp_port).toBe(587)
+  })
 
+  it('gives a field back to the environment when it is set to null', async () => {
+    const api = asAdmin({ kindleSender: 'env@example.com', settings: STORED })
+
+    const saved = await api.updateSettings({ smtp_from: null })
+
+    expect(saved.smtp_from).toBe('env@example.com')
+    expect(saved.smtp_sources.smtp_from).toBe('environment')
+    expect((await api.me()).kindle_sender).toBe('env@example.com')
+  })
+
+  it('leaves the fields empty, and delivery off, when nothing sets them', async () => {
     const none = asAdmin()
-    await none.updateSettings({ smtp_from: 'books@example.com' })
+
     expect(await none.getSettings()).toMatchObject({
       smtp_host: null,
-      smtp_from: 'books@example.com',
-      smtp_in_use: null,
+      smtp_from: null,
+      smtp_password_set: false,
+      smtp_configured: false,
     })
+    await none.updateSettings({ smtp_host: 'mail.example.com' })
+    expect((await none.getSettings()).smtp_configured).toBe(false)
   })
 
   it('never sends the password back, only whether one is saved', async () => {
@@ -669,16 +674,16 @@ describe('FakeLibraApi settings', () => {
     expect((await api.updateSettings({ smtp_password: '' })).smtp_password_set).toBe(false)
   })
 
-  it('refuses a server with no sender, and stores none of the change', async () => {
+  it('stores none of a change when one value is refused', async () => {
     const api = asAdmin()
 
     await expect(
-      api.updateSettings({ smtp_host: 'mail.example.com', smtp_port: 2525 })
+      api.updateSettings({ smtp_host: 'mail.example.com', smtp_port: 0 })
     ).rejects.toMatchObject({
       status: 422,
-      message: 'refused value for: smtp_from (a mail server needs a sender address)',
+      message: 'refused value for: smtp_port (Input should be greater than or equal to 1)',
     })
-    expect((await api.getSettings()).smtp_port).toBe(587)
+    expect(api.settings.smtp_host).toBeNull()
   })
 
   it('refuses a port out of range and a sender that is not an address', async () => {

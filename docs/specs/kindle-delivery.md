@@ -66,8 +66,8 @@ Three consequences:
 ## Configuration — one account, many users
 
 > **Changed in #110.** The admin can now also save the account on the admin
-> page, in the database. A saved account wins over the environment, and the
-> password may live in the database too. See
+> page, in the database, field by field. A saved field wins over its
+> `LIBRA_SMTP_*` variable, and the password may live in the database too. See
 > [smtp-settings.md](smtp-settings.md). The rest of this section still holds:
 > one account for every user, and the password never in a response, a log
 > line or an error message.

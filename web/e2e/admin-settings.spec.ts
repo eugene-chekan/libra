@@ -31,14 +31,21 @@ test.describe('admin settings, in a real browser', () => {
   test('saves a mail account, and a test email reaches smtplib', async ({ page, request }) => {
     await page.goto('/admin/settings')
     await expect(page.getByText(/Send to Kindle is off/)).toBeVisible({ timeout: LOAD_TIMEOUT })
-    await expect(page.getByLabel('Password')).toHaveAccessibleDescription('No password is set.')
-    await page.getByLabel('Mail server').fill('mail.invalid', { timeout: LOAD_TIMEOUT })
-    await page.getByLabel('Sender address').fill('books@example.com')
-    await page.getByLabel('Password').fill('e2e-secret')
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAccessibleDescription(
+      'No password is set.'
+    )
+    await page
+      .getByLabel('Mail server', { exact: true })
+      .fill('mail.invalid', { timeout: LOAD_TIMEOUT })
+    await page.getByLabel('Sender address', { exact: true }).fill('books@example.com')
+    await page.getByLabel('Password', { exact: true }).fill('e2e-secret')
     await page.getByRole('button', { name: 'Save' }).click()
 
     await expect(page.getByRole('status')).toHaveText('Saved.')
-    await expect(page.getByText('Send to Kindle uses the mail account saved here.')).toBeVisible()
+    await expect(page.getByText(/Send to Kindle is on/)).toBeVisible()
+    await expect(page.getByLabel('Mail server', { exact: true })).toHaveAccessibleDescription(
+      'Saved here.'
+    )
     const me = await (await request.get('/api/auth/me')).json()
     expect(me.kindle_sender).toBe('books@example.com')
 
@@ -56,17 +63,27 @@ test.describe('admin settings, in a real browser', () => {
     expect((await response.json()).smtp_password_set).toBe(true)
   })
 
-  test('goes back to the environment, which sets no account here', async ({ page, request }) => {
+  test('gives one field back to the environment, which sets none here', async ({
+    page,
+    request,
+  }) => {
     await page.goto('/admin/settings')
 
-    await page.getByRole('button', { name: 'Use the environment' }).click({ timeout: LOAD_TIMEOUT })
+    await page
+      .getByRole('button', { name: 'Use the environment for Mail server' })
+      .click({ timeout: LOAD_TIMEOUT })
 
-    await expect(page.getByRole('status')).toHaveText(
-      'The saved server is cleared. The environment sets no mail account.'
+    await expect(page.getByRole('status')).toHaveText('Mail server is no longer saved here.')
+    // The e2e server's environment sets no LIBRA_SMTP_HOST, so the field is empty, the sender
+    // saved here stays, and Send to Kindle is off.
+    await expect(page.getByLabel('Mail server', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Mail server', { exact: true })).toHaveAccessibleDescription(
+      'Not set.'
     )
-    // The e2e server's environment sets no mail account, so the form shows the saved values,
-    // and the saved server is gone.
-    await expect(page.getByLabel('Mail server')).toHaveValue('')
+    await expect(page.getByLabel('Sender address', { exact: true })).toHaveValue(
+      'books@example.com'
+    )
+    await expect(page.getByText(/Send to Kindle is off/)).toBeVisible()
     await request.patch('/api/settings', { data: { smtp_password: null, smtp_from: null } })
   })
 })

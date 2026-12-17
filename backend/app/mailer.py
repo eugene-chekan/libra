@@ -3,7 +3,6 @@
 import smtplib
 from dataclasses import dataclass, field
 from email.message import EmailMessage
-from typing import Literal
 
 from app.logging_config import get_logger
 
@@ -20,7 +19,7 @@ _ENVELOPE_ALLOWANCE_BYTES = 8 * 1024
 
 @dataclass(frozen=True)
 class SmtpAccount:
-    """The one mail account the server sends from, and where it was set."""
+    """The one mail account the server sends from."""
 
     host: str
     port: int
@@ -29,7 +28,6 @@ class SmtpAccount:
     from_address: str
     starttls: bool
     timeout_seconds: int
-    source: Literal["settings", "environment"]
 
 
 class SendFailedError(RuntimeError):

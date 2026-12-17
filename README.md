@@ -160,7 +160,7 @@ file in `backend/`):
 | `LIBRA_CORS_ORIGINS` | `[]` | Browser origins allowed to call the API, as JSON |
 | `LIBRA_SESSION_TTL_DAYS` | `14` | How long a login lasts |
 | `LIBRA_SESSION_COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
-| `LIBRA_SMTP_HOST` | — | Mail server for Kindle delivery. Used only when the admin page saves no mail server |
+| `LIBRA_SMTP_HOST` | — | Mail server for Kindle delivery. Each `LIBRA_SMTP_*` value is used only when the admin page saves none for that field |
 | `LIBRA_SMTP_PORT` | `587` | Mail server port |
 | `LIBRA_SMTP_USERNAME` | — | Mail account username |
 | `LIBRA_SMTP_PASSWORD` | — | Mail account password; never commit it |
@@ -418,7 +418,7 @@ libra cannot do the second half for anyone — Amazon exposes no API for it.
 
 **1. Configure SMTP (server admin, once)**
 
-There are two ways. Use one of them:
+There are two ways, and they can be mixed:
 
 - **On the admin page.** Open **Admin → Settings**, fill in the mail server,
   port, username, password and sender address, and press **Save**. Then
@@ -427,14 +427,13 @@ There are two ways. Use one of them:
   restart. This is how Docker and Railway installs set it up before this page
   existed, and it keeps working.
 
-When the admin page saves a mail server, that account is used, and the
-environment is ignored. **Use the environment** on the page clears the saved
-server and goes back to the `LIBRA_SMTP_*` account. The two are never mixed:
-a saved server never takes the password from the environment. The page says
-which account is in use, and its form shows that account's values. It never
-shows a password, only whether one is set. To move the environment account
-to the page, type its password again before you save. Full detail is in
-[`docs/specs/smtp-settings.md`](docs/specs/smtp-settings.md).
+Each field is chosen on its own. A field saved on the admin page wins, and a
+field not saved there takes its `LIBRA_SMTP_*` value. For example, you can
+keep the password in `LIBRA_SMTP_PASSWORD` and set only the server on the
+page. The page shows each value in use and where it comes from. It never
+shows a password, only whether one is set. **Use environment** beside a
+saved field removes it, so that field takes its `LIBRA_SMTP_*` value again.
+Full detail is in [`docs/specs/smtp-settings.md`](docs/specs/smtp-settings.md).
 
 Use a dedicated mailbox rather than a personal one: the address becomes
 something every user has to approve, and a dedicated account's app password
