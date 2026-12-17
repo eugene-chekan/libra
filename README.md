@@ -460,10 +460,16 @@ docker compose -f scripts/docker-compose.yml up --build
 database and the books live in the `libra_data` volume, so they survive
 restarts and rebuilds.
 
-The server in the container runs as the user `libra`, not as `root`. Each time
-the container starts, it first makes `libra` the owner of every file in the
-volume. So a volume from an older release, which `root` wrote, keeps working
-with no extra step.
+The container runs as the user `libra`, not as `root`, and so does
+`docker compose exec`. A volume from an older release, which `root` wrote, is
+refused with a message. Repair it once, then start as usual:
+
+```bash
+docker compose -f scripts/docker-compose.yml run --rm --user root backend true
+```
+
+Started as `root`, the image gives every file in the volume to `libra`, and
+then the server runs as `libra` anyway.
 
 **Create the first account.** Unlike `run.sh`, the image does not make one
 unless you ask. Run this once. It asks for a password:
@@ -514,6 +520,7 @@ deprecated its `railway.json`.
    | `LIBRA_LIBRARY_DIR` | `/app/data/library` | The books on the same volume |
    | `LIBRA_SESSION_COOKIE_SECURE` | `true` | Railway serves HTTPS |
    | `LIBRA_ADMIN_PASSWORD` | a password you choose | Makes the first admin, `admin`, on the first start |
+   | `RAILWAY_RUN_UID` | `0` | Railway mounts the volume as root. This starts the container as root, so the entry script can give the volume to `libra`; the server still runs as `libra` |
 
 3. **Volume →** mount path `/app/data`. Without it, every deploy starts with an
    empty library.

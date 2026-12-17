@@ -222,6 +222,28 @@ jobs:
             exit 1
           }
 
+      # The image says USER libra. The entry script drops from root to libra
+      # only when the container starts as root, and then the server must get
+      # libra's own HOME, not /root: libraries keep files under it.
+      - name: Check the server runs as libra, with libra's home
+        run: |
+          # As libra: root in a container may not read another user's environment.
+          env=$(docker exec --user libra libra sh -c "tr '\\0' '\\n' < /proc/1/environ")
+          echo "$env" | grep -qx 'HOME=/app' || {
+            echo "the server's HOME is not /app:" >&2
+            echo "$env" | grep '^HOME=' >&2
+            exit 1
+          }
+          [ "$(docker exec libra stat -c %U /proc/1)" = libra ] || {
+            echo "the server does not run as libra" >&2
+            exit 1
+          }
+          # A shell from `docker exec` is not root either.
+          [ "$(docker exec libra id -un)" = libra ] || {
+            echo "docker exec does not run as libra" >&2
+            exit 1
+          }
+
       # A host such as Railway files every plain line on stderr as an error. The
       # server's lines, uvicorn's included, go to stdout as JSON.
       - name: Check the logs are JSON on stdout
@@ -237,3 +259,57 @@ jobs:
             docker logs libra >&2
             exit 1
           }
+
+      # `docker stop` sends SIGTERM. The server ends with exit code 0, well
+      # before Docker's 10 s kill.
+      - name: Check the server stops cleanly
+        run: |
+          docker stop libra
+          code=$(docker inspect -f '{{.State.ExitCode}}' libra)
+          [ "$code" = 0 ] || {
+            echo "the server ended with exit code $code" >&2
+            docker logs libra >&2
+            exit 1
+          }
+
+      # A volume that an older image wrote as root. Started as libra, the image
+      # refuses it with the repair command. Started as root, as Railway does with
+      # RAILWAY_RUN_UID=0, it gives the files to libra and runs as libra. Then it
+      # starts as libra again.
+      - name: Check a volume that root wrote
+        run: |
+          docker volume create old-data
+          docker run --rm --user 0 --entrypoint sh -v old-data:/app/data libra:ci \
+            -c 'touch /app/data/libra.db && chown 0:0 /app/data /app/data/libra.db'
+          if docker run --rm -v old-data:/app/data libra:ci true 2> refused.txt; then
+            echo "libra started on a volume with files it does not own" >&2
+            exit 1
+          fi
+          grep -qF 'docker compose -f scripts/docker-compose.yml run --rm --user root backend true' refused.txt || {
+            echo "the refusal does not give the repair command:" >&2
+            cat refused.txt >&2
+            exit 1
+          }
+          as_root=$(docker run --rm --user 0 -v old-data:/app/data libra:ci \
+            sh -c 'echo "$(id -un) $(stat -c %U /app/data/libra.db)"')
+          [ "$as_root" = "libra libra" ] || {
+            echo "started as root: expected 'libra libra' (the user, the file's owner), got '$as_root'" >&2
+            exit 1
+          }
+          docker run --rm -v old-data:/app/data libra:ci true
+
+      # Known vulnerabilities in the image's packages that have a fix. A
+      # critical one fails the job. The high ones are listed in the log: most
+      # are Debian fixes newer than the pinned base image, and they arrive with
+      # its next digest. Trivy runs from its own image, pinned by digest: in
+      # March 2026 the tags of trivy-action were moved to code that stole CI secrets.
+      - name: Scan the image for known vulnerabilities
+        env:
+          TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        run: |
+          scan() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+              "$TRIVY" image --scanners vuln --ignore-unfixed --skip-version-check --no-progress "$@" libra:ci
+          }
+          scan --severity HIGH,CRITICAL --exit-code 0
+          scan --severity CRITICAL --exit-code 1 --quiet
