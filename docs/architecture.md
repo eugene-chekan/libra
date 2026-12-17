@@ -198,7 +198,7 @@ passes its own `RAILWAY_GIT_COMMIT_SHA`, which the Dockerfile uses when
 first 7 characters, the same as `git rev-parse --short`. So the version answers "which phase, and which
 group of fixes", and the build answers "which exact code".
 
-`GET /health` reports both — `{"status": "ok", "version": "0.2.13", "build":
+`GET /health` reports both — `{"status": "ok", "version": "0.2.14", "build":
 "44f0320"}` — omitting `build` entirely when nobody set one. It is
 unauthenticated, like the rest of `/health`: on a self-hosted instance being
 able to ask what is running is the point. The client shows the same line under
