@@ -448,7 +448,11 @@ class Setting(SQLModel, table=True):
 
 
 class SettingsRead(SQLModel):
-    """The settings as an admin sees them; a secret shows only whether it is set."""
+    """The settings as an admin sees them; a secret shows only whether it is set.
+
+    The `smtp_` fields are the mail account in use, saved or from the environment
+    (`smtp_in_use` says which); with none in use, they are the saved values.
+    """
 
     librarian_enabled: bool
     llm_model: str

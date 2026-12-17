@@ -150,6 +150,8 @@ interface FakeOptions {
    * environment sets none. A mail server saved in `settings` takes its place.
    */
   kindleSender?: string | null
+  /** The rest of the environment's mail account, when `kindleSender` sets one. */
+  environmentSmtp?: Partial<FakeEnvironmentSmtp>
   /** The stored settings; a key left out has the server's default. */
   settings?: Partial<FakeStoredSettings>
   books?: FakeBook[]
@@ -196,6 +198,23 @@ export interface FakeStoredSettings {
   smtp_password: string | null
   smtp_from: string | null
   smtp_starttls: boolean
+}
+
+/** The `LIBRA_SMTP_*` account but its sender, which is `FakeOptions.kindleSender`. */
+export interface FakeEnvironmentSmtp {
+  host: string
+  port: number
+  username: string | null
+  password: string | null
+  starttls: boolean
+}
+
+const DEFAULT_ENVIRONMENT_SMTP: FakeEnvironmentSmtp = {
+  host: 'smtp.environment.example',
+  port: 587,
+  username: null,
+  password: null,
+  starttls: true,
 }
 
 /** The server's `instance_settings.DEFAULTS`. */
@@ -280,6 +299,7 @@ export class FakeLibraApi implements LibraApi {
   readonly users: FakeUser[]
   /** The environment's mail account, by its sender; see `FakeOptions.kindleSender`. */
   private readonly environmentSender: string | null
+  private readonly environmentSmtp: FakeEnvironmentSmtp
   /** Settable mid-test, as an admin on another tab would change them. */
   settings: FakeStoredSettings
   /** Every test email the mail server took, in order. */
@@ -316,6 +336,7 @@ export class FakeLibraApi implements LibraApi {
     users = [],
     signedInAs = null,
     kindleSender = null,
+    environmentSmtp = {},
     settings = {},
     books = [],
     tags = [],
@@ -334,6 +355,7 @@ export class FakeLibraApi implements LibraApi {
     this.users = users
     this.signedInId = signedInAs?.id ?? null
     this.environmentSender = kindleSender
+    this.environmentSmtp = { ...DEFAULT_ENVIRONMENT_SMTP, ...environmentSmtp }
     this.settings = { ...DEFAULT_SETTINGS, ...settings }
     this.books = books
     this.tags = tags
@@ -978,13 +1000,25 @@ export class FakeLibraApi implements LibraApi {
     return null
   }
 
+  /** The `smtp_` fields are the account in use, saved or from the environment, as the server's. */
   private readSettings(): InstanceSettings {
-    const { llm_api_key, smtp_password, ...shown } = this.settings
-    return {
-      ...shown,
+    const { llm_api_key, smtp_password, ...stored } = this.settings
+    const read: InstanceSettings = {
+      ...stored,
       llm_api_key_set: llm_api_key !== null,
       smtp_password_set: smtp_password !== null,
       smtp_in_use: this.smtpAccount()?.source ?? null,
+    }
+    if (read.smtp_in_use !== 'environment') return read
+    const env = this.environmentSmtp
+    return {
+      ...read,
+      smtp_host: env.host,
+      smtp_port: env.port,
+      smtp_username: env.username,
+      smtp_password_set: Boolean(env.password),
+      smtp_from: this.environmentSender,
+      smtp_starttls: env.starttls,
     }
   }
 

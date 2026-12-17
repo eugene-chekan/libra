@@ -22,18 +22,33 @@ log = get_logger(__name__)
 
 
 def _read(settings: instance_settings.InstanceSettings, env: Settings) -> SettingsRead:
-    account = settings.smtp_account(env)
-    return SettingsRead(
+    """The settings, with the SMTP fields of the account in use, or the stored ones if none is."""
+    shown = dict(
         librarian_enabled=settings.librarian_enabled,
         llm_model=settings.llm_model,
         llm_api_key_set=settings.llm_api_key is not None,
-        smtp_host=settings.smtp_host,
-        smtp_port=settings.smtp_port,
-        smtp_username=settings.smtp_username,
-        smtp_password_set=settings.smtp_password is not None,
-        smtp_from=settings.smtp_from,
-        smtp_starttls=settings.smtp_starttls,
-        smtp_in_use=account.source if account is not None else None,
+    )
+    account = settings.smtp_account(env)
+    if account is None:
+        return SettingsRead(
+            **shown,
+            smtp_host=settings.smtp_host,
+            smtp_port=settings.smtp_port,
+            smtp_username=settings.smtp_username,
+            smtp_password_set=settings.smtp_password is not None,
+            smtp_from=settings.smtp_from,
+            smtp_starttls=settings.smtp_starttls,
+            smtp_in_use=None,
+        )
+    return SettingsRead(
+        **shown,
+        smtp_host=account.host,
+        smtp_port=account.port,
+        smtp_username=account.username,
+        smtp_password_set=bool(account.password),
+        smtp_from=account.from_address,
+        smtp_starttls=account.starttls,
+        smtp_in_use=account.source,
     )
 
 

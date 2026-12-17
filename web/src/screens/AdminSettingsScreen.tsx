@@ -33,7 +33,7 @@ export function AdminSettingsScreen() {
     )
   }
 
-  return <MailSettings saved={settings.data} />
+  return <MailSettings shown={settings.data} />
 }
 
 /** The mail form as typed. The port is text, because a number box can hold half-typed input. */
@@ -46,20 +46,23 @@ interface MailForm {
   starttls: boolean
 }
 
-/** The form for the saved settings. The password box always starts empty: it is never sent back. */
-function formFrom(saved: InstanceSettings): MailForm {
+/**
+ * The form for the account shown: the one in use, saved or from the environment. The password box
+ * always starts empty, because the password is never sent back.
+ */
+function formFrom(shown: InstanceSettings): MailForm {
   return {
-    host: saved.smtp_host ?? '',
-    port: String(saved.smtp_port),
-    username: saved.smtp_username ?? '',
+    host: shown.smtp_host ?? '',
+    port: String(shown.smtp_port),
+    username: shown.smtp_username ?? '',
     password: '',
-    from: saved.smtp_from ?? '',
-    starttls: saved.smtp_starttls,
+    from: shown.smtp_from ?? '',
+    starttls: shown.smtp_starttls,
   }
 }
 
-function isChanged(form: MailForm, saved: InstanceSettings): boolean {
-  const clean = formFrom(saved)
+function isChanged(form: MailForm, shown: InstanceSettings): boolean {
+  const clean = formFrom(shown)
   return (
     form.host.trim() !== clean.host ||
     form.port.trim() !== clean.port ||
@@ -71,7 +74,7 @@ function isChanged(form: MailForm, saved: InstanceSettings): boolean {
 }
 
 /** The one sentence to show, or null when the form is fit to send. The server checks it again. */
-function checkMailForm(form: MailForm): string | null {
+function checkMailForm(form: MailForm, shown: InstanceSettings): string | null {
   const port = Number(form.port.trim())
   if (!/^\d+$/.test(form.port.trim()) || port < 1 || port > 65535) {
     return 'The port is a whole number from 1 to 65535.'
@@ -82,7 +85,23 @@ function checkMailForm(form: MailForm): string | null {
   if (form.host.trim() !== '' && form.from.trim() === '') {
     return 'A mail server needs a sender address.'
   }
+  // The environment's password never reaches the page, so a save cannot copy it.
+  if (fromEnvironmentWithPassword(shown) && form.host.trim() !== '' && form.password === '') {
+    return 'Type the password. This page cannot copy it from LIBRA_SMTP_PASSWORD.'
+  }
   return null
+}
+
+function fromEnvironmentWithPassword(shown: InstanceSettings): boolean {
+  return shown.smtp_in_use === 'environment' && shown.smtp_password_set
+}
+
+function passwordHint(shown: InstanceSettings): string {
+  if (!shown.smtp_password_set) return 'No password is set.'
+  if (shown.smtp_in_use === 'environment') {
+    return 'A password is set in LIBRA_SMTP_PASSWORD. To save this account here, type it again.'
+  }
+  return 'A password is saved here. Leave this empty to keep it.'
 }
 
 /** What Save sends. An empty password box keeps the saved password, so it is left out. */
@@ -100,26 +119,26 @@ function patchFrom(form: MailForm): SettingsPatch {
 const IN_USE: Record<NonNullable<InstanceSettings['smtp_in_use']> | 'none', string> = {
   settings: 'Send to Kindle uses the mail account saved here.',
   environment:
-    'Send to Kindle uses the mail account from the LIBRA_SMTP_ environment variables. Save a mail server here to use that one instead.',
+    'Send to Kindle uses the mail account from the LIBRA_SMTP_ environment variables, shown below. Change it and save to use the account from this page instead.',
   none: 'Send to Kindle is off: no mail account is set. Save one here to turn it on.',
 }
 
 type MailAction = 'save' | 'environment' | 'password' | 'test'
 
-function MailSettings({ saved }: { saved: InstanceSettings }) {
+function MailSettings({ shown }: { shown: InstanceSettings }) {
   const update = useUpdateSettings()
   const sendTest = useSendTestEmail()
   const { outcome, settled, say } = useActionOutcome<MailAction>()
-  const [form, setForm] = useState<MailForm>(() => formFrom(saved))
-  const [testTo, setTestTo] = useState(saved.smtp_from ?? '')
+  const [form, setForm] = useState<MailForm>(() => formFrom(shown))
+  const [testTo, setTestTo] = useState(shown.smtp_from ?? '')
 
-  const changed = isChanged(form, saved)
+  const changed = isChanged(form, shown)
   const set = (field: keyof MailForm) => (value: string | boolean) =>
     setForm((current) => ({ ...current, [field]: value }))
 
   /**
-   * Sends `patch`, then puts the saved values back in the form, as the server now has them. An
-   * empty test address takes the sender, so a first saved account can be tested at once.
+   * Sends `patch`, then fills the form with the account the server now shows. An empty test
+   * address takes the sender, so a first saved account can be tested at once.
    */
   function store(
     action: MailAction,
@@ -139,7 +158,7 @@ function MailSettings({ saved }: { saved: InstanceSettings }) {
 
   function save(event: FormEvent) {
     event.preventDefault()
-    const problem = checkMailForm(form)
+    const problem = checkMailForm(form, shown)
     if (problem) {
       say('save', false, problem)
       return
@@ -159,8 +178,8 @@ function MailSettings({ saved }: { saved: InstanceSettings }) {
   }
 
   const testBlocked = changed
-    ? 'Save your changes first. The test uses the saved account.'
-    : saved.smtp_in_use === null
+    ? 'Save your changes first. The test uses the account in use.'
+    : shown.smtp_in_use === null
       ? 'Save a mail account first.'
       : null
 
@@ -169,7 +188,7 @@ function MailSettings({ saved }: { saved: InstanceSettings }) {
       title="Send to Kindle email"
       hint="One mail account sends every book. Every reader must add its sender address to the approved list in their Amazon account, or Amazon drops the email."
     >
-      <p className={adminStyles.line}>{IN_USE[saved.smtp_in_use ?? 'none']}</p>
+      <p className={adminStyles.line}>{IN_USE[shown.smtp_in_use ?? 'none']}</p>
 
       <form className={styles.form} onSubmit={save}>
         <Field id="smtp-host" label="Mail server" value={form.host} onChange={set('host')} />
@@ -186,11 +205,7 @@ function MailSettings({ saved }: { saved: InstanceSettings }) {
           type="password"
           value={form.password}
           onChange={set('password')}
-          hint={
-            saved.smtp_password_set
-              ? 'A password is saved. Leave this empty to keep it.'
-              : 'No password is saved.'
-          }
+          hint={passwordHint(shown)}
         />
         <Field
           id="smtp-from"
@@ -216,7 +231,7 @@ function MailSettings({ saved }: { saved: InstanceSettings }) {
           >
             Save
           </button>
-          {saved.smtp_password_set && (
+          {shown.smtp_password_set && shown.smtp_in_use !== 'environment' && (
             <button
               type="button"
               className={adminStyles.action}
@@ -228,7 +243,7 @@ function MailSettings({ saved }: { saved: InstanceSettings }) {
               Remove password
             </button>
           )}
-          {saved.smtp_host !== null && (
+          {shown.smtp_in_use === 'settings' && (
             <button
               type="button"
               className={adminStyles.action}

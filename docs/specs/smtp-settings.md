@@ -66,9 +66,17 @@ Why this order:
   stored values stay, so the admin can switch back.
 
 The admin page shows which account is in use: the stored one, the
-environment's, or none. `GET /api/settings` reports it as `smtp_in_use`. The
-page does not show the environment's values. The sender address of the
-account in use is already in `GET /api/auth/me` as `kindle_sender`.
+environment's, or none. `GET /api/settings` reports it as `smtp_in_use`, and
+its `smtp_` fields are the values of that account. So when the environment
+account is in use, the page shows its server, port, username, sender and
+STARTTLS, and whether it has a password. With no account in use, the fields
+are the stored values, which are empty on a new install.
+
+**Open question: the whole account, or each field?** The rule above picks one
+whole account. Another reading of "the page overrides the environment" is per
+field: a field saved on the page wins, and a field left empty takes the
+environment value. This spec keeps the whole account, for the reason above: a
+mix makes a wrong login hard to find. The owner can still choose per field.
 
 The account is read again for each send. A change takes effect at once, with
 no restart.
@@ -78,7 +86,8 @@ no restart.
 `smtp_password` is a secret. It follows the same rules as `llm_api_key`:
 
 - No response ever contains it. `GET /api/settings` has only
-  `smtp_password_set: true | false`.
+  `smtp_password_set: true | false`, for the account in use. With the
+  environment account in use, it says whether `LIBRA_SMTP_PASSWORD` is set.
 - No log line and no error message contains it.
 - The CLI never takes it as an argument, so it is not kept in the shell
   history: `settings set smtp_password` asks for it with a hidden prompt.
@@ -110,9 +119,11 @@ fields:
 }
 ```
 
-`smtp_in_use` is `"settings"`, `"environment"` or `null`. `PATCH` takes the
-same keys, with `smtp_password` in place of `smtp_password_set`, and changes
-only the keys sent. A refused value is `422`, and nothing is stored.
+`smtp_in_use` is `"settings"`, `"environment"` or `null`. The other `smtp_`
+fields are the account in use (see above). `PATCH` takes the same keys, with
+`smtp_password` in place of `smtp_password_set`, and changes only the keys
+sent. It always stores the values sent, never the environment's. Its answer
+has the same shape as `GET`. A refused value is `422`, and nothing is stored.
 
 `POST /api/settings/test-email` (admin only) sends a short email with the
 account in use:
@@ -140,11 +151,21 @@ It has one section today: **Send to Kindle email**.
 
 - A line that says which account is in use.
 - The form: server, port, username, password, sender address, and a
-  STARTTLS checkbox. The password field is always empty. Beside it, the page
-  says whether a password is saved. An empty password field on save keeps
-  the saved password. **Remove password** removes it.
-- **Save** sends the form. **Use the environment** clears the stored server,
-  and shows only when a server is stored.
+  STARTTLS checkbox. It is filled with the account in use, saved or from the
+  environment, and empty when there is none. The password field is always
+  empty. Under it, the page says whether a password is set, and where: saved
+  on the page, or in `LIBRA_SMTP_PASSWORD`. An empty password field on save
+  keeps the saved password. **Remove password** removes it, and shows only
+  for a saved password.
+- **Save** sends the form. It stores the values on the page, so the page's
+  account is then in use. **Use the environment** clears the stored server,
+  and shows only when the page's account is in use. The form then shows the
+  environment account again.
+- **The environment password is not copied.** The page never gets the value
+  of `LIBRA_SMTP_PASSWORD`. So when the environment account is in use and has
+  a password, Save asks the admin to type the password. Without this rule,
+  the account saved on the page would have no password, and its login would
+  fail.
 - **Send a test email**: an address field and a button. The button is off
   while the form has changes that are not saved, or when no account is in use.
   The result shows under the button, as text a screen reader reads out (a
@@ -172,6 +193,9 @@ Backend (`tests/test_smtp_settings.py`):
 - Each of the three cases in "Which account is used", and that the two
   sources are never mixed.
 - A stored host without a sender is refused, and nothing is stored.
+- The `smtp_` fields of `GET /api/settings` show the environment account
+  while it is in use (with `smtp_password_set` for `LIBRA_SMTP_PASSWORD`),
+  and the stored values when no account is in use.
 - No response from the new endpoints contains the password.
 - The test email goes through the injected mailer, to the address given,
   from the account in use; `503` with no account; `502` when the mailer

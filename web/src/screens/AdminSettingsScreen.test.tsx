@@ -33,6 +33,14 @@ const SAVED = {
   smtp_from: 'books@example.com',
 }
 
+/** The `LIBRA_SMTP_*` account but its sender, which `kindleSender` gives. */
+const ENVIRONMENT = {
+  host: 'smtp.env.example',
+  port: 2525,
+  username: 'env-user',
+  password: 'env-secret',
+}
+
 describe('AdminSettingsScreen', () => {
   it('says Send to Kindle is off when no account is set anywhere', async () => {
     renderScreen()
@@ -42,11 +50,55 @@ describe('AdminSettingsScreen', () => {
     expect(screen.getByText('Save a mail account first.')).toBeInTheDocument()
   })
 
-  it('says the environment account is in use when nothing is saved', async () => {
-    renderScreen({ kindleSender: 'env@example.com' })
+  it('shows the environment account in the form while it is in use', async () => {
+    renderScreen({ kindleSender: 'env@example.com', environmentSmtp: ENVIRONMENT })
 
     expect(await screen.findByText(/LIBRA_SMTP_ environment variables/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Mail server')).toHaveValue('smtp.env.example')
+    expect(screen.getByLabelText('Port')).toHaveValue('2525')
+    expect(screen.getByLabelText('Username')).toHaveValue('env-user')
+    expect(screen.getByLabelText('Sender address')).toHaveValue('env@example.com')
+    expect(screen.getByLabelText('Password')).toHaveValue('')
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
+      'A password is set in LIBRA_SMTP_PASSWORD. To save this account here, type it again.'
+    )
+    expect(screen.getByLabelText('Send a test email to')).toHaveValue('env@example.com')
     expect(screen.queryByRole('button', { name: 'Use the environment' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove password' })).not.toBeInTheDocument()
+  })
+
+  it('leaves the form empty when no account is set anywhere', async () => {
+    renderScreen()
+
+    expect(await screen.findByLabelText('Mail server')).toHaveValue('')
+    expect(screen.getByLabelText('Sender address')).toHaveValue('')
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('No password is set.')
+  })
+
+  it('asks for the password when the environment account moves to this page', async () => {
+    const user = userEvent.setup()
+    const api = renderScreen({ kindleSender: 'env@example.com', environmentSmtp: ENVIRONMENT })
+
+    const port = await screen.findByLabelText('Port')
+    await user.clear(port)
+    await user.type(port, '465')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Type the password. This page cannot copy it from LIBRA_SMTP_PASSWORD.'
+    )
+    expect(api.calls).not.toContain('updateSettings')
+
+    await user.type(screen.getByLabelText('Password'), 'env-secret')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(api.settings).toMatchObject({
+      smtp_host: 'smtp.env.example',
+      smtp_port: 465,
+      smtp_password: 'env-secret',
+    })
+    expect(screen.getByText('Send to Kindle uses the mail account saved here.')).toBeInTheDocument()
   })
 
   it('fills the form from the saved account, but never the password', async () => {
@@ -56,14 +108,14 @@ describe('AdminSettingsScreen', () => {
     expect(screen.getByLabelText('Sender address')).toHaveValue('books@example.com')
     expect(screen.getByLabelText('Password')).toHaveValue('')
     expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
-      'A password is saved. Leave this empty to keep it.'
+      'A password is saved here. Leave this empty to keep it.'
     )
     expect(screen.getByText('Send to Kindle uses the mail account saved here.')).toBeInTheDocument()
   })
 
   it('saves a new account, and the server then uses it', async () => {
     const user = userEvent.setup()
-    const api = renderScreen({ kindleSender: 'env@example.com' })
+    const api = renderScreen()
 
     await user.type(await screen.findByLabelText('Mail server'), 'mail.example.com')
     await user.type(screen.getByLabelText('Sender address'), 'books@example.com')
@@ -132,20 +184,21 @@ describe('AdminSettingsScreen', () => {
     await user.click(await screen.findByRole('button', { name: 'Remove password' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('The saved password is removed.')
-    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('No password is saved.')
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('No password is set.')
     expect(api.settings.smtp_password).toBeNull()
   })
 
-  it('goes back to the environment account, and empties the server box', async () => {
+  it('goes back to the environment account, and shows it in the form', async () => {
     const user = userEvent.setup()
-    renderScreen({ settings: SAVED, kindleSender: 'env@example.com' })
+    renderScreen({ settings: SAVED, kindleSender: 'env@example.com', environmentSmtp: ENVIRONMENT })
 
     await user.click(await screen.findByRole('button', { name: 'Use the environment' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Send to Kindle now uses the environment variables.'
     )
-    expect(screen.getByLabelText('Mail server')).toHaveValue('')
+    expect(screen.getByLabelText('Mail server')).toHaveValue('smtp.env.example')
+    expect(screen.getByLabelText('Sender address')).toHaveValue('env@example.com')
     expect(screen.queryByRole('button', { name: 'Use the environment' })).not.toBeInTheDocument()
   })
 
@@ -180,7 +233,7 @@ describe('AdminSettingsScreen', () => {
 
     expect(screen.getByRole('button', { name: 'Send test email' })).toBeDisabled()
     expect(
-      screen.getByText('Save your changes first. The test uses the saved account.')
+      screen.getByText('Save your changes first. The test uses the account in use.')
     ).toBeInTheDocument()
   })
 })

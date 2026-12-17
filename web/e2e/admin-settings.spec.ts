@@ -30,6 +30,8 @@ test.describe('admin settings, in a real browser', () => {
 
   test('saves a mail account, and a test email reaches smtplib', async ({ page, request }) => {
     await page.goto('/admin/settings')
+    await expect(page.getByText(/Send to Kindle is off/)).toBeVisible({ timeout: LOAD_TIMEOUT })
+    await expect(page.getByLabel('Password')).toHaveAccessibleDescription('No password is set.')
     await page.getByLabel('Mail server').fill('mail.invalid', { timeout: LOAD_TIMEOUT })
     await page.getByLabel('Sender address').fill('books@example.com')
     await page.getByLabel('Password').fill('e2e-secret')
@@ -62,6 +64,9 @@ test.describe('admin settings, in a real browser', () => {
     await expect(page.getByRole('status')).toHaveText(
       'The saved server is cleared. The environment sets no mail account.'
     )
+    // The e2e server's environment sets no mail account, so the form shows the saved values,
+    // and the saved server is gone.
+    await expect(page.getByLabel('Mail server')).toHaveValue('')
     await request.patch('/api/settings', { data: { smtp_password: null, smtp_from: null } })
   })
 })

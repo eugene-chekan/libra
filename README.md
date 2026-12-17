@@ -431,7 +431,9 @@ When the admin page saves a mail server, that account is used, and the
 environment is ignored. **Use the environment** on the page clears the saved
 server and goes back to the `LIBRA_SMTP_*` account. The two are never mixed:
 a saved server never takes the password from the environment. The page says
-which account is in use. Full detail is in
+which account is in use, and its form shows that account's values. It never
+shows a password, only whether one is set. To move the environment account
+to the page, type its password again before you save. Full detail is in
 [`docs/specs/smtp-settings.md`](docs/specs/smtp-settings.md).
 
 Use a dedicated mailbox rather than a personal one: the address becomes

@@ -197,6 +197,50 @@ def test_the_admin_sees_which_account_is_in_use(admin_env_client: TestClient) ->
     )
 
 
+def test_the_fields_show_the_environment_account_while_it_is_in_use(
+    admin_env_client: TestClient, smtp_settings: Settings
+) -> None:
+    response = admin_env_client.get("/settings")
+
+    assert (
+        response.json().items()
+        >= {
+            "smtp_host": smtp_settings.smtp_host,
+            "smtp_port": smtp_settings.smtp_port,
+            "smtp_username": smtp_settings.smtp_username,
+            "smtp_password_set": True,
+            "smtp_from": smtp_settings.smtp_from,
+            "smtp_starttls": smtp_settings.smtp_starttls,
+            "smtp_in_use": "environment",
+        }.items()
+    )
+    assert ENV_PASSWORD not in response.text
+
+
+def test_the_fields_show_the_environment_again_after_going_back_to_it(
+    admin_env_client: TestClient, smtp_settings: Settings
+) -> None:
+    admin_env_client.patch("/settings", json={**STORED_ACCOUNT, SMTP_PASSWORD: None})
+
+    body = admin_env_client.patch("/settings", json={SMTP_HOST: None}).json()
+
+    assert body["smtp_in_use"] == "environment"
+    assert body["smtp_host"] == smtp_settings.smtp_host
+    assert body["smtp_from"] == smtp_settings.smtp_from
+    # The environment's password, not the stored account's missing one.
+    assert body["smtp_password_set"] is True
+
+
+def test_with_no_account_in_use_the_fields_show_the_saved_values(
+    admin_mail_client: TestClient,
+) -> None:
+    body = admin_mail_client.patch("/settings", json={SMTP_FROM: "books@stored.test"}).json()
+
+    assert body["smtp_in_use"] is None
+    assert body["smtp_host"] is None
+    assert body["smtp_from"] == "books@stored.test"
+
+
 def test_the_reader_is_told_the_sender_of_the_account_in_use(
     session: Session, admin_env_client: TestClient, smtp_settings: Settings, user: User
 ) -> None:

@@ -633,9 +633,30 @@ describe('FakeLibraApi settings', () => {
 
     const saved = await api.updateSettings({ smtp_host: '' })
 
-    expect(saved.smtp_host).toBeNull()
     expect(saved.smtp_in_use).toBe('environment')
+    expect(api.settings.smtp_host).toBeNull()
     expect((await api.me()).kindle_sender).toBe('env@example.com')
+  })
+
+  it('shows the environment account while it is in use, and the saved values when none is', async () => {
+    const env = asAdmin({
+      kindleSender: 'env@example.com',
+      environmentSmtp: { host: 'smtp.env.example', password: 'env-secret' },
+    })
+    expect(await env.getSettings()).toMatchObject({
+      smtp_host: 'smtp.env.example',
+      smtp_from: 'env@example.com',
+      smtp_password_set: true,
+      smtp_in_use: 'environment',
+    })
+
+    const none = asAdmin()
+    await none.updateSettings({ smtp_from: 'books@example.com' })
+    expect(await none.getSettings()).toMatchObject({
+      smtp_host: null,
+      smtp_from: 'books@example.com',
+      smtp_in_use: null,
+    })
   })
 
   it('never sends the password back, only whether one is saved', async () => {
