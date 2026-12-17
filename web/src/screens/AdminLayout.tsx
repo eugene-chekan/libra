@@ -7,6 +7,7 @@ import styles from './AdminLayout.module.css'
 const TABS = [
   { to: routes.adminUsers, label: 'Users' },
   { to: routes.adminMaintenance, label: 'Maintenance' },
+  { to: routes.adminSettings, label: 'Settings' },
 ] as const
 
 /** `/admin/*` — the tab shell every admin section shares. */

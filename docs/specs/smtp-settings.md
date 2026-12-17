@@ -1,6 +1,6 @@
 # Spec: SMTP settings on the admin page
 
-**Status:** Built on `feat/smtp-settings` (issue #110). Not merged yet.
+**Status:** Implemented for issue #110.
 
 ## Goal
 
@@ -150,8 +150,11 @@ It has one section today: **Send to Kindle email**.
   The result shows under the button, as text a screen reader reads out (a
   `role="status"` element).
 
-After a save, the client asks again for `/api/auth/me`, because
-`kindle_sender` may have changed.
+After a save, an empty test address takes the new sender address, so a first
+account can be tested at once.
+
+The client does not read `kindle_sender` today, so a save does not ask for
+`/api/auth/me` again.
 
 ## Out of scope
 
@@ -174,9 +177,14 @@ Backend (`tests/test_smtp_settings.py`):
   from the account in use; `503` with no account; `502` when the mailer
   fails; `403` for a reader.
 - The CLI asks for `smtp_password` with a prompt and refuses it as an
-  argument, and parses `smtp_port` as a number.
+  argument, and stores `smtp_port` as a number. (These two are in
+  `tests/test_instance_settings.py`, next to the other CLI tests.)
 
 Client: the fake API keeps the stored settings and applies the same rules
 (the host needs a sender, the stored account wins, the password never comes
-back, the test needs an account). The screen tests check what is on screen
-after each action.
+back, the test needs an account). The screen tests
+(`AdminSettingsScreen.test.tsx`) check what is on screen after each action.
+`e2e/admin-settings.spec.ts` runs the tab against a real backend: it saves a
+mail server on `mail.invalid`, a name that never resolves, so the test email
+reaches `smtplib` and fails at once with "The mail server could not be
+reached".

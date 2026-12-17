@@ -236,3 +236,40 @@ export interface MaintenanceReport {
   orphan_files: OrphanFile[]
   missing_files: MissingFile[]
 }
+
+/** Where the mail account in use comes from: saved on the admin page, or the environment. */
+export type SmtpSource = 'settings' | 'environment'
+
+/** `GET /api/settings` — the server settings as an admin sees them. A secret shows only `_set`. */
+export interface InstanceSettings {
+  librarian_enabled: boolean
+  llm_model: string
+  llm_api_key_set: boolean
+  smtp_host: string | null
+  smtp_port: number
+  smtp_username: string | null
+  smtp_password_set: boolean
+  smtp_from: string | null
+  smtp_starttls: boolean
+  /** Which account Send to Kindle uses now; null when it has none. */
+  smtp_in_use: SmtpSource | null
+}
+
+/** A change for `PATCH /api/settings`. A secret set to null or '' is removed. */
+export interface SettingsPatch {
+  librarian_enabled?: boolean
+  llm_model?: string
+  llm_api_key?: string | null
+  smtp_host?: string | null
+  smtp_port?: number
+  smtp_username?: string | null
+  smtp_password?: string | null
+  smtp_from?: string | null
+  smtp_starttls?: boolean
+}
+
+/** `POST /api/settings/test-email` — the mail server took the test email. */
+export interface EmailTest {
+  sent_to: string
+  attempted_at: string
+}

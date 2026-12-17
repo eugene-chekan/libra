@@ -25,6 +25,19 @@ describe('AdminLayout', () => {
     expect(screen.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('offers every admin section as a tab', () => {
+    renderLayout()
+
+    expect(screen.getByRole('link', { name: 'Maintenance' })).toHaveAttribute(
+      'href',
+      routes.adminMaintenance
+    )
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      routes.adminSettings
+    )
+  })
+
   it("renders the active tab's content through the outlet", () => {
     renderLayout()
 

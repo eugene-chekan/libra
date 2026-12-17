@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { AdminSection as Section, Outcome } from '../admin/AdminSection'
+import adminStyles from '../admin/AdminSection.module.css'
+import { useActionOutcome } from '../admin/useActionOutcome'
 import { messageFor } from '../api/errors'
 import type { OrphanFile } from '../api/types'
 import { formatBytes } from '../maintenance/formatBytes'
@@ -35,16 +38,8 @@ export function AdminMaintenanceScreen() {
   // can see — a pruned session was already being refused, a smaller database file looks
   // identical — so without a word back each button is a guess about whether it worked.
   //
-  // One outcome rather than one per action, and a route rather than a modal, so nothing here
-  // ever unmounts holding a stale message: only the most recently settled action speaks.
-  const [outcome, setOutcome] = useState<ActionOutcome | null>(null)
-
-  function settled<T>(action: Action, said: (value: T) => string) {
-    return {
-      onSuccess: (value: T) => setOutcome({ action, ok: true, said: said(value) }),
-      onError: (err: Error) => setOutcome({ action, ok: false, said: messageFor(err) }),
-    }
-  }
+  // A route rather than a modal, so nothing here ever unmounts holding a stale message.
+  const { outcome, settled } = useActionOutcome<'prune' | 'vacuum' | 'orphan'>()
 
   if (report.isPending) {
     return (
@@ -75,16 +70,16 @@ export function AdminMaintenanceScreen() {
         title="Expired sessions"
         hint="Signing in creates one; nothing has ever removed them once they lapse. An expired session is already refused, so this only reclaims rows."
       >
-        <p className={styles.line}>
+        <p className={adminStyles.line}>
           {data.expired_sessions === 0
             ? 'None to clear.'
             : `${data.expired_sessions} ${data.expired_sessions === 1 ? 'session has' : 'sessions have'} expired.`}
         </p>
         {data.expired_sessions > 0 && (
-          <div className={styles.actionRow}>
+          <div className={adminStyles.actionRow}>
             <button
               type="button"
-              className={styles.action}
+              className={adminStyles.action}
               disabled={prune.isPending}
               onClick={() =>
                 prune.mutate(
@@ -109,7 +104,7 @@ export function AdminMaintenanceScreen() {
         hint="A crash between writing the file and inserting its row leaves one of these. Nothing points at it, so removing it cannot break anything — but it may be the only copy of a book whose row was lost."
       >
         {data.orphan_files.length === 0 ? (
-          <p className={styles.line}>Nothing loose on disk.</p>
+          <p className={adminStyles.line}>Nothing loose on disk.</p>
         ) : (
           <ul className={styles.list}>
             {data.orphan_files.map((file) => (
@@ -137,7 +132,7 @@ export function AdminMaintenanceScreen() {
         hint="The other half of the same crash. A reader meets one of these as “this book’s file is missing” when they try to open it."
       >
         {data.missing_files.length === 0 ? (
-          <p className={styles.line}>Every book has its file.</p>
+          <p className={adminStyles.line}>Every book has its file.</p>
         ) : (
           <ul className={styles.list}>
             {data.missing_files.map((book) => (
@@ -156,10 +151,10 @@ export function AdminMaintenanceScreen() {
         title="Reclaim space"
         hint="SQLite does not shrink its file when rows are deleted. This asks it to."
       >
-        <div className={styles.actionRow}>
+        <div className={adminStyles.actionRow}>
           <button
             type="button"
-            className={styles.action}
+            className={adminStyles.action}
             disabled={vacuum.isPending}
             onClick={() =>
               vacuum.mutate(
@@ -195,51 +190,11 @@ export function AdminMaintenanceScreen() {
   )
 }
 
-type Action = 'prune' | 'vacuum' | 'orphan'
-
-interface ActionOutcome {
-  action: Action
-  ok: boolean
-  said: string
-}
-
-/**
- * What one action did, beside the control that did it: a tick and a word, or the server's own
- * sentence. A live region, because none of these change anything on screen by themselves.
- */
-function Outcome({ action, outcome }: { action: Action; outcome: ActionOutcome | null }) {
-  if (!outcome || outcome.action !== action) return null
-  return (
-    <p className={outcome.ok ? styles.succeeded : styles.failed} role="status">
-      <Icon name={outcome.ok ? 'check' : 'x'} size={14} />
-      {outcome.said}
-    </p>
-  )
-}
-
 function Count({ label, value }: { label: string; value: number | string }) {
   return (
     <div className={styles.count}>
       <dt className={styles.countLabel}>{label}</dt>
       <dd className={styles.countValue}>{value}</dd>
     </div>
-  )
-}
-
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string
-  hint: string
-  children: React.ReactNode
-}) {
-  return (
-    <section className={styles.section}>
-      <h2 className={styles.sectionTitle}>{title}</h2>
-      <p className={styles.hint}>{hint}</p>
-      {children}
-    </section>
   )
 }
