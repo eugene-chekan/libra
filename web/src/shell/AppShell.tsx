@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 
 import { useLibrarian } from '../librarian/LibrarianProvider'
 import { Icon } from '../widgets/Icon'
+import { Wordmark } from '../widgets/Wordmark'
 import hidden from '../widgets/visuallyHidden.module.css'
 import { Sidebar } from './Sidebar'
 import { useIsPhone } from './useIsPhone'
@@ -83,7 +84,7 @@ function PhoneShell() {
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
-        <span className={styles.wordmark}>libra</span>
+        <Wordmark height={26} />
       </header>
 
       <main className={styles.pane}>

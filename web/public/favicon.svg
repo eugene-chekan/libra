@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8b5e3c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M4 4v16" />
-  <path d="M8 8v12" />
-  <path d="M12 6v14" />
-  <path d="m16 6 4 14" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 6.5 92 92" fill="#8b5e3c">
+  <rect x="4" y="15" width="7" height="75" rx="3.5" />
+  <rect x="17" y="38" width="7" height="9" rx="3.5" />
+  <rect x="17" y="52" width="7" height="38" rx="3.5" />
+  <rect x="30" y="22" width="7" height="68" rx="3.5" />
+  <rect x="39" y="56" width="7" height="34" rx="3.5" />
+  <rect x="52" y="56" width="7" height="34" rx="3.5" />
+  <rect x="61" y="56" width="7" height="12" rx="3.5" />
+  <rect x="74" y="72" width="7" height="18" rx="3.5" />
+  <rect x="-7" y="-34" width="7" height="34" rx="3.5" transform="translate(92 90) rotate(-15)" />
 </svg>

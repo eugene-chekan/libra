@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 13 92 79" fill="#8b5e3c" role="img" aria-label="libra">
+  <!-- l -->
+  <rect x="4" y="15" width="7" height="75" rx="3.5" />
+  <!-- i -->
+  <rect x="17" y="38" width="7" height="9" rx="3.5" />
+  <rect x="17" y="52" width="7" height="38" rx="3.5" />
+  <!-- b -->
+  <rect x="30" y="22" width="7" height="68" rx="3.5" />
+  <rect x="39" y="56" width="7" height="34" rx="3.5" />
+  <!-- r -->
+  <rect x="52" y="56" width="7" height="34" rx="3.5" />
+  <rect x="61" y="56" width="7" height="12" rx="3.5" />
+  <!-- a: the stem is a book leaning on the bowl -->
+  <rect x="74" y="72" width="7" height="18" rx="3.5" />
+  <rect x="-7" y="-34" width="7" height="34" rx="3.5" transform="translate(92 90) rotate(-15)" />
+</svg>

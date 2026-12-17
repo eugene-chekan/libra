@@ -7,6 +7,7 @@ import { primaryNav, routes } from '../routes'
 import { useSession } from '../session/SessionProvider'
 import { Icon, type IconName } from '../widgets/Icon'
 import { Tooltip } from '../widgets/Tooltip'
+import { Wordmark } from '../widgets/Wordmark'
 import hidden from '../widgets/visuallyHidden.module.css'
 import { AccountRow } from './AccountRow'
 import { VersionLine } from './VersionLine'
@@ -39,11 +40,11 @@ export function Sidebar() {
       aria-label="Main"
     >
       <div className={styles.top}>
-        {/* The wordmark is words, and there is no mark to fall back to. Collapsed, the row is
-            the toggle alone — Library is one row below and goes to the same place. */}
+        {/* The wordmark is the whole word, too wide for the narrow column. Collapsed, the row
+            is the toggle alone — Library is one row below and goes to the same place. */}
         {!collapsed && (
           <NavLink to={routes.library} className={styles.logo}>
-            libra
+            <Wordmark height={32} />
           </NavLink>
         )}
         <button
