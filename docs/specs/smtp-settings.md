@@ -1,0 +1,182 @@
+# Spec: SMTP settings on the admin page
+
+**Status:** Built on `feat/smtp-settings` (issue #110). Not merged yet.
+
+## Goal
+
+Send to Kindle needs one mail account for the whole server (see
+[kindle-delivery.md](kindle-delivery.md)). Until now, an admin could set that
+account only with the `LIBRA_SMTP_*` environment variables. To change it, they
+had to edit the environment and restart the server.
+
+This feature lets an admin set the mail account on the admin page, in a new
+**Settings** tab. The admin can also send a test email, to check the account
+before a reader tries it.
+
+## What is stored
+
+These six settings go into the `setting` table, next to the librarian
+settings (`app/instance_settings.py`):
+
+| Key | Default | Notes |
+|---|---|---|
+| `smtp_host` | `null` | The mail server. Set means "use the stored account". |
+| `smtp_port` | `587` | 1 to 65535. |
+| `smtp_username` | `null` | Empty when the server needs no login. |
+| `smtp_password` | `null` | A secret, like `llm_api_key`. Never shown again. |
+| `smtp_from` | `null` | The sender address. Every reader must approve it on Amazon. |
+| `smtp_starttls` | `true` | Upgrade the connection to TLS before the login. |
+
+Two SMTP values stay in the environment only:
+`LIBRA_SMTP_TIMEOUT_SECONDS` and `LIBRA_KINDLE_MAX_ATTACHMENT_BYTES`. A
+household never needs to change them, and they are not part of the account.
+
+The rules for a stored value:
+
+- An empty string means "not set", the same as `null`. A form sends `""` for
+  an empty field, so this rule keeps the form simple.
+- `smtp_host` needs `smtp_from`. A stored host without a sender is refused,
+  so a stored account is always complete.
+- `smtp_from` must look like an email address: one `@`, no spaces.
+
+## Which account is used
+
+**Decided: the stored account wins. The environment is the fallback.** The
+server uses one whole account, from one place:
+
+1. If `smtp_host` is stored, the server uses the **stored** account: all six
+   stored values, and nothing from the environment.
+2. If not, and `LIBRA_SMTP_HOST` and `LIBRA_SMTP_FROM` are both set, the
+   server uses the **environment** account, as before.
+3. If neither, Kindle delivery is off. Sending answers `503`, as before.
+
+The two sources are never mixed. A stored host never takes the password from
+`LIBRA_SMTP_PASSWORD`. A mix would make a wrong login very hard to find.
+
+Why this order:
+
+- **Existing installs keep working with no change.** A new install stores
+  `smtp_host = null`, so an install that uses the environment keeps using it.
+  This includes Docker and Railway.
+- **The admin page can always change the account.** If the environment won,
+  the page would be read-only on every install that set `LIBRA_SMTP_*`, and a
+  change would still need a restart.
+- **The way back is one click.** "Use the environment" on the page clears the
+  stored host. The server then uses the environment account again. The other
+  stored values stay, so the admin can switch back.
+
+The admin page shows which account is in use: the stored one, the
+environment's, or none. `GET /api/settings` reports it as `smtp_in_use`. The
+page does not show the environment's values. The sender address of the
+account in use is already in `GET /api/auth/me` as `kindle_sender`.
+
+The account is read again for each send. A change takes effect at once, with
+no restart.
+
+## The password
+
+`smtp_password` is a secret. It follows the same rules as `llm_api_key`:
+
+- No response ever contains it. `GET /api/settings` has only
+  `smtp_password_set: true | false`.
+- No log line and no error message contains it.
+- The CLI never takes it as an argument, so it is not kept in the shell
+  history: `settings set smtp_password` asks for it with a hidden prompt.
+- `PATCH` with `smtp_password: null` or `""` removes it.
+
+It is stored as plain text in the database, like `llm_api_key`. So a backup
+of the database file holds the password. An admin who does not want that can
+keep using `LIBRA_SMTP_PASSWORD`, with no stored host. Encryption at rest
+would need a key, and that key would live in the environment again, next to
+the database. It gains little for a home server, so it is out of scope.
+
+## API
+
+`GET /api/settings` and `PATCH /api/settings` (admin only) carry the new
+fields:
+
+```json
+{
+  "librarian_enabled": false,
+  "llm_model": "deepseek-v4-pro",
+  "llm_api_key_set": false,
+  "smtp_host": "smtp.gmail.com",
+  "smtp_port": 587,
+  "smtp_username": "libra@gmail.com",
+  "smtp_password_set": true,
+  "smtp_from": "libra@gmail.com",
+  "smtp_starttls": true,
+  "smtp_in_use": "settings"
+}
+```
+
+`smtp_in_use` is `"settings"`, `"environment"` or `null`. `PATCH` takes the
+same keys, with `smtp_password` in place of `smtp_password_set`, and changes
+only the keys sent. A refused value is `422`, and nothing is stored.
+
+`POST /api/settings/test-email` (admin only) sends a short email with the
+account in use:
+
+- Body: `{"to": "someone@example.com"}`.
+- `202` with `{"sent_to": "...", "attempted_at": "..."}` when the mail
+  server accepted it. Like Send to Kindle, this does not promise the email
+  arrived.
+- `503` when no account is in use. `502` when the mail server refused the
+  login or could not be reached, with the same short messages as Send to
+  Kindle. `422` when `to` is not an email address.
+
+The test uses the **saved** settings, not the values typed in the form. The
+page asks the admin to save first. So a test that passes proves the account
+the readers will use.
+
+The email goes to an address the admin types. The page fills in the sender
+address, because sending to yourself is the simplest check. Sending the test
+to a Kindle address is a bad idea: Amazon drops a mail with no book in it.
+
+## The admin page
+
+A third tab, **Settings**, after Users and Maintenance, at `/admin/settings`.
+It has one section today: **Send to Kindle email**.
+
+- A line that says which account is in use.
+- The form: server, port, username, password, sender address, and a
+  STARTTLS checkbox. The password field is always empty. Beside it, the page
+  says whether a password is saved. An empty password field on save keeps
+  the saved password. **Remove password** removes it.
+- **Save** sends the form. **Use the environment** clears the stored server,
+  and shows only when a server is stored.
+- **Send a test email**: an address field and a button. The button is off
+  while the form has changes that are not saved, or when no account is in use.
+  The result shows under the button, as text a screen reader reads out (a
+  `role="status"` element).
+
+After a save, the client asks again for `/api/auth/me`, because
+`kindle_sender` may have changed.
+
+## Out of scope
+
+- The upload size cap and the other environment settings. Issue #110 named
+  the upload cap too. It stays in the environment for now.
+- Encryption of the stored password (see above).
+- The librarian settings on the page. The client on `main` has no librarian
+  yet, so the tab shows only the email section.
+- A test with values that are not saved yet.
+
+## Tests
+
+Backend (`tests/test_smtp_settings.py`):
+
+- Each of the three cases in "Which account is used", and that the two
+  sources are never mixed.
+- A stored host without a sender is refused, and nothing is stored.
+- No response from the new endpoints contains the password.
+- The test email goes through the injected mailer, to the address given,
+  from the account in use; `503` with no account; `502` when the mailer
+  fails; `403` for a reader.
+- The CLI asks for `smtp_password` with a prompt and refuses it as an
+  argument, and parses `smtp_port` as a number.
+
+Client: the fake API keeps the stored settings and applies the same rules
+(the host needs a sender, the stored account wins, the password never comes
+back, the test needs an account). The screen tests check what is on screen
+after each action.

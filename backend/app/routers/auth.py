@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlmodel import Session
 
+from app import instance_settings
 from app.auth import (
     SESSION_COOKIE,
     authenticate,
@@ -55,11 +56,13 @@ def logout(
 
 @router.get("/me", response_model=CurrentUserRead)
 def read_current_user(
+    session: Session = Depends(get_session),
     user: User = Depends(current_user),
     settings: Settings = Depends(get_settings),
 ) -> CurrentUserRead:
     """The caller, plus the one piece of server config they need."""
+    account = instance_settings.load(session).smtp_account(settings)
     return CurrentUserRead(
         **user.model_dump(include=set(UserRead.model_fields)),
-        kindle_sender=settings.smtp_from,
+        kindle_sender=account.from_address if account is not None else None,
     )

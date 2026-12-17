@@ -4,6 +4,7 @@ import hashlib
 import io
 from collections.abc import Callable
 from datetime import datetime
+from email.message import EmailMessage
 from pathlib import Path
 from typing import BinaryIO
 
@@ -1058,7 +1059,8 @@ def send_to_kindle(
     book: Book,
     user: User,
     settings: Settings,
-    send: Callable[[object, Settings], None],
+    account: mailer.SmtpAccount,
+    send: Callable[[EmailMessage, mailer.SmtpAccount], None],
 ) -> datetime:
     """Mail `book` to `user`'s Kindle address; returns when it was attempted.
 
@@ -1066,7 +1068,8 @@ def send_to_kindle(
         session: Open database session.
         book: The book to send.
         user: Whose Kindle address it goes to.
-        settings: SMTP configuration and the attachment ceiling.
+        settings: The library folder and the attachment ceiling.
+        account: The mail account to send from.
         send: Callable that hands the built message to the mail server.
 
     Returns:
@@ -1088,13 +1091,13 @@ def send_to_kindle(
 
     message = mailer.build_message(
         to_address=user.kindle_email,
-        settings=settings,
+        from_address=account.from_address,
         title=book.title,
         author=book.author,
         content=content,
         filename=naming.book_filename(book.title, book.author),
     )
-    send(message, settings)
+    send(message, account)
 
     attempted_at = utcnow()
     state = session.get(UserBookState, (user.id, book.id))

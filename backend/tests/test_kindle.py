@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from app.instance_settings import load
 from app.mailer import (
     SendFailedError,
     encoded_size,
@@ -205,7 +206,7 @@ def test_no_response_carries_the_smtp_password(
 
 
 def test_an_smtp_rejection_does_not_leak_the_password(
-    smtp_settings, monkeypatch: pytest.MonkeyPatch
+    session: Session, smtp_settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The path where the leak would actually happen.
 
@@ -238,7 +239,7 @@ def test_an_smtp_rejection_does_not_leak_the_password(
     monkeypatch.setattr(smtplib, "SMTP", ExplodingSMTP)
 
     with pytest.raises(SendFailedError) as caught:
-        send_message(EmailMessage(), smtp_settings)
+        send_message(EmailMessage(), load(session).smtp_account(smtp_settings))
 
     assert SMTP_PASSWORD not in str(caught.value)
     assert smtp_settings.smtp_username not in str(caught.value)
@@ -251,7 +252,7 @@ def test_a_failed_send_is_502_and_records_nothing(
     send that failed must not leave a record claiming the book went out."""
 
     def failing_mailer():
-        def send(message, settings):
+        def send(message, account):
             raise SendFailedError("The mail server could not be reached")
 
         return send

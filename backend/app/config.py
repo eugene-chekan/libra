@@ -60,10 +60,6 @@ class Settings(BaseSettings):
 
     kindle_max_attachment_bytes: int = 50 * 1024 * 1024
 
-    @property
-    def kindle_delivery_configured(self) -> bool:
-        return bool(self.smtp_host and self.smtp_from)
-
     @field_validator("build")
     @classmethod
     def _short_commit(cls, build: str) -> str:

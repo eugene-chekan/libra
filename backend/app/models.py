@@ -47,8 +47,8 @@ def plausible_year(value: int | None) -> int | None:
     return value
 
 
-def kindle_address(value: str | None) -> str | None:
-    """Trim a Kindle address, turn an empty one into none, and refuse one that is not an address."""
+def email_address(value: str | None) -> str | None:
+    """Trim an email address, turn an empty one into none, and refuse one that is not an address."""
     if value is None or not value.strip():
         return None
     value = value.strip()
@@ -453,17 +453,52 @@ class SettingsRead(SQLModel):
     librarian_enabled: bool
     llm_model: str
     llm_api_key_set: bool
+    smtp_host: str | None
+    smtp_port: int
+    smtp_username: str | None
+    smtp_password_set: bool
+    smtp_from: str | None
+    smtp_starttls: bool
+    # Which mail account Kindle delivery uses now; None when there is none.
+    smtp_in_use: Literal["settings", "environment"] | None
 
 
 class SettingsUpdate(SQLModel):
     """The settings to change; a field left out stays as it is.
 
-    `llm_api_key` set to null or "" removes the key.
+    A secret (`llm_api_key`, `smtp_password`) set to null or "" is removed.
     """
 
     librarian_enabled: bool | None = None
     llm_model: str | None = None
     llm_api_key: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int | None = None
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
+    smtp_starttls: bool | None = None
+
+
+class EmailTestCreate(SQLModel):
+    """Where the admin's test email goes."""
+
+    to: str
+
+    @field_validator("to")
+    @classmethod
+    def _address(cls, value: str) -> str:
+        address = email_address(value)
+        if address is None:
+            raise ValueError("is not an e-mail address")
+        return address
+
+
+class EmailTestRead(SQLModel):
+    """What a test email attempt reports back."""
+
+    sent_to: str
+    attempted_at: datetime
 
 
 class UserCreate(SQLModel):
@@ -475,7 +510,7 @@ class UserCreate(SQLModel):
     @field_validator("kindle_email")
     @classmethod
     def _kindle_address(cls, value: str | None) -> str | None:
-        return kindle_address(value)
+        return email_address(value)
 
 
 class UserRead(SQLModel):
@@ -504,7 +539,7 @@ class UserUpdate(SQLModel):
     @field_validator("kindle_email")
     @classmethod
     def _kindle_address(cls, value: str | None) -> str | None:
-        return kindle_address(value)
+        return email_address(value)
 
 
 class LoginRequest(SQLModel):
