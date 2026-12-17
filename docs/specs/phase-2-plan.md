@@ -579,9 +579,12 @@ deploys to production. CLAUDE.md has the full rule.
 - **On `main`:** what was there before the experiment: the chunker,
   `load-corpus`, the hand questions, BM25, dense and RRF search (#163), and
   the instance settings (#219). Plus every product fix.
-- **`dev` never merges into `main` as a whole.** `main` is merged into `dev`
-  to bring fixes over. After the diploma, a part of `dev` moves to `main` in
-  its own small PR, with its own tests, when the product needs it.
+- **`dev` never merges into `main` as a whole.** A part of `dev` moves to
+  `main` in its own small PR, with its own tests, when the product needs it.
+- **`dev` is frozen since 2026-12-17**, at `0.3.0.dev11` (30f3a94). Only a
+  change the diploma needs goes there. `main` is no longer merged into `dev`,
+  so `main` may change or remove what `dev` uses, the chunker and the
+  embeddings included.
 - The branch `diploma/experiment` held part 1 until 2026-12-02. It is merged
   into `dev` and no longer used.
 - This plan is a doc, so it belongs on `main`. A PR into `dev` may still change

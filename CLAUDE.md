@@ -35,9 +35,9 @@ each group of fixes merged after that, in its own small PR: `0.2.1` is the
 first group after Phase 4. A fix PR never changes the version itself. See
 "Version numbers" in `docs/architecture.md`.
 
-**On `dev`, the version is `0.3.0.devN`.** After each feat or fix PR merges
-into `dev`, open a small PR into `dev` that moves N by one: `0.3.0.dev1`, then
-`0.3.0.dev2`. A feat or fix PR never changes the version itself. The DEV badge
+**On `dev`, the version is `0.3.0.devN`.** `dev` is frozen at `0.3.0.dev11`
+(see the end of "Architecture"). If a diploma feat or fix PR still merges into
+`dev`, open a small PR into `dev` that moves N by one. A feat or fix PR never changes the version itself. The DEV badge
 shows this number, so each deploy to the dev environment can be told apart.
 
 **Merging the version PR publishes a release.** `.github/workflows/release.yml`
@@ -269,16 +269,23 @@ Two long-lived branches, each deployed to its own Railway environment:
 | `dev` | dev | All diploma work: the experiment (Phase 2, part 1: the `experiment/` folder and its `rag` commands) and the librarian with search (part 2). The pre-defense demo runs here. |
 | `main` | production | Only product changes that are not diploma work: fixes and features for the real app. |
 
+**`dev` is frozen since 2026-12-17**, at `0.3.0.dev11` (30f3a94). Only a
+change the diploma needs goes to `dev` from now on. All other work goes to
+`main`, and `main` grows apart from `dev` on purpose.
+
 - Diploma PRs branch from `dev` and target `dev`. Product PRs branch from
   `main` and target `main`.
-- Merge `main` *into* `dev` after each product change, so `dev` has every fix.
-- Never merge `dev` into `main` as a whole, and never suggest it. After the
-  diploma, a part of `dev` moves to `main` in its own small PR, with its own
-  tests, only when the product needs it.
+- Never merge `main` into `dev` again. A product fix stays on `main`. If the
+  diploma demo needs it on `dev`, copy just that fix in its own PR into `dev`.
+- Never merge `dev` into `main` as a whole, and never suggest it. A part of
+  `dev` that the product needs is rewritten or copied onto `main` in its own
+  small PR, with its own tests. The two branches no longer share history, so
+  `main` may remove or change code that `dev` still uses.
 - `dev` and `main` never share a database: `dev` has migrations (the
   descriptor table, `70d6ab360ab8_descriptors.py`) that `main` does not.
 - A push to `dev` runs CI and publishes the `libra-experimental` image
   (`.github/workflows/experimental.yml`). Only `main` makes real releases.
 - `diploma/experiment` was the experiment's branch until 2026-12-02. It is
   merged into `dev` and no longer used.
-- Docs go to `main`, and from there into `dev`.
+- Docs go to `main` only. A doc on `dev` changes only when a diploma change
+  on `dev` needs it.

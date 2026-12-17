@@ -160,6 +160,8 @@ badge for it. N moves by one after each feat or fix PR that merges into `dev`,
 in its own small PR, for the same reason as the patch above: two open PRs
 never edit the same line. The version tells one dev deploy from the next.
 `release.yml` runs only on `main`, so a dev version never makes a release.
+`dev` is frozen at `0.3.0.dev11` since 2026-12-17: only a change the diploma
+needs goes there now.
 
 **Merging the version PR publishes a release.**
 `.github/workflows/release.yml` runs on every push to `main`. It reads the
