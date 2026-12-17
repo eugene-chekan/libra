@@ -43,13 +43,6 @@
   background: var(--libra-accent-lighter);
 }
 
-.wordmark {
-  font-family: var(--libra-serif);
-  font-size: 22px;
-  letter-spacing: -0.5px;
-  color: var(--libra-text);
-}
-
 .drawerOverlay {
   position: fixed;
   inset: 0;

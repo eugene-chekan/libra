@@ -56,13 +56,17 @@ Selection highlight: `::selection { background: #8b5e3c33 }`.
 
 ### Typography
 
-**Serif** — `Instrument Serif`, weight 400 only. Logo, page titles, book
-titles on covers, shelf names, modal headings.
+**Serif** — `Instrument Serif`, weight 400 only. Page titles, book titles on
+covers, shelf names, modal headings.
+**The logo** is a drawing, not text: `web/public/libra-wordmark.svg`. Each
+letter of `libra` is made of rounded book spines in `accent`, and the stem of
+the `a` is a book leaning on its bowl. `<Wordmark>` (`web/src/widgets/`) draws
+it, 32px tall in the sidebar and 26px in the phone bar. The favicon,
+`web/public/favicon.svg`, is the same drawing in a square frame.
 **Sans** — `DM Sans`, weights 400/500/600/700. Everything else.
 Both bundled as assets, never fetched.
 
 ```
-Logo                28px serif, letter-spacing -0.5
 Page title (h1)     30px serif, letter-spacing -0.5
 Detail title (h1)   34px serif, letter-spacing -0.5, line-height 1.15
 Modal heading       22-24px serif

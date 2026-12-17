@@ -65,12 +65,6 @@
 }
 
 .logo {
-  font-family: var(--libra-serif);
-  font-size: 28px;
-  font-weight: 400;
-  letter-spacing: -0.5px;
-  color: var(--libra-text);
-  text-decoration: none;
   padding: 0 12px;
 }
 
