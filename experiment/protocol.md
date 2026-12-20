@@ -354,3 +354,26 @@ main scores.
 
 **When.** Found on 2026-11-30, after the main run, while building the review.
 The questions are picked by the seed `failures-v1`, before anyone read them.
+
+### Deviation 3, 2026-12-20: Claude judged most of check 3
+
+**What changed.** Section 11 says the author judges each found chunk of
+check 3. The author judged the 26 chunks of questions 1 and 2. Claude
+(Opus 5.5) judged the other 780, for questions 3 to 50. It used the same
+rule: "this chunk alone lets a reader answer the question". The judgements
+went through `run_judging` (`backend/rag/judging.py`), so they have the same
+form as the author's.
+
+**Why.** 806 chunks take many hours to judge by hand. The author judged a
+first sample and gave the rest to Claude.
+
+**Check.** Claude judged questions 1 and 2 again without seeing the author's
+answers. It agreed on all 26 chunks. 26 chunks is a small sample.
+
+**Effect.** 18 of the 780 chunks are relevant. 4 questions (31, 39, 47 and
+49) had borderline calls, with 11 relevant chunks between them. When those 11
+count as not relevant, the under-count for `dense` and `bm25+dense` falls from
+6.0 to 2.0 points. The order of the methods over all 50 questions is the same
+either way. The results are in `experiment/judgements/checked-sample.md`.
+
+**When.** 2026-12-20, after the main run.
