@@ -11,6 +11,11 @@ export default defineConfig({
   base: '/',
 
   server: {
+    // Vite reads no file outside this folder unless it is listed here, and the user guide is in
+    // docs/. The folder, not the file: Vite also checks the path with `?raw` on the end, which a
+    // file entry never matches. Everything in docs/ is public in the repository anyway. Paths are
+    // relative to this folder, and `.` keeps Vite's own default.
+    fs: { allow: ['.', '../docs'] },
     // `npm run dev` serves the client on its own port, which makes the browser
     // treat it as a different origin from the API. Proxying `/api` keeps them
     // looking like one origin, so the session cookie is sent and no CORS
