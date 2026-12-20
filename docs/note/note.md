@@ -26,7 +26,7 @@ experiment. The object is the process of finding, in a personal e-book
 library, the passages that answer a reader's question. The subject is
 retrieval with semantic descriptors written by a large language model (LLM),
 compared with keyword, embedding and hybrid search. The goal is to choose the
-Librarian's retrieval technique by experiment. The objectives are to analyse
+Librarian's retrieval technique by experiment. The objectives are to analyze
 the domain and the analogs, to specify the requirements, to build the
 retrieval module, to compare six retrieval configurations, and to connect the
 best one to the Librarian panel.
@@ -36,7 +36,7 @@ requirements engineering, automated and manual testing, and a controlled
 experiment on 40 public-domain books and 415 questions, each written from one
 known passage. BM25, text embeddings, LLM-written descriptors and their
 hybrids by Reciprocal Rank Fusion were compared by recall@10, with paired
-bootstrap intervals, randomisation tests and the Holm correction, under a
+bootstrap intervals, randomization tests and the Holm correction, under a
 protocol fixed in advance.
 
 The descriptors did not help. They did not improve embedding search, and they
@@ -73,7 +73,7 @@ test questions share many words with their passages.
 эксперимент на 40 книгах из общественного достояния и 415 вопросах, каждый
 написан по одному известному фрагменту. BM25, текстовые эмбеддинги,
 дескрипторы LLM и их гибриды через Reciprocal Rank Fusion сравнивались по
-recall@10, с парными бутстреп-интервалами, рандомизационными тестами и
+recall@10, с парными бутстрап-интервалами, рандомизационными тестами и
 поправкой Холма, по протоколу, зафиксированному заранее.
 
 Дескрипторы не помогли. Они не улучшили поиск по эмбеддингам и уступили
@@ -123,7 +123,7 @@ recall@10, с парными бутстреп-интервалами, рандо
 | LLM | Large language model |
 | MB, GB | Megabyte, gigabyte: 10⁶ and 10⁹ bytes |
 | MiB, GiB | Mebibyte, gibibyte: 2²⁰ and 2³⁰ bytes |
-| MIT | The MIT License: a permissive software licence |
+| MIT | The MIT License: a permissive software license |
 | MoSCoW | Must have, Should have, Could have, Won't have this time: four levels of priority of a requirement; here, of a user story |
 | MRR | Mean reciprocal rank |
 | NFR | Non-functional requirement |
@@ -181,7 +181,7 @@ e-book library: its Librarian must choose its retrieval before it is built.
 **Object and subject.** The object is the process of finding, in a personal
 e-book library, the passages that answer a reader's question. The subject is
 retrieving those passages with LLM-generated semantic descriptors, compared
-with keyword, embedding and hybrid search.
+with keyword, embedding, and hybrid search.
 
 **Goal.** To choose, by a controlled experiment, the retrieval technique for
 the RAG pipeline of Libra's Librarian, comparing LLM-generated semantic
@@ -189,7 +189,7 @@ descriptors with keyword, embedding and hybrid retrieval.
 
 **Objectives:**
 
-1. Analyse what retrieval the Librarian needs, and review existing AI reading
+1. Analyze what retrieval the Librarian needs, and review existing AI reading
    assistants and retrieval methods.
 2. Specify the requirements for the retrieval module and for showing its
    results in the Librarian panel.
@@ -223,7 +223,7 @@ experiment is a controlled comparison of six methods on 40 public-domain
 books: BM25 [@robertson2009], text embeddings, descriptors, and their hybrids
 by Reciprocal Rank Fusion [@cormack2009]. Each of the 415 questions comes from
 one known passage, its only correct answer. Each comparison is paired, with a
-bootstrap confidence interval [@efron1993], a randomisation test
+bootstrap confidence interval [@efron1993], a randomization test
 [@smucker2007], and the Holm correction over the five main tests [@holm1979].
 The protocol was frozen before the first test question was run.
 
@@ -346,7 +346,7 @@ similar idea?”).
 **Evaluation.** Recall@k and mean reciprocal rank (MRR) are the standard
 measures when each question has one known correct passage [@thakur2021]. For
 two systems on the same questions, Smucker et al. recommend paired
-randomisation tests and bootstrap intervals [@smucker2007]. *Conclusion:* the
+randomization tests and bootstrap intervals [@smucker2007]. *Conclusion:* the
 experiment uses these measures and tests (Epic E5).
 
 Part 2 follows the BABOK Guide for stakeholder analysis and traceability
@@ -367,7 +367,7 @@ the reader's own books, so the analogs come from two groups:
   [@notebooklm], a commercial Google service that answers only from uploaded
   documents, with citations.
 
-Store-centred products, such as Google Play Books and Kindle features like
+Store-centered products, such as Google Play Books and Kindle features like
 X-Ray [@kindlexray], were left out: they are built around books bought in the
 store, not around a library of the reader's own files. Table [[ref:analogs]]
 in Appendix [[ref:analogs-appendix]] compares the five analogs with Libra on
@@ -505,7 +505,7 @@ search index could live.
 |---|---|---|
 | Deleting a book | Two stores; a failed second delete leaves passages of a deleted book | One transaction removes the book and its chunks |
 | BM25 | Needs a second library that rebuilds its index at every start | Built in (FTS5) |
-| Search accuracy | Approximate index can miss true neighbours | Exact search: every chunk is scored |
+| Search accuracy | Approximate index can miss true neighbors | Exact search: every chunk is scored |
 | Dependencies | Extra service and dependency tree | None beyond the embedding library |
 | Scale | Millions of vectors | About 1 million vectors (≈ 500 books) |
 
@@ -628,7 +628,7 @@ the panel says that questions go to an external service.
 **Consent of participants.** No interviews or surveys with other people were
 conducted; the test questions were written or reviewed by the author.
 
-**Licences and standards.** The test books are CC0 [@standardebooks]; the
+**Licenses and standards.** The test books are CC0 [@standardebooks]; the
 embedding model `bge-base-en-v1.5` and Libra are MIT; `fastembed` is
 Apache 2.0; the DeepSeek API is used under the provider's terms. The panel
 follows WCAG 2.1 level AA [@wcag21] (NFR-09).
@@ -747,7 +747,7 @@ server. Server data lives in the TanStack Query cache [@tanstackquery]. Only
 the session and the Librarian's conversation are global client state, in two
 React contexts. The reading page keeps its logic in two hooks,
 `useOpenBook` and `useReadingPlace`, and only draws. The base components come from Radix UI, which gives correct
-keyboard and screen reader behaviour, restyled with Libra's own CSS
+keyboard and screen reader behavior, restyled with Libra's own CSS
 [@radix].
 
 The Librarian is a panel over any page, not a page of its own (Image
@@ -1265,7 +1265,7 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | Layouts for 3–4 key stories; traceability from goal to epic to story | Images [[ref:mockup]], [[ref:mockup-fallback]] and [[ref:mockup-reader]], screenshots of the built application; Table [[ref:trace]] | Yes |
 | Two use cases with actor, precondition, main and other flows; a sequence diagram | Section [[ref:use-case-section]], Images [[ref:use-cases]] and [[ref:sequence]] | Yes |
 | Measurable non-functional requirements, linked to KPIs and stories | Section [[ref:nfr-section]], Table [[ref:nfr]] | Yes |
-| Personal data and its legal basis, licences; WCAG 2.1 AA | Section [[ref:legal]] | Yes |
+| Personal data and its legal basis, licenses; WCAG 2.1 AA | Section [[ref:legal]] | Yes |
 | 5 or more risks with probability, impact, mitigation and dependency | Section [[ref:risks-section]], Table [[ref:risks]] | Yes |
 | What the requirements fix, and how the result is checked against the KPIs | Section [[ref:summary-2]] | Yes |
 | The full backlog; the diagrams at full size | Appendices [[ref:backlog]] and [[ref:diagrams]] | Yes |
@@ -1376,7 +1376,7 @@ The containerization rows were checked again at commit 30f3a94
 | Exploratory sessions with charters | — | No. Three cases were exploratory, but not run as timed sessions |
 | Automated checks with CI, logs and artifacts | Three test levels, ruff, ESLint, tsc; four CI jobs | Yes |
 | Comparing the methods, with recommendations | `docs/testing/README.md` section 10 | Yes |
-| Promised: the experiment with six methods, recall@5, recall@10, MRR@10, bootstrap intervals, the randomisation test with the Holm correction | Section [[ref:ai]], Appendix [[ref:results]] | Yes |
+| Promised: the experiment with six methods, recall@5, recall@10, MRR@10, bootstrap intervals, the randomization test with the Holm correction | Section [[ref:ai]], Appendix [[ref:results]] | Yes |
 | Promised: on a random sample, every relevant passage marked by hand | Check 3 of the protocol: the pool of 1,500 passages is ready | Partly. The author's judgements are not done yet |
 
 # Appendix: Experiment results in full {#results}
@@ -1682,9 +1682,9 @@ responsible for the whole content of the project and of this note.
 
 This is an individual project, so it has no table of contributions.
 
-## Consent of an organisation
+## Consent of an organization
 
-The project is not done for an organisation and uses no organisation's
+The project is not done for an organization and uses no organization's
 data. The test books are public-domain texts from Standard Ebooks. No
 interviews or surveys were done, so no personal data of participants was
 used: the test questions were written by the author or drafted by an LLM.

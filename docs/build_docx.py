@@ -58,7 +58,7 @@ DECLARATION_TITLE = "Declaration of authenticity of the bachelor project"
 DECLARATION_TEXT = (
     "I confirm that this bachelor project is the result of my own original work. The project"
     " does not contain any violations listed in the “Regulation on the Independence of Written"
-    " and Creative Work at the European Humanities University”. I certify that I have read this"
+    " and Creative Work at the European Humanities University.” I certify that I have read this"
     " Regulation, including the consequences that may result from the discovery of violations of"
     " academic ethics by me. Also, neither the entire project nor any part of it has been"
     " submitted to any other higher education institution as a thesis, academic paper, or final"
@@ -692,7 +692,7 @@ class NoteBuilder(Builder):
             self.inline(p, text, bold=bold)
 
     def declaration(self):
-        """Write the declaration of the guide's appendix 3, to be signed by hand."""
+        """Write the declaration of the guide's appendix 3, with the author's name on the signature line."""
         p = self.doc.add_paragraph()
         p.paragraph_format.page_break_before = True
         p.paragraph_format.space_after = Pt(24)
@@ -707,7 +707,7 @@ class NoteBuilder(Builder):
         p.paragraph_format.space_before = Pt(18)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         self.inline(p, DECLARATION_TEXT)
-        self.form_line("", "(author’s signature)", space_before=48)
+        self.form_line(self.meta.get("author", ""), "(author’s signature)", space_before=48)
 
     def form_line(self, value, label, space_before=0):
         """A filled-in line of a form, at the right, with its small label under it."""

@@ -270,7 +270,7 @@ def test_the_declaration_fills_the_form_with_the_name_and_title_of_the_front_mat
         "(title of the final project in English)",
     ]
     assert text[start + 5].startswith("I confirm that this bachelor project is the result")
-    assert text[start + 6] == "(author’s signature)"
+    assert text[start + 6 : start + 8] == ["Ann Lee", "(author’s signature)"]
     assert body[start].paragraph_format.page_break_before
     assert not body[start].style.name.startswith("Heading")
     assert body[start + 1]._p.find(f"{W}pPr/{W}pBdr/{W}bottom") is not None
