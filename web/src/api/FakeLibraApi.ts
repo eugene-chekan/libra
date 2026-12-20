@@ -31,6 +31,11 @@ import type {
   UserPatch,
 } from './types'
 
+/** Failed sign-ins from one address before the server refuses more: `MAX_FAILURES_PER_ADDRESS`. */
+export const LOGIN_FAILURE_LIMIT = 10
+/** The server's refusal once the limit is reached, for the full 15-minute wait. */
+export const TOO_MANY_SIGN_INS = 'Too many failed sign-ins. Try again in 15 minutes.'
+
 /** A user in the fake, plus the password only the fake knows. */
 export interface FakeUser extends User {
   password: string
@@ -320,6 +325,7 @@ function kindleAddress(value: string | null | undefined): string | null {
 
 export class FakeLibraApi implements LibraApi {
   private handler: (() => void) | null = null
+  private failedLogins = 0
 
   readonly users: FakeUser[]
   /** The environment's mail account, by its sender; see `FakeOptions.kindleSender`. */
@@ -504,8 +510,10 @@ export class FakeLibraApi implements LibraApi {
   /** One message for a wrong name and a wrong password, as the server does it. */
   async login(username: string, password: string): Promise<User> {
     this.calls.push('login')
+    if (this.failedLogins >= LOGIN_FAILURE_LIMIT) throw new ApiError(429, TOO_MANY_SIGN_INS)
     const user = this.users.find((u) => u.username === username && u.password === password)
     if (!user) {
+      this.failedLogins += 1
       this.refuse401('Invalid username or password')
     }
     this.signedInId = user.id

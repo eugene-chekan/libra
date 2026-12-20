@@ -53,6 +53,13 @@ class Settings(BaseSettings):
 
     session_cookie_secure: bool = False
 
+    # The header a trusted proxy puts the client's address in, such as `CF-Connecting-IP`.
+    # Set it only behind that proxy: any client can send the header itself.
+    client_ip_header: str | None = None
+
+    # Serve the API docs at /docs, /redoc and /openapi.json.
+    api_docs: bool = False
+
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_username: str | None = None

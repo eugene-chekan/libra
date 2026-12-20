@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
@@ -11,7 +11,9 @@ from starlette.types import Scope
 
 from app.config import get_settings
 from app.db import init_db
+from app.http_security import ClientAddressMiddleware, SecurityHeadersMiddleware
 from app.logging_config import configure_logging, get_logger
+from app.login_throttle import LoginThrottle
 from app.routers import (
     admin_settings,
     auth,
@@ -31,6 +33,9 @@ log = get_logger(__name__)
 # The sentence the client shows for any error no route handled. It says nothing about the cause,
 # which stays in the log.
 SERVER_FAULT = "The server ran into a problem. Try again in a moment."
+
+# A private library has nothing for a search engine.
+ROBOTS_TXT = "User-agent: *\nDisallow: /\n"
 
 # Python's mimetypes table predates woff2 on most systems, so StaticFiles would
 # guess `application/octet-stream` for every font the client ships. Browsers
@@ -88,8 +93,17 @@ def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_format)
 
-    app = FastAPI(title="libra", version=VERSION, lifespan=lifespan)
+    docs = settings.api_docs
+    app = FastAPI(
+        title="libra",
+        version=VERSION,
+        lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     app.add_exception_handler(Exception, unhandled_error)
+    app.state.login_throttle = LoginThrottle()
 
     app.add_middleware(
         CORSMiddleware,
@@ -98,6 +112,14 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(SecurityHeadersMiddleware, https=settings.session_cookie_secure)
+    # Added last, so it runs first: everything after it sees the real address.
+    if settings.client_ip_header:
+        app.add_middleware(ClientAddressMiddleware, header=settings.client_ip_header)
+
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots_txt() -> PlainTextResponse:
+        return PlainTextResponse(ROBOTS_TXT)
 
     app.include_router(health.router)
 

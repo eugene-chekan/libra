@@ -116,7 +116,7 @@ All commands run from `backend/`.
 
 ```bash
 uv sync --all-groups              # install deps (creates backend/.venv)
-uv run uvicorn app.main:app --reload   # run the dev server (localhost:8000, docs at /docs)
+LIBRA_API_DOCS=true uv run uvicorn app.main:app --reload   # dev server on localhost:8000, API docs at /docs
 uv run pytest                     # run the full test suite
 uv run pytest tests/test_upload.py::test_upload_creates_book_from_parsed_metadata  # single test
 uv run ruff check .                # lint

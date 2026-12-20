@@ -286,7 +286,7 @@ finally:
 
     Write-Host ''
     if ($Scratch)                 { Write-Host '    scratch        this instance is wiped on every run' }
-    if (-not (Test-Path $WebOut)) { Write-Host '    no client      API only; docs at /docs' }
+    if (-not (Test-Path $WebOut)) { Write-Host '    no client      API only; docs at /docs with LIBRA_API_DOCS=true' }
     Write-Host "    this machine   http://localhost:$Port"
     if ($LanIp)    { Write-Host "    other devices  http://${LanIp}:$Port" }
     if ($Accounts) { Write-Host "    sign in as     $Accounts" }

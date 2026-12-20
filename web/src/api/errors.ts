@@ -18,6 +18,9 @@ export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401
 }
 
+/** What to say for a 429 that carries no sentence of its own, such as Cloudflare's page. */
+export const TOO_MANY_REQUESTS = 'Too many attempts. Wait a moment and try again.'
+
 /** The sentence to show a reader when a request failed. */
 export function messageFor(error: unknown): string {
   if (error instanceof ApiError) {
@@ -44,10 +47,10 @@ async function readBody(response: Response): Promise<{ detail: string; bookId: n
     // Not JSON.
   }
   if (detail === null) {
-    detail =
-      response.status >= 500
-        ? 'The server ran into a problem. Try again in a moment.'
-        : `Request failed (${response.status}).`
+    if (response.status === 429) detail = TOO_MANY_REQUESTS
+    else if (response.status >= 500)
+      detail = 'The server ran into a problem. Try again in a moment.'
+    else detail = `Request failed (${response.status}).`
   }
   return { detail, bookId }
 }
