@@ -57,8 +57,17 @@ def _prepare_sqlite_connection(dbapi_connection: object, _record: object) -> Non
 def get_engine() -> Engine:
     """Build the engine on first use rather than at import time."""
     settings = get_settings()
-    connect_args = {"check_same_thread": False} if "sqlite" in settings.database_url else {}
-    return create_engine(settings.database_url, connect_args=connect_args)
+    if "sqlite" not in settings.database_url:
+        return create_engine(settings.database_url)
+    # No cap on SQLite connections. With the default cap of 15, a burst of
+    # requests (a page of covers after a wake from sleep) filled the 40 worker
+    # threads with requests waiting for a connection, so the requests that held
+    # one never got a thread to finish on. A SQLite connection is a file handle.
+    return create_engine(
+        settings.database_url,
+        connect_args={"check_same_thread": False},
+        max_overflow=-1,
+    )
 
 
 def _enforce_foreign_keys(connection: Connection, *, enforce: bool) -> None:
