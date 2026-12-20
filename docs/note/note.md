@@ -216,7 +216,7 @@ recall@10.
   ideas) more than with factual ones.
 
 **Methods.** Requirements: analysis of documents (the EPUB 3.3 specification
-[@epub33], Standard Ebooks files [@standardebooks]) and of Libra's code,
+[@epub33], Standard eBooks files [@standardebooks]) and of Libra's code,
 benchmarking of analogs, a literature review, and consultations with the
 supervisor. Checking the solution: automated tests and manual test cases. The
 experiment is a controlled comparison of six methods on 40 public-domain
@@ -446,7 +446,7 @@ Nine stakeholders were found. Table [[ref:stakeholders]] in Appendix
 [[ref:matrix]] in Appendix [[ref:diagrams]] places them on an
 influence/interest matrix. High influence: the household administrator, the
 author, the supervisor and the committee. The reader has medium
-influence. The Kindle owner, DeepSeek and Standard Ebooks have low influence.
+influence. The Kindle owner, DeepSeek and Standard eBooks have low influence.
 
 **System users (actors):** Reader, Household administrator, Researcher, and,
 after the diploma, the Librarian agent. External systems: the DeepSeek API,
@@ -812,7 +812,7 @@ ones.
 recall@10, the share of questions whose source passage is in the first 10
 results (Table [[ref:hypotheses]]).
 
-**Method.** 40 public-domain books from Standard Ebooks, 20 fiction and 20
+**Method.** 40 public-domain books from Standard eBooks, 20 fiction and 20
 non-fiction, were cut into 9,476 chunks of about 250 words. Each of the 415
 questions was written from one known chunk: 40 by hand, and 375 drafted by
 an LLM and reviewed by the author. Six methods scored every chunk exactly:
@@ -1163,7 +1163,7 @@ finds.
 | Diploma supervisor | A sound experiment and a working demo; agrees the scope | H |
 | Diploma committee and experts | The criteria of the topic application are met | H |
 | DeepSeek (LLM provider) | API usage under its terms | L |
-| Standard Ebooks (book source) | Correct use of its CC0 books | L |
+| Standard eBooks (book source) | Correct use of its CC0 books | L |
 
 [[TABLE: Assumptions and constraints {#assumptions}]]
 
@@ -1172,7 +1172,7 @@ finds.
 | Constraint (deadline) | The experiment's results are ready for its expert assessment, which must happen before the pre-defense; the panel works for the pre-defense on 6–9 Jan 2027 |
 | Constraint (resources) | One developer; a CPU-only server; an LLM budget of about 10 USD |
 | Constraint (platform) | The module lives inside Libra: one FastAPI server, one SQLite database, one Docker image |
-| Assumption (data) | Standard Ebooks files are CC0 and stay available; the exact 42 files are kept on a GitHub release with their `sha256` |
+| Assumption (data) | Standard eBooks files are CC0 and stay available; the exact 42 files are kept on a GitHub release with their `sha256` |
 | Assumption (API) | The DeepSeek API stays available at about the September 2026 price; every response is saved, so the evaluation never calls it again |
 
 [[TABLE: Non-functional requirements {#nfr}]]
@@ -1434,7 +1434,7 @@ follows `dev`, version `0.3.0.dev11` (commit 30f3a94). The rest of this note
 describes `0.3.0.dev9`; the two versions differ in how the container is run,
 not in the screens. The pictures
 come from a fresh installation of `0.3.0.dev7` with four books from Standard
-Ebooks; the screens in them have not changed since.
+eBooks; the screens in them have not changed since.
 
 ## Install Libra
 
@@ -1685,6 +1685,6 @@ This is an individual project, so it has no table of contributions.
 ## Consent of an organization
 
 The project is not done for an organization and uses no organization's
-data. The test books are public-domain texts from Standard Ebooks. No
+data. The test books are public-domain texts from Standard eBooks. No
 interviews or surveys were done, so no personal data of participants was
 used: the test questions were written by the author or drafted by an LLM.

@@ -134,8 +134,8 @@ url: https://notebooklm.google
 
 @standardebooks
 type: web
-author: Standard Ebooks
-title: Standard Ebooks: Free and Liberated Ebooks, Carefully Produced for the True Book Lover
+author: Standard eBooks
+title: Standard eBooks: Free and Liberated Ebooks, Carefully Produced for the True Book Lover
 accessed: 2026-12-10
 url: https://standardebooks.org
 
