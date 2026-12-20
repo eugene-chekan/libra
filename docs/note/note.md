@@ -826,7 +826,7 @@ statistics named in the introduction.
 **Criteria fixed in advance.** A protocol fixed the books, the chunks, the
 prompts, the methods, the hypotheses and the statistics before any result
 existed. It was frozen as the git tag `experiment-protocol-v1` on
-22 November 2026. Two small later changes are recorded as dated deviations.
+22 November 2026. Three later changes are recorded as dated deviations.
 
 **Results.** Table [[ref:hypotheses]] and Image [[ref:recall]] give the main
 results. The full tables are in Appendix [[ref:results]].
@@ -1023,7 +1023,10 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 ## What is done
 
 - All seven criteria: each requirement is met, or its gap is named.
-- The experiment, as frozen, with two recorded deviations.
+- The experiment, as frozen, with three recorded deviations. Check 3: all 806
+  passages found for 50 random questions are judged, 780 by Claude (deviation
+  3). Recall@5 is under-counted by up to 6 points; the order of the methods
+  holds.
 - The Librarian shows the passages search finds, and none below a measured
   minimum score.
 - The three defects of the manual cases: fixed with a test first, and
@@ -1033,9 +1036,8 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 
 ## What is partly done, and why
 
-- **Checks 3, 5 and 6 of the protocol** need the author's judgement. Their
-  tools are ready: a pool of 1,500 passages for check 3 and a sheet of 34
-  questions for check 6. The judgements are due by 29 December.
+- **Checks 5 and 6 of the protocol** need the author's judgement. Their
+  tools are ready. The judgements are due by 29 December.
 - **The minimum score** refuses 37 of the 40 questions with no answer. The
   scores of the two kinds overlap, so “???”, “aaaaaaa” and a question about
   the Harry Potter books still get passages.
@@ -1066,7 +1068,7 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 The search is fast and cheap: 86 ms for a search, and about 5 USD for the
 descriptors of 40 books. Both quality KPIs were missed for one reason: an
 LLM's description of a passage did not find it better than its own words.
-The largest open item is the author's judgements for checks 3, 5 and 6.
+The largest open item is the author's judgements for checks 5 and 6.
 
 # Conclusion {-}
 
@@ -1377,7 +1379,7 @@ The containerization rows were checked again at commit 30f3a94
 | Automated checks with CI, logs and artifacts | Three test levels, ruff, ESLint, tsc; four CI jobs | Yes |
 | Comparing the methods, with recommendations | `docs/testing/README.md` section 10 | Yes |
 | Promised: the experiment with six methods, recall@5, recall@10, MRR@10, bootstrap intervals, the randomization test with the Holm correction | Section [[ref:ai]], Appendix [[ref:results]] | Yes |
-| Promised: on a random sample, every relevant passage marked by hand | Check 3 of the protocol: the pool of 1,500 passages is ready | Partly. The author's judgements are not done yet |
+| Promised: on a random sample, every relevant passage marked by hand | Check 3 of the protocol: the 806 passages found for 50 random questions are judged | Partly. The author judged 26 of them and Claude 780 (deviation 3 of the protocol) |
 
 # Appendix: Experiment results in full {#results}
 
@@ -1658,7 +1660,7 @@ start on 29 July 2026 to this note, and what each was used for.
 
 | Tool | Purpose | Parts of the project |
 |---|---|---|
-| Claude Code (Anthropic; the models Claude Opus 5 and 5.5, Sonnet 5 and 5.5, Fable 5.2) | Code generation and changes to code, on the author's instructions; tests; reviews of code before a merge; commit messages and pull request descriptions | The server (`app/`, `rag/`), the client (`web/`), the experiment's code (`experiment/`), the tests, the Docker and CI files. 159 of the 168 commits on `main` and 216 of the 225 on `dev` name Claude as co-author |
+| Claude Code (Anthropic; the models Claude Opus 5 and 5.5, Sonnet 5 and 5.5, Fable 5.2) | Code generation and changes to code, on the author's instructions; tests; reviews of code before a merge; commit messages and pull request descriptions; judging 780 of the 806 found chunks of check 3, questions 3 to 50, on the author's instruction | The server (`app/`, `rag/`), the client (`web/`), the experiment's code (`experiment/`), the tests, the Docker and CI files; `experiment/judgements/pool-judgements.jsonl`. 159 of the 168 commits on `main` and 216 of the 225 on `dev` name Claude as co-author |
 | Claude (Anthropic) | A first version of the structure and the text, from the project's own code and documents; checking the text against the code; language editing into simple English; the sources of the diagrams and the scripts that draw them; the scripts that take the screenshots | This note, all parts and appendices; the BA, database, back-end, front-end and testing blocks; the specifications in `docs/` |
 | DeepSeek API | Part of the method under study: it wrote the 75,752 semantic descriptors of the 9,476 chunks, and drafted 375 of the 415 test questions, each reviewed by the author. In the Librarian, it describes a question when a reader picks `dense+descriptors` | The experiment (section [[ref:ai]], Appendix [[ref:results]]) and the Librarian. It wrote no text of this note |
 | Perplexity | Finding sources and checking facts | Section [[ref:sources]] and the list of references |
