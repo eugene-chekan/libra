@@ -1269,7 +1269,7 @@ folders `docs/db/` and `docs/testing/` are on the branch `docs/diploma`.
 | 5 or more risks with probability, impact, mitigation and dependency | Section [[ref:risks-section]], Table [[ref:risks]] | Yes |
 | What the requirements fix, and how the result is checked against the KPIs | Section [[ref:summary-2]] | Yes |
 | The full backlog; the diagrams at full size | Appendices [[ref:backlog]] and [[ref:diagrams]] | Yes |
-| A statement on the use of AI | The last appendix | Not written yet |
+| A statement on the use of AI | Appendix [[ref:statements]], Table [[ref:ai-tools]] | Yes |
 
 [[TABLE: Back-end {#check-backend}]]
 
