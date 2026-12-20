@@ -59,9 +59,14 @@ a scanner, but it keeps the sign-in page out of search results.
 
 ## Outside the code
 
-- A Cloudflare rate limiting rule on `POST /api/auth/login` stops bursts
-  before they reach Railway. The free plan allows one rule, with a 10-second
-  period, so the limit in the app is still the real one.
+- A Cloudflare rate limiting rule, "Limit sign-in attempts", added
+  2026-12-20: more than 5 `POST /api/auth/login` from one address in 10
+  seconds are blocked for 10 seconds. The free plan allows one rule with a
+  10-second period, so the limit in the app is still the real one. A test on
+  prod got `401` five times, then `429` twice, then `401` again after 12
+  seconds. Cloudflare's `429` is an HTML page, so the client says
+  "Too many attempts. Wait a moment and try again." for a `429` with no
+  message of its own (`web/src/api/errors.ts`).
 - Railway's servers answer a request for `mylibra.net` sent to them directly,
   without Cloudflare (checked 2026-12-20 with `curl --resolve`). Such a
   request can carry any `CF-Connecting-IP`, and so get past the address
