@@ -1059,8 +1059,8 @@ def send_to_kindle(
     book: Book,
     user: User,
     settings: Settings,
-    account: mailer.SmtpAccount,
-    send: Callable[[EmailMessage, mailer.SmtpAccount], None],
+    account: mailer.MailAccount,
+    send: Callable[[EmailMessage, mailer.MailAccount], None],
 ) -> datetime:
     """Mail `book` to `user`'s Kindle address; returns when it was attempted.
 

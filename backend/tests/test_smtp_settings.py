@@ -14,6 +14,7 @@ from sqlmodel import Session
 
 from app.config import Settings
 from app.instance_settings import (
+    MAIL_FIELDS,
     SMTP_FIELDS,
     SMTP_FROM,
     SMTP_HOST,
@@ -83,7 +84,7 @@ def admin_env_client_fixture(
 def test_with_nothing_stored_the_environment_account_is_used(
     session: Session, smtp_settings: Settings
 ) -> None:
-    account = load(session).smtp_account(smtp_settings)
+    account = load(session).mail_account(smtp_settings)
 
     assert account == SmtpAccount(
         host=smtp_settings.smtp_host,
@@ -102,7 +103,7 @@ def test_a_stored_field_wins_and_the_others_come_from_the_environment(
     """A stored server keeps the environment's login: each field is chosen on its own."""
     update(session, {SMTP_HOST: "mail.stored.test", SMTP_PORT: 465})
 
-    account = load(session).smtp_account(smtp_settings)
+    account = load(session).mail_account(smtp_settings)
 
     assert account is not None
     assert (account.host, account.port) == ("mail.stored.test", 465)
@@ -116,7 +117,7 @@ def test_a_whole_stored_account_takes_nothing_from_the_environment(
 ) -> None:
     update(session, STORED_ACCOUNT)
 
-    account = load(session).smtp_account(smtp_settings)
+    account = load(session).mail_account(smtp_settings)
 
     assert account == SmtpAccount(
         host=STORED_ACCOUNT[SMTP_HOST],
@@ -136,7 +137,7 @@ def test_removing_one_stored_field_gives_it_back_to_the_environment(
 
     update(session, {SMTP_PASSWORD: None, SMTP_PORT: None})
 
-    account = load(session).smtp_account(smtp_settings)
+    account = load(session).mail_account(smtp_settings)
     assert account is not None
     assert account.password == ENV_PASSWORD
     assert account.port == smtp_settings.smtp_port
@@ -148,10 +149,10 @@ def test_the_sources_say_where_each_field_comes_from(
 ) -> None:
     update(session, {SMTP_HOST: "mail.stored.test"})
 
-    sources = load(session).smtp_sources(smtp_settings)
+    sources = load(session).mail_sources(smtp_settings)
 
     # The fixture's environment sets no port and no STARTTLS: their defaults apply.
-    assert sources == {
+    assert {key: sources[key] for key in SMTP_FIELDS} == {
         SMTP_HOST: "settings",
         SMTP_PORT: None,
         SMTP_USERNAME: "environment",
@@ -164,17 +165,17 @@ def test_the_sources_say_where_each_field_comes_from(
 def test_with_no_server_or_no_sender_anywhere_there_is_no_account(
     session: Session, settings: Settings
 ) -> None:
-    assert load(session).smtp_account(settings) is None
+    assert load(session).mail_account(settings) is None
 
     update(session, {SMTP_HOST: "mail.stored.test"})
 
-    assert load(session).smtp_account(settings) is None
+    assert load(session).mail_account(settings) is None
 
 
 def test_the_password_is_not_in_the_account_repr(session: Session, settings: Settings) -> None:
     update(session, STORED_ACCOUNT)
 
-    assert STORED_PASSWORD not in repr(load(session).smtp_account(settings))
+    assert STORED_PASSWORD not in repr(load(session).mail_account(settings))
 
 
 # --- what may be stored ----------------------------------------------------
@@ -223,10 +224,10 @@ def test_the_fields_show_the_environment_values_and_where_they_come_from(
             "smtp_password_set": True,
             "smtp_from": smtp_settings.smtp_from,
             "smtp_starttls": smtp_settings.smtp_starttls,
-            "smtp_configured": True,
+            "mail_configured": True,
         }.items()
     )
-    assert response.json()["smtp_sources"][SMTP_PASSWORD] == "environment"
+    assert response.json()["mail_sources"][SMTP_PASSWORD] == "environment"
     assert ENV_PASSWORD not in response.text
 
 
@@ -236,9 +237,9 @@ def test_saving_one_field_changes_only_that_field(
     body = admin_env_client.patch("/settings", json={SMTP_PORT: 2525}).json()
 
     assert body["smtp_port"] == 2525
-    assert body["smtp_sources"][SMTP_PORT] == "settings"
+    assert body["mail_sources"][SMTP_PORT] == "settings"
     assert body["smtp_host"] == smtp_settings.smtp_host
-    assert body["smtp_sources"][SMTP_HOST] == "environment"
+    assert body["mail_sources"][SMTP_HOST] == "environment"
 
 
 def test_null_gives_one_field_back_to_the_environment(
@@ -249,7 +250,7 @@ def test_null_gives_one_field_back_to_the_environment(
     body = admin_env_client.patch("/settings", json={SMTP_FROM: None}).json()
 
     assert body["smtp_from"] == smtp_settings.smtp_from
-    assert body["smtp_sources"][SMTP_FROM] == "environment"
+    assert body["mail_sources"][SMTP_FROM] == "environment"
     assert body["smtp_host"] == STORED_ACCOUNT[SMTP_HOST]
 
 
@@ -261,8 +262,8 @@ def test_with_nothing_set_the_fields_are_empty_and_delivery_is_off(
     assert body["smtp_host"] is None
     assert body["smtp_from"] is None
     assert body["smtp_password_set"] is False
-    assert body["smtp_configured"] is False
-    assert body["smtp_sources"] == dict.fromkeys(SMTP_FIELDS)
+    assert body["mail_configured"] is False
+    assert body["mail_sources"] == dict.fromkeys(MAIL_FIELDS)
 
 
 def test_a_server_alone_is_saved_but_delivery_stays_off(admin_mail_client: TestClient) -> None:
@@ -270,7 +271,7 @@ def test_a_server_alone_is_saved_but_delivery_stays_off(admin_mail_client: TestC
 
     assert response.status_code == 200
     assert response.json()["smtp_host"] == "mail.stored.test"
-    assert response.json()["smtp_configured"] is False
+    assert response.json()["mail_configured"] is False
 
 
 def test_the_reader_is_told_the_sender_in_use(
@@ -332,7 +333,7 @@ def test_the_admin_removes_the_stored_password(admin_mail_client: TestClient) ->
     response = admin_mail_client.patch("/settings", json={SMTP_PASSWORD: ""})
 
     assert response.json()["smtp_password_set"] is False
-    assert response.json()["smtp_sources"][SMTP_PASSWORD] is None
+    assert response.json()["mail_sources"][SMTP_PASSWORD] is None
 
 
 # --- the test email --------------------------------------------------------

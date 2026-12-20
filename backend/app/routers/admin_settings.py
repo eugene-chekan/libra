@@ -10,9 +10,9 @@ from app.mailer import SendFailedError, get_mailer
 from app.models import (
     EmailTestCreate,
     EmailTestRead,
+    MailSourcesRead,
     SettingsRead,
     SettingsUpdate,
-    SmtpSourcesRead,
     User,
     utcnow,
 )
@@ -23,10 +23,10 @@ log = get_logger(__name__)
 
 
 def _read(settings: instance_settings.InstanceSettings, env: Settings) -> SettingsRead:
-    """The settings, with each SMTP field as it is in use, and where it comes from."""
+    """The settings, with each mail field as it is in use, and where it comes from."""
 
     def value(key: str) -> object:
-        return settings.smtp_value(key, env)
+        return settings.mail_value(key, env)
 
     return SettingsRead(
         librarian_enabled=settings.librarian_enabled,
@@ -38,8 +38,11 @@ def _read(settings: instance_settings.InstanceSettings, env: Settings) -> Settin
         smtp_password_set=bool(value(instance_settings.SMTP_PASSWORD)),
         smtp_from=value(instance_settings.SMTP_FROM) or None,
         smtp_starttls=value(instance_settings.SMTP_STARTTLS),
-        smtp_sources=SmtpSourcesRead(**settings.smtp_sources(env)),
-        smtp_configured=settings.smtp_account(env) is not None,
+        email_provider=value(instance_settings.EMAIL_PROVIDER),
+        resend_api_key_set=bool(value(instance_settings.RESEND_API_KEY)),
+        resend_from=value(instance_settings.RESEND_FROM) or None,
+        mail_sources=MailSourcesRead(**settings.mail_sources(env)),
+        mail_configured=settings.mail_account(env) is not None,
     )
 
 
@@ -84,7 +87,7 @@ def send_test_email(
     send=Depends(get_mailer),
 ) -> EmailTestRead:
     """Send a short email with the saved mail account, so an admin can check it."""
-    account = instance_settings.load(session).smtp_account(env)
+    account = instance_settings.load(session).mail_account(env)
     if account is None:
         raise HTTPException(status_code=503, detail="No mail account is set on this server")
     message = mailer.build_test_message(to_address=test.to, from_address=account.from_address)

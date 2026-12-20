@@ -16,6 +16,7 @@ from sqlalchemy import (
 )
 from sqlmodel import Field, SQLModel
 
+from app.config import EmailProvider
 from app.naming import fold_name
 
 # One "@", text on both sides, and a dot after it: enough to catch a typo, which is all a check
@@ -447,24 +448,27 @@ class Setting(SQLModel, table=True):
     value: str
 
 
-SmtpSource = Literal["settings", "environment"]
+MailSource = Literal["settings", "environment"]
 
 
-class SmtpSourcesRead(SQLModel):
-    """Where each SMTP field in use comes from; None when neither sets it (its default applies)."""
+class MailSourcesRead(SQLModel):
+    """Where each mail field in use comes from; None when neither sets it (its default applies)."""
 
-    smtp_host: SmtpSource | None
-    smtp_port: SmtpSource | None
-    smtp_username: SmtpSource | None
-    smtp_password: SmtpSource | None
-    smtp_from: SmtpSource | None
-    smtp_starttls: SmtpSource | None
+    smtp_host: MailSource | None
+    smtp_port: MailSource | None
+    smtp_username: MailSource | None
+    smtp_password: MailSource | None
+    smtp_from: MailSource | None
+    smtp_starttls: MailSource | None
+    email_provider: MailSource | None
+    resend_api_key: MailSource | None
+    resend_from: MailSource | None
 
 
 class SettingsRead(SQLModel):
     """The settings as an admin sees them; a secret shows only whether it is set.
 
-    The `smtp_` fields are the values in use, each saved here or from the environment.
+    The mail fields are the values in use, each saved here or from the environment.
     """
 
     librarian_enabled: bool
@@ -476,16 +480,19 @@ class SettingsRead(SQLModel):
     smtp_password_set: bool
     smtp_from: str | None
     smtp_starttls: bool
-    smtp_sources: SmtpSourcesRead
-    # Whether Send to Kindle can send: a mail server and a sender address are set.
-    smtp_configured: bool
+    email_provider: EmailProvider
+    resend_api_key_set: bool
+    resend_from: str | None
+    mail_sources: MailSourcesRead
+    # Whether Send to Kindle can send: the chosen provider has what it needs.
+    mail_configured: bool
 
 
 class SettingsUpdate(SQLModel):
     """The settings to change; a field left out stays as it is.
 
-    A secret (`llm_api_key`, `smtp_password`) set to null or "" is removed. An
-    `smtp_` field set to null is removed, so its environment value is used again.
+    A secret (`llm_api_key`, `smtp_password`, `resend_api_key`) set to null or "" is
+    removed. A mail field set to null is removed, so its environment value is used again.
     """
 
     librarian_enabled: bool | None = None
@@ -497,6 +504,9 @@ class SettingsUpdate(SQLModel):
     smtp_password: str | None = None
     smtp_from: str | None = None
     smtp_starttls: bool | None = None
+    email_provider: EmailProvider | None = None
+    resend_api_key: str | None = None
+    resend_from: str | None = None
 
 
 class EmailTestCreate(SQLModel):

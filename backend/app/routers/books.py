@@ -307,7 +307,7 @@ def send_to_kindle(
     send=Depends(get_mailer),
 ) -> KindleDeliveryRead:
     """Mail a book to the caller's own Kindle address."""
-    account = instance_settings.load(session).smtp_account(settings)
+    account = instance_settings.load(session).mail_account(settings)
     if account is None:
         raise HTTPException(
             status_code=503, detail="Kindle delivery is not configured on this server"

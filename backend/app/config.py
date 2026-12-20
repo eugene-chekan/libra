@@ -10,6 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 SHORT_COMMIT = 7
 _FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
 
+# How the server sends email: SMTP, or Resend's HTTPS API (docs/specs/resend-email.md).
+EmailProvider = Literal["smtp", "resend"]
+
 
 class Settings(BaseSettings):
     """Instance configuration, read from the environment with a `LIBRA_` prefix."""
@@ -56,7 +59,12 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from: str | None = None
     smtp_starttls: bool = True
+    # The timeout for Resend too.
     smtp_timeout_seconds: int = 30
+
+    email_provider: EmailProvider = "smtp"
+    resend_api_key: str | None = None
+    resend_from: str | None = None
 
     kindle_max_attachment_bytes: int = 50 * 1024 * 1024
 
