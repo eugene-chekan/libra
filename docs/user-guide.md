@@ -116,8 +116,9 @@ libra can email a book to your Kindle. You set this up once.
    in `@kindle.com`.
 2. **Give it to libra.** Open the menu under your name at the bottom of the sidebar, choose
    **Kindle Email…**, enter the address and save.
-3. **Approve libra's sender address.** Ask your admin for the address libra sends from. On the
-   same Amazon page, add it under **Approved Personal Document E-mail List**.
+3. **Approve libra's sender address.** The **Kindle Email** window shows the address libra sends
+   from, in bold. On the same Amazon page, add it under **Approved Personal Document E-mail List**.
+   If the window says libra has no sender address yet, ask your admin to set up email.
 
 Then press **Send to Kindle** on a book's page. Under the button, libra shows when you last sent
 that book.
@@ -164,8 +165,8 @@ Press **Save**, then **Send test email** to check it. Each field shows whether i
 comes from the server's settings. A password or a key is never shown again, only whether one is
 set.
 
-Every reader must approve the sender address on Amazon, so tell them what it is. Use an address
-made only for libra, not your personal one.
+Every reader must approve the sender address on Amazon. libra shows it to them in the **Kindle
+Email** window. Use an address made only for libra, not your personal one.
 
 ### Maintenance
 
