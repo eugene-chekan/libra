@@ -78,6 +78,24 @@
   color: var(--libra-accent);
 }
 
+/* The choice of SMTP or Resend: a fieldset without the browser's frame around it. */
+.provider {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.provider .label {
+  padding: 0;
+}
+
+.radioRow {
+  display: flex;
+  gap: 20px;
+  margin-top: 2px;
+}
+
 .checkboxRow {
   display: flex;
   align-items: center;

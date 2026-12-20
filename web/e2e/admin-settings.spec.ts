@@ -63,6 +63,33 @@ test.describe('admin settings, in a real browser', () => {
     expect((await response.json()).smtp_password_set).toBe(true)
   })
 
+  test('saves Resend, and it stays chosen after a reload', async ({ page, request }) => {
+    // No test email here: it would call Resend's real API.
+    await page.goto('/admin/settings')
+    await page.getByRole('radio', { name: 'Resend' }).check({ timeout: LOAD_TIMEOUT })
+    await page.getByLabel('API key', { exact: true }).fill('re_e2e_secret')
+    await page.getByLabel('Sender address', { exact: true }).fill('libra@mylibra.example')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('status')).toHaveText('Saved.')
+
+    await page.reload()
+
+    await expect(page.getByRole('radio', { name: 'Resend' })).toBeChecked({
+      timeout: LOAD_TIMEOUT,
+    })
+    await expect(page.getByLabel('API key', { exact: true })).toHaveAccessibleDescription(
+      'Saved here. Leave this empty to keep it.'
+    )
+    await expect(page.getByLabel('Mail server', { exact: true })).toHaveCount(0)
+    const response = await request.get('/api/settings')
+    expect(await response.text()).not.toContain('re_e2e_secret')
+    const me = await (await request.get('/api/auth/me')).json()
+    expect(me.kindle_sender).toBe('libra@mylibra.example')
+    await request.patch('/api/settings', {
+      data: { email_provider: null, resend_api_key: null, resend_from: null },
+    })
+  })
+
   test('gives one field back to the environment, which sets none here', async ({
     page,
     request,
