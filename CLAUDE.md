@@ -126,7 +126,7 @@ uv run ruff format .               # format
 
 Docker: `docker compose -f scripts/docker-compose.yml up --build` (from repo root).
 The image builds the client too, and it has no admin account until you run
-`exec backend python -m app.cli create-admin --username <name>` (see the README).
+`exec backend python -m app.cli create-admin --username <name>` (see `docs/self-hosting.md`).
 
 ### Client
 
