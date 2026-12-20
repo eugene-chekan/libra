@@ -2,6 +2,11 @@
 
 **Status:** Implemented for issue #110.
 
+> **Later change (2026-12-20):** Resend joined SMTP as a second way to send.
+> `smtp_sources` is now `mail_sources`, and `smtp_configured` is now
+> `mail_configured`, because they cover the Resend fields too. See
+> [resend-email.md](resend-email.md). The rules below still hold for each field.
+
 ## Goal
 
 Send to Kindle needs one mail account for the whole server (see

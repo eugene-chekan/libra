@@ -1,6 +1,6 @@
 # Spec: send email through Resend
 
-**Status:** Approved 2026-12-20. Not built yet.
+**Status:** Implemented 2026-12-20, on the branch `feat/resend-email`.
 
 ## Why
 

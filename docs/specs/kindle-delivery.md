@@ -71,6 +71,10 @@ Three consequences:
 > [smtp-settings.md](smtp-settings.md). The rest of this section still holds:
 > one account for every user, and the password never in a response, a log
 > line or an error message.
+>
+> **Changed again (2026-12-20).** The account may now be a Resend account,
+> sent over HTTPS, for hosts that block SMTP. See
+> [resend-email.md](resend-email.md).
 
 **Decided: a single instance-wide SMTP account, shared by every user.** A
 household running one server has one mail account; per-user SMTP credentials
