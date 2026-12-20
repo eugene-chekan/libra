@@ -37,6 +37,13 @@
   line-height: 1.5;
 }
 
+.sender {
+  font-weight: 600;
+  color: var(--libra-text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .footer {
   gap: 8px;
   margin-top: 24px;

@@ -1,13 +1,25 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { ApiProvider } from '../api/ApiProvider'
 import { ApiError } from '../api/errors'
+import { fakeUser, FakeLibraApi } from '../api/FakeLibraApi'
 import { checkKindleEmail, KindleEmailModal } from './KindleEmailModal'
+
+const SENDER = 'books@mylibra.example'
+
+/** The modal inside a signed-in fake server whose mail account sends from `kindleSender`. */
+function renderModal(modal: ReactElement, kindleSender: string | null = SENDER) {
+  const user = fakeUser()
+  const api = new FakeLibraApi({ users: [user], signedInAs: user, kindleSender })
+  return render(<ApiProvider api={api}>{modal}</ApiProvider>)
+}
 
 describe('KindleEmailModal', () => {
   it('prefills the field from the current address', () => {
-    render(
+    renderModal(
       <KindleEmailModal
         currentEmail="reader_a1b2c3@kindle.com"
         onSave={vi.fn()}
@@ -19,21 +31,35 @@ describe('KindleEmailModal', () => {
   })
 
   it('starts blank when there is no address yet', () => {
-    render(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />)
+    renderModal(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />)
 
     expect(screen.getByLabelText(/send-to-kindle address/i)).toHaveValue('')
   })
 
   it('names the whole point of the address: Amazon rejects mail from senders not on the approved list', () => {
-    render(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />)
+    renderModal(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />)
 
     expect(screen.getByText(/approved personal document e-mail list/i)).toBeInTheDocument()
+  })
+
+  it('shows the address libra sends from, so the reader can approve it', async () => {
+    renderModal(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />)
+
+    expect(await screen.findByText(SENDER)).toBeInTheDocument()
+    expect(screen.getByText(/approved personal document e-mail list/i)).toBeInTheDocument()
+  })
+
+  it('says so when the server has no mail account, instead of naming an address', async () => {
+    renderModal(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />, null)
+
+    expect(await screen.findByText(/no sender address yet/i)).toBeInTheDocument()
+    expect(screen.getByText(/ask your admin/i)).toBeInTheDocument()
   })
 
   it('saves the typed address', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn().mockResolvedValue(undefined)
-    render(<KindleEmailModal currentEmail={null} onSave={onSave} onClose={vi.fn()} />)
+    renderModal(<KindleEmailModal currentEmail={null} onSave={onSave} onClose={vi.fn()} />)
 
     await user.type(screen.getByLabelText(/send-to-kindle address/i), 'reader_zz9@kindle.com')
     await user.click(screen.getByRole('button', { name: /save/i }))
@@ -44,7 +70,9 @@ describe('KindleEmailModal', () => {
   it('saves null when the field is cleared, not an empty string', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn().mockResolvedValue(undefined)
-    render(<KindleEmailModal currentEmail="old@kindle.com" onSave={onSave} onClose={vi.fn()} />)
+    renderModal(
+      <KindleEmailModal currentEmail="old@kindle.com" onSave={onSave} onClose={vi.fn()} />
+    )
 
     await user.clear(screen.getByLabelText(/send-to-kindle address/i))
     await user.click(screen.getByRole('button', { name: /save/i }))
@@ -55,7 +83,7 @@ describe('KindleEmailModal', () => {
   it('refuses an address that is not an e-mail address, and saves nothing', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn()
-    render(<KindleEmailModal currentEmail={null} onSave={onSave} onClose={vi.fn()} />)
+    renderModal(<KindleEmailModal currentEmail={null} onSave={onSave} onClose={vi.fn()} />)
 
     await user.type(screen.getByLabelText(/send-to-kindle address/i), 'reader at kindle')
     await user.click(screen.getByRole('button', { name: /save/i }))
@@ -69,7 +97,7 @@ describe('KindleEmailModal', () => {
     const user = userEvent.setup()
     const onSave = vi.fn().mockRejectedValue(new ApiError(0, 'Could not reach the server.'))
     const onClose = vi.fn()
-    render(<KindleEmailModal currentEmail={null} onSave={onSave} onClose={onClose} />)
+    renderModal(<KindleEmailModal currentEmail={null} onSave={onSave} onClose={onClose} />)
 
     await user.type(screen.getByLabelText(/send-to-kindle address/i), 'reader_zz9@kindle.com')
     await user.click(screen.getByRole('button', { name: /save/i }))
@@ -83,7 +111,9 @@ describe('KindleEmailModal', () => {
     const user = userEvent.setup()
     const onSave = vi.fn()
     const onClose = vi.fn()
-    render(<KindleEmailModal currentEmail="old@kindle.com" onSave={onSave} onClose={onClose} />)
+    renderModal(
+      <KindleEmailModal currentEmail="old@kindle.com" onSave={onSave} onClose={onClose} />
+    )
 
     await user.type(screen.getByLabelText(/send-to-kindle address/i), 'x')
     await user.click(screen.getByRole('button', { name: /cancel/i }))
@@ -93,7 +123,7 @@ describe('KindleEmailModal', () => {
   })
 
   it('is a real dialog, labelled by its own heading', () => {
-    render(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />)
+    renderModal(<KindleEmailModal currentEmail={null} onSave={vi.fn()} onClose={vi.fn()} />)
 
     expect(screen.getByRole('dialog', { name: /kindle email/i })).toBeInTheDocument()
   })

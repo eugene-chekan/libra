@@ -206,9 +206,13 @@ Closes on outside `pointerdown`, on Escape, and on selecting a row.
 **Kindle Email modal** — 400px wide, otherwise the Manage Tags shell. Heading
 "Kindle Email" (22px serif). One 42px field, label "Send-to-Kindle address",
 placeholder `you_a1b2c3@kindle.com`, prefilled from `kindle_email`. Helper
-line at 11px `textLight`: "Add libra's sender address to your Approved
-Personal Document E-mail list, or Amazon will reject the delivery." Footer:
-Cancel and Save. Writes `PATCH /users/{self}`.
+line at 11px `textLight`: "Add **books@example.com** to your Approved
+Personal Document E-mail list, or Amazon will reject the delivery." The
+address is `kindle_sender` from `GET /auth/me`, fetched when the modal opens,
+in bold `text` so the reader can copy it. Until it arrives the line says
+"libra's sender address". When the server has no mail account
+(`kindle_sender` is null), the line says libra cannot send books yet and to
+ask the admin. Footer: Cancel and Save. Writes `PATCH /users/{self}`.
 
 That helper line is not decoration — it is the single most common reason a
 delivery silently fails, and it was learned the hard way during Phase 1.
