@@ -239,7 +239,7 @@ def test_an_smtp_rejection_does_not_leak_the_password(
     monkeypatch.setattr(smtplib, "SMTP", ExplodingSMTP)
 
     with pytest.raises(SendFailedError) as caught:
-        send_message(EmailMessage(), load(session).smtp_account(smtp_settings))
+        send_message(EmailMessage(), load(session).mail_account(smtp_settings))
 
     assert SMTP_PASSWORD not in str(caught.value)
     assert smtp_settings.smtp_username not in str(caught.value)

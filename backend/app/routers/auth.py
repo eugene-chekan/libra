@@ -61,7 +61,7 @@ def read_current_user(
     settings: Settings = Depends(get_settings),
 ) -> CurrentUserRead:
     """The caller, plus the one piece of server config they need."""
-    account = instance_settings.load(session).smtp_account(settings)
+    account = instance_settings.load(session).mail_account(settings)
     return CurrentUserRead(
         **user.model_dump(include=set(UserRead.model_fields)),
         kindle_sender=account.from_address if account is not None else None,

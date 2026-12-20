@@ -15,10 +15,11 @@ from app.config import Settings, get_settings
 from app.db import get_engine, init_db
 from app.instance_settings import (
     DEFAULTS,
+    EMAIL_PROVIDER,
     LIBRARIAN_ENABLED,
     LLM_API_KEY,
     LLM_MODEL,
-    SMTP_FIELDS,
+    MAIL_FIELDS,
     SMTP_FROM,
     SMTP_HOST,
     SMTP_PASSWORD,
@@ -46,8 +47,11 @@ DEFAULT_READ = {
     "smtp_password_set": False,
     "smtp_from": None,
     "smtp_starttls": Settings.model_fields[SMTP_STARTTLS].default,
-    "smtp_sources": dict.fromkeys(SMTP_FIELDS),
-    "smtp_configured": False,
+    "email_provider": Settings.model_fields[EMAIL_PROVIDER].default,
+    "resend_api_key_set": False,
+    "resend_from": None,
+    "mail_sources": dict.fromkeys(MAIL_FIELDS),
+    "mail_configured": False,
 }
 
 

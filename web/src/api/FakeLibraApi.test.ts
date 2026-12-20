@@ -621,7 +621,7 @@ describe('FakeLibraApi settings', () => {
   it('takes each field from the environment until that field is saved', async () => {
     const api = asAdmin({
       kindleSender: 'env@example.com',
-      environmentSmtp: { host: 'smtp.env.example', password: 'env-secret' },
+      environmentMail: { host: 'smtp.env.example', password: 'env-secret' },
     })
 
     const saved = await api.updateSettings({ smtp_host: 'mail.example.com' })
@@ -630,9 +630,9 @@ describe('FakeLibraApi settings', () => {
       smtp_host: 'mail.example.com',
       smtp_from: 'env@example.com',
       smtp_password_set: true,
-      smtp_configured: true,
+      mail_configured: true,
     })
-    expect(saved.smtp_sources).toMatchObject({
+    expect(saved.mail_sources).toMatchObject({
       smtp_host: 'settings',
       smtp_from: 'environment',
       smtp_password: 'environment',
@@ -647,7 +647,7 @@ describe('FakeLibraApi settings', () => {
     const saved = await api.updateSettings({ smtp_from: null })
 
     expect(saved.smtp_from).toBe('env@example.com')
-    expect(saved.smtp_sources.smtp_from).toBe('environment')
+    expect(saved.mail_sources.smtp_from).toBe('environment')
     expect((await api.me()).kindle_sender).toBe('env@example.com')
   })
 
@@ -658,10 +658,10 @@ describe('FakeLibraApi settings', () => {
       smtp_host: null,
       smtp_from: null,
       smtp_password_set: false,
-      smtp_configured: false,
+      mail_configured: false,
     })
     await none.updateSettings({ smtp_host: 'mail.example.com' })
-    expect((await none.getSettings()).smtp_configured).toBe(false)
+    expect((await none.getSettings()).mail_configured).toBe(false)
   })
 
   it('never sends the password back, only whether one is saved', async () => {
@@ -672,6 +672,60 @@ describe('FakeLibraApi settings', () => {
     expect(saved.smtp_password_set).toBe(true)
     expect(JSON.stringify(saved)).not.toContain('secret')
     expect((await api.updateSettings({ smtp_password: '' })).smtp_password_set).toBe(false)
+  })
+
+  it('sends through Resend once it has a key and a sender, and tells readers that sender', async () => {
+    const api = asAdmin({ kindleSender: 'env@example.com' })
+
+    const saved = await api.updateSettings({
+      email_provider: 'resend',
+      resend_api_key: 're_secret',
+      resend_from: 'libra@mylibra.net',
+    })
+
+    expect(saved).toMatchObject({
+      email_provider: 'resend',
+      resend_api_key_set: true,
+      resend_from: 'libra@mylibra.net',
+      mail_configured: true,
+    })
+    expect(JSON.stringify(saved)).not.toContain('re_secret')
+    expect((await api.me()).kindle_sender).toBe('libra@mylibra.net')
+    await api.sendTestEmail('admin@example.com')
+    expect(api.testEmails).toEqual([{ to: 'admin@example.com', from: 'libra@mylibra.net' }])
+  })
+
+  it('has no account with Resend chosen and no key', async () => {
+    const api = asAdmin({ kindleSender: 'env@example.com' })
+
+    const saved = await api.updateSettings({
+      email_provider: 'resend',
+      resend_from: 'libra@mylibra.net',
+    })
+
+    expect(saved.mail_configured).toBe(false)
+    expect((await api.me()).kindle_sender).toBeNull()
+  })
+
+  it('keeps the SMTP fields when the provider switches back', async () => {
+    const api = asAdmin({ settings: STORED })
+
+    await api.updateSettings({ email_provider: 'resend' })
+    const back = await api.updateSettings({ email_provider: 'smtp' })
+
+    expect(back).toMatchObject({ smtp_host: 'mail.example.com', mail_configured: true })
+  })
+
+  it('refuses a provider it does not know, and a Resend sender that is not an address', async () => {
+    const api = asAdmin()
+
+    await expect(api.updateSettings({ email_provider: 'sendgrid' as never })).rejects.toMatchObject(
+      { status: 422 }
+    )
+    await expect(api.updateSettings({ resend_from: 'nobody' })).rejects.toMatchObject({
+      status: 422,
+    })
+    expect((await api.getSettings()).email_provider).toBe('smtp')
   })
 
   it('stores none of a change when one value is refused', async () => {

@@ -238,21 +238,27 @@ export interface MaintenanceReport {
 }
 
 /** Where one mail field in use comes from: saved on the admin page, or the environment. */
-export type SmtpSource = 'settings' | 'environment'
+export type MailSource = 'settings' | 'environment'
+
+/** How the server sends email: a mail server, or Resend's web API. */
+export type EmailProvider = 'smtp' | 'resend'
 
 /** Where each mail field in use comes from; null when neither sets it, so its default applies. */
-export interface SmtpSources {
-  smtp_host: SmtpSource | null
-  smtp_port: SmtpSource | null
-  smtp_username: SmtpSource | null
-  smtp_password: SmtpSource | null
-  smtp_from: SmtpSource | null
-  smtp_starttls: SmtpSource | null
+export interface MailSources {
+  smtp_host: MailSource | null
+  smtp_port: MailSource | null
+  smtp_username: MailSource | null
+  smtp_password: MailSource | null
+  smtp_from: MailSource | null
+  smtp_starttls: MailSource | null
+  email_provider: MailSource | null
+  resend_api_key: MailSource | null
+  resend_from: MailSource | null
 }
 
 /**
  * `GET /api/settings` — the server settings as an admin sees them. A secret shows only `_set`.
- * The `smtp_` fields are the values in use, each saved on the page or from the environment.
+ * The mail fields are the values in use, each saved on the page or from the environment.
  */
 export interface InstanceSettings {
   librarian_enabled: boolean
@@ -264,13 +270,16 @@ export interface InstanceSettings {
   smtp_password_set: boolean
   smtp_from: string | null
   smtp_starttls: boolean
-  smtp_sources: SmtpSources
-  /** Whether Send to Kindle can send: a mail server and a sender address are set. */
-  smtp_configured: boolean
+  email_provider: EmailProvider
+  resend_api_key_set: boolean
+  resend_from: string | null
+  mail_sources: MailSources
+  /** Whether Send to Kindle can send: the chosen provider has what it needs. */
+  mail_configured: boolean
 }
 
 /**
- * A change for `PATCH /api/settings`. A secret set to null or '' is removed. An `smtp_` field set
+ * A change for `PATCH /api/settings`. A secret set to null or '' is removed. A mail field set
  * to null is removed, so its environment value is used again.
  */
 export interface SettingsPatch {
@@ -283,6 +292,9 @@ export interface SettingsPatch {
   smtp_password?: string | null
   smtp_from?: string | null
   smtp_starttls?: boolean | null
+  email_provider?: EmailProvider | null
+  resend_api_key?: string | null
+  resend_from?: string | null
 }
 
 /** `POST /api/settings/test-email` — the mail server took the test email. */

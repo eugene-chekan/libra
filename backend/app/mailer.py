@@ -1,8 +1,11 @@
-"""Message construction and SMTP transport."""
+"""Message construction, and sending through SMTP or Resend's HTTPS API."""
 
+import base64
 import smtplib
 from dataclasses import dataclass, field
 from email.message import EmailMessage
+
+import httpx2 as httpx
 
 from app.logging_config import get_logger
 
@@ -28,6 +31,20 @@ class SmtpAccount:
     from_address: str
     starttls: bool
     timeout_seconds: int
+
+
+@dataclass(frozen=True)
+class ResendAccount:
+    """The Resend account the server sends from (docs/specs/resend-email.md)."""
+
+    api_key: str = field(repr=False)
+    from_address: str
+    timeout_seconds: int
+
+
+MailAccount = SmtpAccount | ResendAccount
+
+RESEND_URL = "https://api.resend.com/emails"
 
 
 class SendFailedError(RuntimeError):
@@ -84,16 +101,52 @@ def build_test_message(*, to_address: str, from_address: str) -> EmailMessage:
     return message
 
 
-def send_message(message: EmailMessage, account: SmtpAccount) -> None:
-    """Hand a message to the mail server of `account`.
+def resend_payload(message: EmailMessage) -> dict:
+    """The JSON body for Resend's send API, from a message that `build_message` made.
+
+    Args:
+        message: The message, with a plain text body and any attachments.
+
+    Returns:
+        `from`, `to`, `subject` and `text`, and `attachments` in base64 when there are any.
+    """
+    payload: dict = {
+        "from": message["From"],
+        "to": [message["To"]],
+        "subject": message["Subject"],
+        "text": message.get_body(("plain",)).get_content(),
+    }
+    attachments = [
+        {
+            "filename": part.get_filename(),
+            "content": base64.b64encode(part.get_payload(decode=True)).decode("ascii"),
+        }
+        for part in message.iter_attachments()
+    ]
+    if attachments:
+        payload["attachments"] = attachments
+    return payload
+
+
+def send_message(
+    message: EmailMessage,
+    account: MailAccount,
+    *,
+    transport: httpx.BaseTransport | None = None,
+) -> None:
+    """Hand a message to the mail server or to Resend, by the type of `account`.
 
     Args:
         message: What `build_message` or `build_test_message` produced.
-        account: SMTP host, port, credentials and timeout.
+        account: An SMTP or a Resend account.
+        transport: Tests only: what answers in place of Resend.
 
     Raises:
-        SendFailedError: The mail server refused it.
+        SendFailedError: The mail server or Resend refused it, or could not be reached.
     """
+    if isinstance(account, ResendAccount):
+        _send_with_resend(message, account, transport)
+        return
     try:
         with smtplib.SMTP(account.host, account.port, timeout=account.timeout_seconds) as smtp:
             if account.starttls:
@@ -107,6 +160,29 @@ def send_message(message: EmailMessage, account: SmtpAccount) -> None:
     except (smtplib.SMTPException, OSError) as exc:
         log.error("SMTP delivery failed: %s", exc)
         raise SendFailedError("The mail server could not be reached") from exc
+
+
+def _send_with_resend(
+    message: EmailMessage, account: ResendAccount, transport: httpx.BaseTransport | None
+) -> None:
+    try:
+        with httpx.Client(timeout=account.timeout_seconds, transport=transport) as client:
+            response = client.post(
+                RESEND_URL,
+                json=resend_payload(message),
+                headers={"Authorization": f"Bearer {account.api_key}"},
+            )
+    except httpx.HTTPError as exc:
+        log.error("Resend could not be reached: %s", type(exc).__name__)
+        raise SendFailedError("Resend could not be reached") from exc
+    if response.is_success:
+        return
+    # Resend's message says what is wrong, but it may repeat the key.
+    reason = response.text[:500].replace(account.api_key, "[key]")
+    log.error("Resend refused the email with %s: %s", response.status_code, reason)
+    if response.status_code in (401, 403):
+        raise SendFailedError("Resend refused the API key or the sender address")
+    raise SendFailedError("Resend could not be reached")
 
 
 def get_mailer():

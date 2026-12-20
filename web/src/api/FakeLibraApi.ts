@@ -12,8 +12,10 @@ import type {
   EmailTest,
   Health,
   InstanceSettings,
+  EmailProvider,
   KindleDelivery,
   MaintenanceReport,
+  MailSource,
   MissingFile,
   Note,
   NoteDraft,
@@ -21,7 +23,6 @@ import type {
   Shelf,
   ShelfCreate,
   ShelfPatch,
-  SmtpSource,
   Tag,
   TagCreate,
   TagPatch,
@@ -150,8 +151,8 @@ interface FakeOptions {
    * is too, unless `environmentSmtp` says otherwise, so a sender alone is a working account.
    */
   kindleSender?: string | null
-  /** The other `LIBRA_SMTP_*` variables. */
-  environmentSmtp?: Partial<FakeEnvironmentSmtp>
+  /** The other mail variables, `LIBRA_SMTP_*`, `LIBRA_EMAIL_PROVIDER` and `LIBRA_RESEND_*`. */
+  environmentMail?: Partial<FakeEnvironmentMail>
   /** The stored settings; a key left out has the server's default. */
   settings?: Partial<FakeStoredSettings>
   books?: FakeBook[]
@@ -198,29 +199,36 @@ export interface FakeStoredSettings {
   smtp_password: string | null
   smtp_from: string | null
   smtp_starttls: boolean | null
+  email_provider: EmailProvider | null
+  resend_api_key: string | null
+  resend_from: string | null
 }
 
-/** The `LIBRA_SMTP_*` variables but `LIBRA_SMTP_FROM`; null is a variable not set. */
-export interface FakeEnvironmentSmtp {
+/** The mail variables but `LIBRA_SMTP_FROM`; null is a variable not set. */
+export interface FakeEnvironmentMail {
   host: string | null
   port: number | null
   username: string | null
   password: string | null
   starttls: boolean | null
+  provider: EmailProvider | null
+  resendApiKey: string | null
+  resendFrom: string | null
 }
 
 /** What the server's `Settings` falls back to for a port or STARTTLS that nothing sets. */
 const SMTP_DEFAULT_PORT = 587
 const SMTP_DEFAULT_STARTTLS = true
+const DEFAULT_PROVIDER: EmailProvider = 'smtp'
 
 /** One mail field in use, and where it comes from. */
-interface SmtpField<T> {
+interface MailField<T> {
   value: T
-  source: SmtpSource | null
+  source: MailSource | null
 }
 
 /** The server's rule for one field: the stored value, else the environment's, else the default. */
-function pickSmtp<T>(stored: T | null, env: T | null, fallback: T): SmtpField<T> {
+function pickMail<T>(stored: T | null, env: T | null, fallback: T): MailField<T> {
   if (stored !== null) return { value: stored, source: 'settings' }
   if (env !== null && env !== '') return { value: env, source: 'environment' }
   return { value: fallback, source: null }
@@ -237,6 +245,9 @@ const DEFAULT_SETTINGS: FakeStoredSettings = {
   smtp_password: null,
   smtp_from: null,
   smtp_starttls: null,
+  email_provider: null,
+  resend_api_key: null,
+  resend_from: null,
 }
 
 /** Trimmed, and empty means not set: the server's rule for the mail server and the username. */
@@ -261,6 +272,12 @@ function settingsRefusals(next: FakeStoredSettings): string[] {
   }
   if (next.smtp_from !== null && checkKindleEmail(next.smtp_from) !== null) {
     reasons.push('smtp_from (is not an e-mail address)')
+  }
+  if (next.email_provider !== null && !['smtp', 'resend'].includes(next.email_provider)) {
+    reasons.push("email_provider (Input should be 'smtp' or 'resend')")
+  }
+  if (next.resend_from !== null && checkKindleEmail(next.resend_from) !== null) {
+    reasons.push('resend_from (is not an e-mail address)')
   }
   return reasons
 }
@@ -307,7 +324,7 @@ export class FakeLibraApi implements LibraApi {
   readonly users: FakeUser[]
   /** The environment's mail account, by its sender; see `FakeOptions.kindleSender`. */
   private readonly environmentSender: string | null
-  private readonly environmentSmtp: FakeEnvironmentSmtp
+  private readonly environmentMail: FakeEnvironmentMail
   /** Settable mid-test, as an admin on another tab would change them. */
   settings: FakeStoredSettings
   /** Every test email the mail server took, in order. */
@@ -344,7 +361,7 @@ export class FakeLibraApi implements LibraApi {
     users = [],
     signedInAs = null,
     kindleSender = null,
-    environmentSmtp = {},
+    environmentMail = {},
     settings = {},
     books = [],
     tags = [],
@@ -363,13 +380,16 @@ export class FakeLibraApi implements LibraApi {
     this.users = users
     this.signedInId = signedInAs?.id ?? null
     this.environmentSender = kindleSender
-    this.environmentSmtp = {
+    this.environmentMail = {
       host: kindleSender !== null ? 'smtp.environment.example' : null,
       port: null,
       username: null,
       password: null,
       starttls: null,
-      ...environmentSmtp,
+      provider: null,
+      resendApiKey: null,
+      resendFrom: null,
+      ...environmentMail,
     }
     this.settings = { ...DEFAULT_SETTINGS, ...settings }
     this.books = books
@@ -451,8 +471,10 @@ export class FakeLibraApi implements LibraApi {
     next.smtp_host = optionalText(next.smtp_host)
     next.smtp_username = optionalText(next.smtp_username)
     next.smtp_from = optionalText(next.smtp_from)
+    next.resend_from = optionalText(next.resend_from)
     next.llm_api_key = next.llm_api_key || null
     next.smtp_password = next.smtp_password || null
+    next.resend_api_key = next.resend_api_key || null
 
     const reasons = settingsRefusals(next)
     if (reasons.length > 0) throw new ApiError(422, `refused value for: ${reasons.join(', ')}`)
@@ -467,7 +489,7 @@ export class FakeLibraApi implements LibraApi {
 
     const address = to.trim()
     if (!address || checkKindleEmail(address) !== null) throw new ApiError(422, FIELD_CHECK_FAILED)
-    const sender = this.smtpSender()
+    const sender = this.mailSender()
     if (sender === null) throw new ApiError(503, 'No mail account is set on this server')
     if (this.kindleFailure !== null) throw new ApiError(502, this.kindleFailure)
 
@@ -500,7 +522,7 @@ export class FakeLibraApi implements LibraApi {
   async me(): Promise<CurrentUser> {
     this.calls.push('me')
     const user = this.requireSession()
-    return { ...publicUser(user), kindle_sender: this.smtpSender() }
+    return { ...publicUser(user), kindle_sender: this.mailSender() }
   }
 
   /**
@@ -939,7 +961,7 @@ export class FakeLibraApi implements LibraApi {
     this.calls.push(`sendToKindle:${id}`)
     const caller = this.requireSession()
 
-    if (this.smtpSender() === null) {
+    if (this.mailSender() === null) {
       throw new ApiError(503, 'Kindle delivery is not configured on this server')
     }
 
@@ -1002,27 +1024,35 @@ export class FakeLibraApi implements LibraApi {
   }
 
   /** Each mail field in use, as the server picks it: saved here, else the environment's. */
-  private smtpFields() {
+  private mailFields() {
     const stored = this.settings
-    const env = this.environmentSmtp
+    const env = this.environmentMail
     return {
-      smtp_host: pickSmtp(stored.smtp_host, env.host, null),
-      smtp_port: pickSmtp(stored.smtp_port, env.port, SMTP_DEFAULT_PORT),
-      smtp_username: pickSmtp(stored.smtp_username, env.username, null),
-      smtp_password: pickSmtp(stored.smtp_password, env.password, null),
-      smtp_from: pickSmtp(stored.smtp_from, this.environmentSender, null),
-      smtp_starttls: pickSmtp(stored.smtp_starttls, env.starttls, SMTP_DEFAULT_STARTTLS),
+      smtp_host: pickMail(stored.smtp_host, env.host, null),
+      smtp_port: pickMail(stored.smtp_port, env.port, SMTP_DEFAULT_PORT),
+      smtp_username: pickMail(stored.smtp_username, env.username, null),
+      smtp_password: pickMail(stored.smtp_password, env.password, null),
+      smtp_from: pickMail(stored.smtp_from, this.environmentSender, null),
+      smtp_starttls: pickMail(stored.smtp_starttls, env.starttls, SMTP_DEFAULT_STARTTLS),
+      email_provider: pickMail(stored.email_provider, env.provider, DEFAULT_PROVIDER),
+      resend_api_key: pickMail(stored.resend_api_key, env.resendApiKey, null),
+      resend_from: pickMail(stored.resend_from, env.resendFrom, null),
     }
   }
 
-  /** The sender of the account in use, or null when no server or no sender is set anywhere. */
-  private smtpSender(): string | null {
-    const { smtp_host, smtp_from } = this.smtpFields()
-    return smtp_host.value && smtp_from.value ? smtp_from.value : null
+  /** The sender of the account in use, or null when the chosen provider lacks what it needs. */
+  private mailSender(): string | null {
+    const fields = this.mailFields()
+    if (fields.email_provider.value === 'resend') {
+      return fields.resend_api_key.value && fields.resend_from.value
+        ? fields.resend_from.value
+        : null
+    }
+    return fields.smtp_host.value && fields.smtp_from.value ? fields.smtp_from.value : null
   }
 
   private readSettings(): InstanceSettings {
-    const fields = this.smtpFields()
+    const fields = this.mailFields()
     return {
       librarian_enabled: this.settings.librarian_enabled,
       llm_model: this.settings.llm_model,
@@ -1033,15 +1063,21 @@ export class FakeLibraApi implements LibraApi {
       smtp_password_set: Boolean(fields.smtp_password.value),
       smtp_from: fields.smtp_from.value,
       smtp_starttls: fields.smtp_starttls.value,
-      smtp_sources: {
+      email_provider: fields.email_provider.value,
+      resend_api_key_set: Boolean(fields.resend_api_key.value),
+      resend_from: fields.resend_from.value,
+      mail_sources: {
         smtp_host: fields.smtp_host.source,
         smtp_port: fields.smtp_port.source,
         smtp_username: fields.smtp_username.source,
         smtp_password: fields.smtp_password.source,
         smtp_from: fields.smtp_from.source,
         smtp_starttls: fields.smtp_starttls.source,
+        email_provider: fields.email_provider.source,
+        resend_api_key: fields.resend_api_key.source,
+        resend_from: fields.resend_from.source,
       },
-      smtp_configured: this.smtpSender() !== null,
+      mail_configured: this.mailSender() !== null,
     }
   }
 

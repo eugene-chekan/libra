@@ -37,7 +37,7 @@ const SAVED = {
 /** The `LIBRA_SMTP_*` variables; `kindleSender` is `LIBRA_SMTP_FROM`. */
 const ENV = {
   kindleSender: 'env@example.com',
-  environmentSmtp: {
+  environmentMail: {
     host: 'smtp.env.example',
     port: 2525,
     username: 'env-user',
@@ -228,5 +228,71 @@ describe('AdminSettingsScreen', () => {
     expect(
       screen.getByText('Save your changes first. The test uses the saved values.')
     ).toBeInTheDocument()
+  })
+
+  it('shows only the fields of the provider chosen', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+
+    await user.click(await screen.findByRole('radio', { name: 'Resend' }))
+
+    expect(screen.getByLabelText('API key')).toHaveValue('')
+    expect(screen.getByLabelText('Sender address')).toHaveValue('')
+    expect(screen.queryByLabelText('Mail server')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Send with' })).toBeInTheDocument()
+  })
+
+  it('saves Resend with its own fields only, and never shows the key again', async () => {
+    const user = userEvent.setup()
+    const api = renderScreen()
+
+    await user.click(await screen.findByRole('radio', { name: 'Resend' }))
+    await user.type(screen.getByLabelText('API key'), 're_secret')
+    await user.type(screen.getByLabelText('Sender address'), 'libra@mylibra.net')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(api.settings).toMatchObject({
+      email_provider: 'resend',
+      resend_api_key: 're_secret',
+      resend_from: 'libra@mylibra.net',
+      smtp_host: null,
+      smtp_from: null,
+    })
+    expect(screen.getByLabelText('API key')).toHaveValue('')
+    expect(screen.getByLabelText('API key')).toHaveAccessibleDescription(
+      'Saved here. Leave this empty to keep it.'
+    )
+    expect(screen.getByText(/Send to Kindle is on/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send test email' })).toBeEnabled()
+  })
+
+  it('switches back to SMTP with the SMTP account as it was', async () => {
+    const user = userEvent.setup()
+    const api = renderScreen({
+      settings: { ...SAVED, email_provider: 'resend', resend_from: 'libra@mylibra.net' },
+    })
+
+    await user.click(await screen.findByRole('radio', { name: 'SMTP' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(api.settings).toMatchObject({ email_provider: 'smtp', resend_from: 'libra@mylibra.net' })
+    expect(screen.getByLabelText('Mail server')).toHaveValue('mail.example.com')
+  })
+
+  it('takes the provider back to the environment with its own button', async () => {
+    const user = userEvent.setup()
+    const api = renderScreen({ settings: { email_provider: 'resend' } })
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Use the environment for Send with' })
+    )
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Send with is no longer saved here.'
+    )
+    expect(api.settings.email_provider).toBeNull()
+    expect(screen.getByRole('radio', { name: 'SMTP' })).toBeChecked()
   })
 })

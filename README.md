@@ -166,7 +166,10 @@ file in `backend/`):
 | `LIBRA_SMTP_PASSWORD` | — | Mail account password; never commit it |
 | `LIBRA_SMTP_FROM` | — | Sender address; **every user must approve this one** |
 | `LIBRA_SMTP_STARTTLS` | `true` | Upgrade the connection to TLS before the login |
-| `LIBRA_SMTP_TIMEOUT_SECONDS` | `30` | How long to wait for the mail server |
+| `LIBRA_SMTP_TIMEOUT_SECONDS` | `30` | How long to wait for the mail server, or for Resend |
+| `LIBRA_EMAIL_PROVIDER` | `smtp` | How to send email: `smtp`, or `resend` (Resend's web API, for hosts that block SMTP) |
+| `LIBRA_RESEND_API_KEY` | — | Resend API key; never commit it |
+| `LIBRA_RESEND_FROM` | — | Resend sender address, on a domain verified in Resend; **every user must approve this one** |
 | `LIBRA_KINDLE_MAX_ATTACHMENT_BYTES` | `52428800` (50 MB) | Amazon's attachment ceiling |
 
 ## Project structure
@@ -412,13 +415,26 @@ a runtime error later.
 
 ### Kindle delivery
 
-Setup has two halves: SMTP is configured **once for the whole server**, and
+Setup has two halves: email is configured **once for the whole server**, and
 then **each user approves the sender address on their own Amazon account**.
 libra cannot do the second half for anyone — Amazon exposes no API for it.
 
-**1. Configure SMTP (server admin, once)**
+**1. Configure email (server admin, once)**
 
-There are two ways, and they can be mixed:
+libra sends email in one of two ways. Pick it under **Send with** on
+**Admin → Settings**, or with `LIBRA_EMAIL_PROVIDER`:
+
+- **SMTP**, a mail server, such as a Gmail account with an app password.
+- **Resend**, a web service that sends email over HTTPS. Use it when your
+  host blocks SMTP: Railway does on its Free, Trial and Hobby plans. Resend
+  needs a domain you own. Add the domain in Resend, copy the DNS records it
+  gives into your DNS provider, and make an API key that can only send. Then
+  pick **Resend** on the admin page, paste the key, and set a sender on that
+  domain, such as `libra@example.com`. Full detail is in
+  [`docs/specs/resend-email.md`](docs/specs/resend-email.md).
+
+The rest of this step describes the SMTP fields. The Resend fields follow the
+same rules. There are two ways, and they can be mixed:
 
 - **On the admin page.** Open **Admin → Settings**, fill in the mail server,
   port, username, password and sender address, and press **Save**. Then
@@ -447,7 +463,7 @@ Amazon accepts personal documents only from addresses on your approved list:
    Preferences → Personal Document Settings** (the exact path moves
    occasionally).
 2. Under **Approved Personal Document E-mail List**, add the sender address
-   (from the admin page, or `LIBRA_SMTP_FROM`).
+   (from the admin page, or `LIBRA_SMTP_FROM` / `LIBRA_RESEND_FROM`).
 3. On the same page, find your device's own **`@kindle.com` address** and set
    it as your Kindle address in libra.
 

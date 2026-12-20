@@ -9,7 +9,7 @@ import {
   useUpdateSettings,
 } from '../admin/useInstanceSettings'
 import { messageFor } from '../api/errors'
-import type { InstanceSettings, SettingsPatch, SmtpSources } from '../api/types'
+import type { EmailProvider, InstanceSettings, MailSources, SettingsPatch } from '../api/types'
 import { checkKindleEmail } from '../widgets/KindleEmailModal'
 import { ErrorBlock } from '../widgets/ErrorBlock'
 import { SkeletonDelay, SkeletonRows } from '../widgets/Skeleton'
@@ -38,15 +38,23 @@ export function AdminSettingsScreen() {
 
 /** The mail form as typed. The port is text, because a number box can hold half-typed input. */
 interface MailForm {
+  provider: EmailProvider
   host: string
   port: string
   username: string
   password: string
   from: string
   starttls: boolean
+  resendKey: string
+  resendFrom: string
 }
 
-type SmtpKey = keyof SmtpSources
+type MailKey = keyof MailSources
+
+const PROVIDERS = [
+  { value: 'smtp', label: 'SMTP' },
+  { value: 'resend', label: 'Resend' },
+] as const satisfies readonly { value: EmailProvider; label: string }[]
 
 /** The text fields: which form value, which setting, and what to say when nothing sets it. */
 const TEXT_FIELDS = [
@@ -54,39 +62,49 @@ const TEXT_FIELDS = [
   { form: 'port', key: 'smtp_port', label: 'Port', unset: 'Not set: the default.' },
   { form: 'username', key: 'smtp_username', label: 'Username', unset: 'Not set: no login.' },
   { form: 'from', key: 'smtp_from', label: 'Sender address', unset: 'Not set.' },
-] as const satisfies readonly { form: keyof MailForm; key: SmtpKey; label: string; unset: string }[]
+] as const satisfies readonly { form: keyof MailForm; key: MailKey; label: string; unset: string }[]
 
 /** `smtp_host` → `LIBRA_SMTP_HOST`. */
-function envName(key: SmtpKey): string {
+function envName(key: MailKey): string {
   return `LIBRA_${key.toUpperCase()}`
 }
 
 /** Where one field's value comes from, in words. */
-function sourceHint(key: SmtpKey, shown: InstanceSettings, unset: string): string {
-  const source = shown.smtp_sources[key]
+function sourceHint(key: MailKey, shown: InstanceSettings, unset: string): string {
+  const source = shown.mail_sources[key]
   if (source === 'settings') return 'Saved here.'
   if (source === 'environment') return `From ${envName(key)}.`
   return unset
 }
 
-function passwordHint(shown: InstanceSettings): string {
-  const source = shown.smtp_sources.smtp_password
+/** The hint under a secret's box. The box itself is always empty: a secret is never sent back. */
+function secretHint(key: 'smtp_password' | 'resend_api_key', shown: InstanceSettings): string {
+  const source = shown.mail_sources[key]
+  const name = key === 'smtp_password' ? 'password' : 'API key'
   if (source === 'settings') return 'Saved here. Leave this empty to keep it.'
   if (source === 'environment') {
-    return 'Set in LIBRA_SMTP_PASSWORD. Type one to save it here instead.'
+    return `Set in ${envName(key)}. Type one to save it here instead.`
   }
-  return 'No password is set.'
+  return `No ${name} is set.`
+}
+
+/** The sender of the provider in use. */
+function senderOf(shown: InstanceSettings): string {
+  return (shown.email_provider === 'resend' ? shown.resend_from : shown.smtp_from) ?? ''
 }
 
 /** The values in use. The password box always starts empty: the password is never sent back. */
 function formFrom(shown: InstanceSettings): MailForm {
   return {
+    provider: shown.email_provider,
     host: shown.smtp_host ?? '',
     port: String(shown.smtp_port),
     username: shown.smtp_username ?? '',
     password: '',
     from: shown.smtp_from ?? '',
     starttls: shown.smtp_starttls,
+    resendKey: '',
+    resendFrom: shown.resend_from ?? '',
   }
 }
 
@@ -98,6 +116,7 @@ function formFrom(shown: InstanceSettings): MailForm {
 function patchFrom(form: MailForm, shown: InstanceSettings): SettingsPatch {
   const clean = formFrom(shown)
   const patch: SettingsPatch = {}
+  if (form.provider !== clean.provider) patch.email_provider = form.provider
   if (form.host.trim() !== clean.host) patch.smtp_host = form.host.trim() || null
   if (form.port.trim() !== clean.port) {
     patch.smtp_port = form.port.trim() === '' ? null : Number(form.port.trim())
@@ -106,6 +125,10 @@ function patchFrom(form: MailForm, shown: InstanceSettings): SettingsPatch {
   if (form.from.trim() !== clean.from) patch.smtp_from = form.from.trim() || null
   if (form.starttls !== clean.starttls) patch.smtp_starttls = form.starttls
   if (form.password !== '') patch.smtp_password = form.password
+  if (form.resendFrom.trim() !== clean.resendFrom) {
+    patch.resend_from = form.resendFrom.trim() || null
+  }
+  if (form.resendKey !== '') patch.resend_api_key = form.resendKey
   return patch
 }
 
@@ -115,8 +138,10 @@ function checkMailForm(form: MailForm): string | null {
   if (port !== '' && (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)) {
     return 'The port is a whole number from 1 to 65535.'
   }
-  if (form.from.trim() !== '' && checkKindleEmail(form.from) !== null) {
-    return 'The sender is not an e-mail address.'
+  for (const from of [form.from, form.resendFrom]) {
+    if (from.trim() !== '' && checkKindleEmail(from) !== null) {
+      return 'The sender is not an e-mail address.'
+    }
   }
   return null
 }
@@ -128,7 +153,7 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
   const sendTest = useSendTestEmail()
   const { outcome, settled, say } = useActionOutcome<MailAction>()
   const [form, setForm] = useState<MailForm>(() => formFrom(shown))
-  const [testTo, setTestTo] = useState(shown.smtp_from ?? '')
+  const [testTo, setTestTo] = useState(senderOf(shown))
 
   const changed = Object.keys(patchFrom(form, shown)).length > 0
   const set = (field: keyof MailForm) => (value: string | boolean) =>
@@ -151,7 +176,7 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
         setForm((current) =>
           fields ? { ...current, ...Object.fromEntries(fields.map((f) => [f, fresh[f]])) } : fresh
         )
-        setTestTo((current) => current || (next.smtp_from ?? ''))
+        setTestTo((current) => current || senderOf(next))
         done.onSuccess(next)
       },
       onError: done.onError,
@@ -159,20 +184,20 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
   }
 
   /** Removes one saved field, so its environment value (or its default) is used again. */
-  function reset(key: SmtpKey, label: string, field: keyof MailForm) {
+  function reset(key: MailKey, label: string, field: keyof MailForm) {
     store(
       'reset',
       { [key]: null },
       (next) =>
-        next.smtp_sources[key] === 'environment'
+        next.mail_sources[key] === 'environment'
           ? `${label} now comes from ${envName(key)}.`
           : `${label} is no longer saved here.`,
       [field]
     )
   }
 
-  function resetButton(key: SmtpKey, label: string, field: keyof MailForm): ReactNode {
-    if (shown.smtp_sources[key] !== 'settings') return null
+  function resetButton(key: MailKey, label: string, field: keyof MailForm): ReactNode {
+    if (shown.mail_sources[key] !== 'settings') return null
     return (
       <button
         type="button"
@@ -202,15 +227,18 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
       testTo.trim(),
       settled(
         'test',
-        (sent) => `The mail server accepted the email to ${sent.sent_to}. Look for it there.`
+        (sent) =>
+          `${shown.email_provider === 'resend' ? 'Resend' : 'The mail server'} accepted the email to ${sent.sent_to}. Look for it there.`
       )
     )
   }
 
   const testBlocked = changed
     ? 'Save your changes first. The test uses the saved values.'
-    : !shown.smtp_configured
-      ? 'Set a mail server and a sender address first.'
+    : !shown.mail_configured
+      ? shown.email_provider === 'resend'
+        ? 'Set an API key and a sender address first.'
+        : 'Set a mail server and a sender address first.'
       : null
 
   return (
@@ -219,53 +247,101 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
       hint="One mail account sends every book. Every reader must add its sender address to the approved list in their Amazon account, or Amazon drops the email."
     >
       <p className={adminStyles.line}>
-        {shown.smtp_configured
-          ? 'Send to Kindle is on. Each field takes the value saved here, or else its LIBRA_SMTP_ environment variable.'
-          : 'Send to Kindle is off. It needs a mail server and a sender address, saved here or in the LIBRA_SMTP_ environment variables.'}
+        {shown.mail_configured
+          ? 'Send to Kindle is on. Each field takes the value saved here, or else its LIBRA_ environment variable.'
+          : 'Send to Kindle is off. SMTP needs a mail server and a sender address. Resend needs an API key and a sender address. Each one is saved here, or set in its LIBRA_ environment variable.'}
       </p>
 
       <form className={styles.form} onSubmit={save}>
-        {TEXT_FIELDS.map(({ form: field, key, label, unset }) => (
-          <Field
-            key={key}
-            id={key}
-            label={label}
-            value={form[field]}
-            onChange={set(field)}
-            hint={
-              key === 'smtp_from'
-                ? `${sourceHint(key, shown, unset)} Readers approve this address on Amazon.`
-                : sourceHint(key, shown, unset)
-            }
-            action={resetButton(key, label, field)}
-          />
-        ))}
-        <Field
-          id="smtp_password"
-          label="Password"
-          type="password"
-          value={form.password}
-          onChange={set('password')}
-          hint={passwordHint(shown)}
-          action={resetButton('smtp_password', 'Password', 'password')}
-        />
-        <div className={styles.field}>
-          <label className={styles.checkboxRow}>
-            <input
-              type="checkbox"
-              checked={form.starttls}
-              onChange={(event) => set('starttls')(event.target.checked)}
-              aria-describedby="smtp_starttls-hint"
-            />
-            Use STARTTLS (port 587 needs it)
-          </label>
-          <div className={styles.hintRow}>
-            <p id="smtp_starttls-hint" className={styles.fieldHint}>
-              {sourceHint('smtp_starttls', shown, 'Not set: the default.')}
-            </p>
-            {resetButton('smtp_starttls', 'STARTTLS', 'starttls')}
+        <fieldset className={styles.provider} aria-describedby="email_provider-hint">
+          <legend className={styles.label}>Send with</legend>
+          <div className={styles.radioRow}>
+            {PROVIDERS.map(({ value, label }) => (
+              <label key={value} className={styles.checkboxRow}>
+                <input
+                  type="radio"
+                  name="email_provider"
+                  value={value}
+                  checked={form.provider === value}
+                  onChange={() => set('provider')(value)}
+                />
+                {label}
+              </label>
+            ))}
           </div>
-        </div>
+          <div className={styles.hintRow}>
+            <p id="email_provider-hint" className={styles.fieldHint}>
+              {sourceHint('email_provider', shown, 'Not set: the default, SMTP.')}
+            </p>
+            {resetButton('email_provider', 'Send with', 'provider')}
+          </div>
+        </fieldset>
+
+        {form.provider === 'resend' ? (
+          <>
+            <Field
+              id="resend_api_key"
+              label="API key"
+              type="password"
+              value={form.resendKey}
+              onChange={set('resendKey')}
+              hint={secretHint('resend_api_key', shown)}
+              action={resetButton('resend_api_key', 'API key', 'resendKey')}
+            />
+            <Field
+              id="resend_from"
+              label="Sender address"
+              value={form.resendFrom}
+              onChange={set('resendFrom')}
+              hint={`${sourceHint('resend_from', shown, 'Not set.')} It must be on a domain you verified in Resend. Readers approve this address on Amazon.`}
+              action={resetButton('resend_from', 'Sender address', 'resendFrom')}
+            />
+          </>
+        ) : (
+          <>
+            {TEXT_FIELDS.map(({ form: field, key, label, unset }) => (
+              <Field
+                key={key}
+                id={key}
+                label={label}
+                value={form[field]}
+                onChange={set(field)}
+                hint={
+                  key === 'smtp_from'
+                    ? `${sourceHint(key, shown, unset)} Readers approve this address on Amazon.`
+                    : sourceHint(key, shown, unset)
+                }
+                action={resetButton(key, label, field)}
+              />
+            ))}
+            <Field
+              id="smtp_password"
+              label="Password"
+              type="password"
+              value={form.password}
+              onChange={set('password')}
+              hint={secretHint('smtp_password', shown)}
+              action={resetButton('smtp_password', 'Password', 'password')}
+            />
+            <div className={styles.field}>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  checked={form.starttls}
+                  onChange={(event) => set('starttls')(event.target.checked)}
+                  aria-describedby="smtp_starttls-hint"
+                />
+                Use STARTTLS (port 587 needs it)
+              </label>
+              <div className={styles.hintRow}>
+                <p id="smtp_starttls-hint" className={styles.fieldHint}>
+                  {sourceHint('smtp_starttls', shown, 'Not set: the default.')}
+                </p>
+                {resetButton('smtp_starttls', 'STARTTLS', 'starttls')}
+              </div>
+            </div>
+          </>
+        )}
 
         <div className={adminStyles.actionRow}>
           <button
