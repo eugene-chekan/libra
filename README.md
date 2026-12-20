@@ -159,7 +159,9 @@ file in `backend/`):
 | `LIBRA_LOG_FORMAT` | `text` | `json` for one JSON object per log line; the Docker image sets it |
 | `LIBRA_CORS_ORIGINS` | `[]` | Browser origins allowed to call the API, as JSON |
 | `LIBRA_SESSION_TTL_DAYS` | `14` | How long a login lasts |
-| `LIBRA_SESSION_COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
+| `LIBRA_SESSION_COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS. It also turns on HSTS, which tells browsers to use HTTPS only |
+| `LIBRA_CLIENT_IP_HEADER` | — | The header a proxy in front puts the visitor's address in, such as `CF-Connecting-IP`. Set it only behind that proxy |
+| `LIBRA_API_DOCS` | `false` | `true` serves the API docs at `/docs`, `/redoc` and `/openapi.json` |
 | `LIBRA_SMTP_HOST` | — | Mail server for Kindle delivery. Each `LIBRA_SMTP_*` value is used only when the admin page saves none for that field |
 | `LIBRA_SMTP_PORT` | `587` | Mail server port |
 | `LIBRA_SMTP_USERNAME` | — | Mail account username |
@@ -304,6 +306,17 @@ silently.
 e.g. `'["http://localhost:8080"]'`. Cookie auth requires credentialed CORS,
 which the spec forbids combining with a `*` origin — so origins have to be
 enumerated and there is no permissive default.
+
+**Behind a proxy such as Cloudflare?** Set `LIBRA_CLIENT_IP_HEADER` to the
+header the proxy writes the visitor's address in: `CF-Connecting-IP` for
+Cloudflare. Without it, every request seems to come from the proxy. Then the
+log cannot tell visitors apart, and the sign-in limit counts them all as one.
+Any visitor can send that header, so set it only when every request passes
+through the proxy.
+
+**The sign-in limit.** After 10 failed sign-ins from one address, or 20 for
+one username from any address, the server refuses sign-ins for 15 minutes and
+answers `429`. The counts live in memory, so a restart clears them.
 
 ### Instance settings
 
@@ -558,6 +571,7 @@ deprecated its `railway.json`.
    | `LIBRA_DATABASE_URL` | `sqlite:////app/data/libra.db` | The database on the volume |
    | `LIBRA_LIBRARY_DIR` | `/app/data/library` | The books on the same volume |
    | `LIBRA_SESSION_COOKIE_SECURE` | `true` | Railway serves HTTPS |
+   | `LIBRA_CLIENT_IP_HEADER` | `CF-Connecting-IP` | Only when Cloudflare is in front, as on `mylibra.net`: the visitor's real address |
    | `LIBRA_ADMIN_PASSWORD` | a password you choose | Makes the first admin, `admin`, on the first start |
    | `RAILWAY_RUN_UID` | `0` | Railway mounts the volume as root. This starts the container as root, so the entry script can give the volume to `libra`; the server still runs as `libra` |
 

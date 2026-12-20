@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import { ApiProvider } from '../api/ApiProvider'
-import { fakeUser, FakeLibraApi } from '../api/FakeLibraApi'
+import { fakeUser, FakeLibraApi, LOGIN_FAILURE_LIMIT, TOO_MANY_SIGN_INS } from '../api/FakeLibraApi'
 import { routes } from '../routes'
 import { RequireSession } from '../session/RequireSession'
 import { SessionProvider } from '../session/SessionProvider'
@@ -96,6 +96,23 @@ describe('LoginScreen', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument()
     )
+  })
+
+  it('says so when too many sign-ins failed, instead of blaming the password', async () => {
+    const user = userEvent.setup()
+    const api = new FakeLibraApi({
+      users: [fakeUser({ username: 'eugene', password: 'correct-horse' })],
+    })
+    for (let i = 0; i < LOGIN_FAILURE_LIMIT; i++) {
+      await api.login('eugene', 'wrong').catch(() => undefined)
+    }
+    renderApp(api, routes.login)
+
+    await user.type(screen.getByLabelText(/username/i), 'eugene')
+    await user.type(screen.getByLabelText(/^password/i), 'correct-horse')
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(TOO_MANY_SIGN_INS)
   })
 
   it.each([

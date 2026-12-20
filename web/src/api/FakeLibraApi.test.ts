@@ -9,6 +9,8 @@ import {
   fakeTag,
   fakeUser,
   FakeLibraApi,
+  LOGIN_FAILURE_LIMIT,
+  TOO_MANY_SIGN_INS,
   type FakeBook,
 } from './FakeLibraApi'
 import type { Shelf, Tag } from './types'
@@ -1412,5 +1414,28 @@ describe('FakeLibraApi tag writes', () => {
     )
 
     expect(await api.listTags()).toMatchObject([{ editable: false, book_count: 1 }])
+  })
+})
+
+describe('the sign-in limit', () => {
+  it('refuses with 429 after too many failures, even with the right password', async () => {
+    const api = new FakeLibraApi({ users: [fakeUser({ username: 'eugene', password: 'right' })] })
+    for (let i = 0; i < LOGIN_FAILURE_LIMIT; i++) {
+      await expect(api.login('eugene', 'wrong')).rejects.toMatchObject({ status: 401 })
+    }
+
+    await expect(api.login('eugene', 'right')).rejects.toMatchObject({
+      status: 429,
+      message: TOO_MANY_SIGN_INS,
+    })
+  })
+
+  it('lets a sign-in through below the limit', async () => {
+    const api = new FakeLibraApi({ users: [fakeUser({ username: 'eugene', password: 'right' })] })
+    for (let i = 0; i < LOGIN_FAILURE_LIMIT - 1; i++) {
+      await api.login('eugene', 'wrong').catch(() => undefined)
+    }
+
+    await expect(api.login('eugene', 'right')).resolves.toMatchObject({ username: 'eugene' })
   })
 })

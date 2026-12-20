@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
+import { ApiError } from '../api/errors'
 import { routes } from '../routes'
 import { useSession } from '../session/SessionProvider'
 import { Icon } from '../widgets/Icon'
@@ -27,8 +28,9 @@ export function LoginScreen() {
     try {
       await login(username, password)
       navigate(searchParams.get('next') || routes.library, { replace: true })
-    } catch {
-      setError('Incorrect username or password.')
+    } catch (err) {
+      const limited = err instanceof ApiError && err.status === 429
+      setError(limited ? err.message : 'Incorrect username or password.')
       setSubmitting(false)
     }
   }
