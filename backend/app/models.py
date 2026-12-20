@@ -1,8 +1,8 @@
 import re
 from datetime import UTC, datetime
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 
-from pydantic import NaiveDatetime, field_validator
+from pydantic import NaiveDatetime, PlainSerializer, field_validator
 from sqlalchemy import JSON as SA_JSON
 from sqlalchemy import (
     CheckConstraint,
@@ -87,6 +87,17 @@ def utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+def _as_utc(value: datetime) -> str:
+    """A naive time is UTC, as `utcnow` makes it; an aware one is moved to UTC."""
+    aware = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+    return aware.isoformat()
+
+
+# A time in an API answer. It goes out with its zone, `+00:00`: without one, a browser reads it
+# as its own local time.
+UtcDatetime = Annotated[datetime, PlainSerializer(_as_utc, return_type=str, when_used="json")]
+
+
 class BookBase(SQLModel):
     """What every view of a book has in common."""
 
@@ -134,9 +145,9 @@ class BookRead(BookBase):
     rating: int = 0
     progress: float = 0.0
     position: str | None = None
-    started_at: datetime | None = None
-    finished_at: datetime | None = None
-    last_sent_at: datetime | None = None
+    started_at: UtcDatetime | None = None
+    finished_at: UtcDatetime | None = None
+    last_sent_at: UtcDatetime | None = None
 
 
 class BookList(SQLModel):
@@ -381,7 +392,7 @@ class NoteRead(SQLModel):
     book_id: int
     text: str
     page: int | None
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 MessageRole = Literal["user", "librarian"]
@@ -432,7 +443,7 @@ class MessageRead(SQLModel):
     id: int
     role: MessageRole
     content: str
-    created_at: datetime
+    created_at: UtcDatetime
     meta: dict
 
 
@@ -527,7 +538,7 @@ class EmailTestRead(SQLModel):
     """What a test email attempt reports back."""
 
     sent_to: str
-    attempted_at: datetime
+    attempted_at: UtcDatetime
 
 
 class UserCreate(SQLModel):
@@ -551,7 +562,7 @@ class UserRead(SQLModel):
     username: str
     is_admin: bool
     kindle_email: str | None
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class CurrentUserRead(UserRead):
@@ -581,7 +592,7 @@ class KindleDeliveryRead(SQLModel):
 
     book_id: int
     sent_to: str
-    attempted_at: datetime
+    attempted_at: UtcDatetime
 
 
 class OrphanFile(SQLModel):
@@ -589,7 +600,7 @@ class OrphanFile(SQLModel):
 
     name: str
     size_bytes: int
-    modified_at: datetime
+    modified_at: UtcDatetime
 
 
 class MissingFile(SQLModel):

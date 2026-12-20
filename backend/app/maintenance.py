@@ -10,7 +10,7 @@ true, and of sessions that expire and are then never removed by anything.
 """
 
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import func, text
@@ -84,7 +84,7 @@ def report(session: Session, settings: Settings) -> MaintenanceReport:
         OrphanFile(
             name=path.name,
             size_bytes=info.st_size,
-            modified_at=datetime.fromtimestamp(info.st_mtime),
+            modified_at=datetime.fromtimestamp(info.st_mtime, UTC),
         )
         for path, info in files
         if path.name not in stored_names
