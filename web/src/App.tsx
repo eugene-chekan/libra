@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { ApiProvider } from './api/ApiProvider'
@@ -28,6 +28,10 @@ import { AppShell } from './shell/AppShell'
 import { NotFoundScreen } from './screens/screens'
 import { ErrorBoundary } from './widgets/ErrorBoundary'
 
+// Loaded only when someone opens Help: the guide and its Markdown renderer are about an eighth of
+// the client, and no other page needs them.
+const HelpScreen = lazy(() => import('./help/HelpScreen').then((m) => ({ default: m.HelpScreen })))
+
 /** The route table. */
 export function AppRoutes() {
   return (
@@ -41,6 +45,14 @@ export function AppRoutes() {
           <Route path={routes.library} element={<LibraryScreen />} />
           <Route path={routes.book} element={<BookScreen />} />
           <Route path={routes.shelves} element={<ShelvesScreen />} />
+          <Route
+            path={routes.help}
+            element={
+              <Suspense fallback={null}>
+                <HelpScreen />
+              </Suspense>
+            }
+          />
           <Route element={<RequireAdmin />}>
             <Route element={<AdminLayout />}>
               <Route path={routes.admin} element={<Navigate to={routes.adminUsers} replace />} />

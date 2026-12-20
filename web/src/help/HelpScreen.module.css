@@ -1,0 +1,62 @@
+/* The guide is long running text, so it gets a measure a reader can follow, not the full pane. */
+.guide {
+  max-width: 720px;
+  font-family: var(--libra-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--libra-text-mid);
+}
+
+.guide h2 {
+  margin: 32px 0 8px;
+  font-family: var(--libra-serif);
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--libra-text);
+}
+
+.guide h3 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--libra-text);
+}
+
+.guide p,
+.guide ul,
+.guide ol,
+.guide blockquote {
+  margin: 0 0 12px;
+}
+
+.guide ul,
+.guide ol {
+  padding-left: 22px;
+}
+
+.guide li {
+  margin-bottom: 4px;
+}
+
+.guide strong {
+  font-weight: 600;
+  color: var(--libra-text);
+}
+
+.guide code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--libra-accent-lighter);
+  font-size: 13px;
+}
+
+.guide blockquote {
+  padding: 10px 14px;
+  border-left: 3px solid var(--libra-accent);
+  border-radius: var(--libra-radius);
+  background: var(--libra-card);
+}
+
+.guide blockquote p:last-child {
+  margin-bottom: 0;
+}

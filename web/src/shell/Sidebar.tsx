@@ -79,6 +79,11 @@ export function Sidebar() {
               </NavLink>
             </Named>
           )}
+          <Named label="Help" collapsed={collapsed}>
+            <NavLink to={routes.help} className={row}>
+              <RowFace icon="help-circle" label="Help" collapsed={collapsed} />
+            </NavLink>
+          </Named>
         </div>
 
         {/* A shelf called "Finished 2026" does not reduce to an icon, so collapsed these are

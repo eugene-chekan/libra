@@ -166,6 +166,12 @@ describe('Sidebar', () => {
     )
   })
 
+  it('offers Help to every reader, pointing at the guide', () => {
+    renderAt(routes.library)
+
+    expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', routes.help)
+  })
+
   it('does not show Admin for a reader who is not one', async () => {
     renderAt(routes.library)
 

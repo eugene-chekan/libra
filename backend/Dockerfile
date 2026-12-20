@@ -24,6 +24,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+# The client reads the user guide from ../docs while it builds.
+COPY docs/user-guide.md /docs/user-guide.md
 RUN npm run build
 
 # 2. The wheel. It is plain Python, so the build machine builds it too. The
@@ -83,7 +85,7 @@ ENTRYPOINT ["docker-entrypoint.sh"]
 # The container starts as `libra`, and so does `docker exec`. A host that
 # mounts volumes as root, such as Railway, starts it as root instead
 # (RAILWAY_RUN_UID=0): then the entry script gives the volume to `libra` and
-# drops root before the server starts. See the README, "Docker".
+# drops root before the server starts. See docs/self-hosting.md, "Running with Docker".
 USER libra
 
 # Which commit this image was built from, for /health to report. The build

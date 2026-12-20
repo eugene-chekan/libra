@@ -6,6 +6,8 @@
 .claude
 .run
 docs
+# The client builds the user guide into its pages, so this one file goes in.
+!docs/user-guide.md
 
 **/__pycache__
 **/*.py[cod]
