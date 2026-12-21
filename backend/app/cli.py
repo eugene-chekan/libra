@@ -9,13 +9,13 @@ from datetime import date
 from pathlib import Path
 
 from sqlalchemy import inspect
-from sqlmodel import Session, select
+from sqlmodel import Session, col, delete, select
 
 from app import instance_settings
-from app.auth import hash_password, normalise_username
+from app.auth import get_user_by_username, hash_password, normalise_username
 from app.config import get_settings
 from app.db import get_engine, run_migrations
-from app.models import User
+from app.models import User, UserSession
 from rag.corpus import (
     MAX_GENRE_GAP,
     CorpusBook,
@@ -41,10 +41,18 @@ def _read_password(username: str) -> str:
         return from_env
 
     print(f"Creating the first account: {username!r}.")
-    password = getpass.getpass(f"Choose a password for {username!r}: ")
+    password = _prompt_twice(f"Choose a password for {username!r}: ")
+    if password is None:
+        raise SystemExit(1)
+    return password
+
+
+def _prompt_twice(prompt: str) -> str | None:
+    """A password typed the same way twice, or None, with the reason on standard error."""
+    password = getpass.getpass(prompt)
     if password != getpass.getpass("Confirm password: "):
         print("Passwords do not match.", file=sys.stderr)
-        raise SystemExit(1)
+        return None
     return password
 
 
@@ -86,6 +94,36 @@ def create_admin(username: str, *, if_missing: bool = False) -> int:
         session.commit()
 
     print(f"Created admin user {username!r}.")
+    return 0
+
+
+def reset_password(username: str) -> int:
+    """Set a new password for an account, and sign it out everywhere."""
+    username = normalise_username(username)
+    run_migrations()
+
+    with Session(get_engine()) as session:
+        user = get_user_by_username(session, username)
+        if user is None:
+            print(f"There is no account {username!r}.", file=sys.stderr)
+            return 1
+
+        if sys.stdin.isatty():
+            password = _prompt_twice(f"New password for {username!r}: ")
+        else:
+            password = sys.stdin.readline().rstrip("\r\n")
+        if password is None:
+            return 1
+        if not password:
+            print("Password must not be empty.", file=sys.stderr)
+            return 1
+
+        user.password_hash = hash_password(password)
+        session.add(user)
+        session.exec(delete(UserSession).where(col(UserSession.user_id) == user.id))
+        session.commit()
+
+    print(f"The password of {username!r} is changed, and the account is signed out everywhere.")
     return 0
 
 
@@ -269,6 +307,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Do nothing (and succeed) if the installation already has any user",
     )
 
+    reset = subcommands.add_parser(
+        "reset-password", help="Set a new password for an account; it is asked for"
+    )
+    reset.add_argument("--username", required=True)
+
     settings = subcommands.add_parser(
         "settings", help="Show the instance settings, or set one (an admin's job)"
     )
@@ -314,6 +357,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "create-admin":
         return create_admin(args.username, if_missing=args.if_missing)
+    if args.command == "reset-password":
+        return reset_password(args.username)
     if args.command == "settings" and args.settings_command == "show":
         return settings_command(None, None)
     if args.command == "settings" and args.settings_command == "set":
