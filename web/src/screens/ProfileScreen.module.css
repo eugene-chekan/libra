@@ -1,0 +1,25 @@
+.title {
+  margin-bottom: 24px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 20px;
+  margin-top: 12px;
+  font-family: var(--libra-sans);
+  font-size: 14px;
+}
+
+.facts dt {
+  color: var(--libra-text-mid);
+}
+
+.facts dd {
+  color: var(--libra-text);
+  overflow-wrap: anywhere;
+}
+
+.submit {
+  margin-top: 14px;
+}

@@ -46,7 +46,9 @@ function useKindleSender(): string | null | undefined {
 }
 
 /** What the reader must do on Amazon's side, naming the sender address once it is known. */
-function SenderHelp({ sender }: { sender: string | null | undefined }) {
+export function SenderHelp() {
+  const sender = useKindleSender()
+
   if (sender === null) {
     return (
       <p className={styles.helper}>
@@ -68,7 +70,6 @@ export function KindleEmailModal({ currentEmail, onSave, onClose }: KindleEmailM
   const [email, setEmail] = useState(currentEmail ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const sender = useKindleSender()
 
   async function handleSave() {
     const problem = checkKindleEmail(email)
@@ -102,7 +103,7 @@ export function KindleEmailModal({ currentEmail, onSave, onClose }: KindleEmailM
           placeholder="you_a1b2c3@kindle.com"
           aria-invalid={error !== null}
         />
-        <SenderHelp sender={sender} />
+        <SenderHelp />
         {error && <ErrorBlock message={error} />}
       </div>
 

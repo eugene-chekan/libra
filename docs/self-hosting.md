@@ -318,7 +318,7 @@ is easy to revoke without disrupting anything else.
 
 Each reader adds the sender address to their approved list on Amazon, and sets their own
 `@kindle.com` address in libra. The [user guide](user-guide.md#send-to-kindle) walks them through
-it. libra shows each reader the sender address in the **Kindle Email** window.
+it. libra shows each reader the sender address on their **Profile** page.
 
 > **Mail from an unapproved address is silently discarded.** No bounce, no
 > error, no notification — Amazon simply drops it. libra can only report that

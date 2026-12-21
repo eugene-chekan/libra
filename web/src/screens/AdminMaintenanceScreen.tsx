@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { AdminSection as Section, Outcome } from '../admin/AdminSection'
-import adminStyles from '../admin/AdminSection.module.css'
-import { useActionOutcome } from '../admin/useActionOutcome'
 import { messageFor } from '../api/errors'
 import type { OrphanFile } from '../api/types'
 import { formatBytes } from '../maintenance/formatBytes'
@@ -15,9 +12,13 @@ import {
 } from '../maintenance/useMaintenance'
 import { bookPath } from '../routes'
 import { ConfirmDialog } from '../widgets/ConfirmDialog'
+import { Count, Counts } from '../widgets/Counts'
 import { ErrorBlock } from '../widgets/ErrorBlock'
 import { Icon } from '../widgets/Icon'
+import { Outcome, Section } from '../widgets/Section'
+import sectionStyles from '../widgets/Section.module.css'
 import { SkeletonDelay, SkeletonRows } from '../widgets/Skeleton'
+import { useActionOutcome } from '../widgets/useActionOutcome'
 import styles from './AdminMaintenanceScreen.module.css'
 
 /**
@@ -57,29 +58,29 @@ export function AdminMaintenanceScreen() {
 
   return (
     <>
-      <dl className={styles.counts}>
+      <Counts>
         <Count label="Books" value={data.books} />
         <Count label="Users" value={data.users} />
         <Count label="Shelves" value={data.shelves} />
         <Count label="Tags" value={data.tags} />
         <Count label="Notes" value={data.notes} />
         <Count label="On disk" value={formatBytes(data.library_bytes)} />
-      </dl>
+      </Counts>
 
       <Section
         title="Expired sessions"
         hint="Signing in creates one; nothing has ever removed them once they lapse. An expired session is already refused, so this only reclaims rows."
       >
-        <p className={adminStyles.line}>
+        <p className={sectionStyles.line}>
           {data.expired_sessions === 0
             ? 'None to clear.'
             : `${data.expired_sessions} ${data.expired_sessions === 1 ? 'session has' : 'sessions have'} expired.`}
         </p>
         {data.expired_sessions > 0 && (
-          <div className={adminStyles.actionRow}>
+          <div className={sectionStyles.actionRow}>
             <button
               type="button"
-              className={adminStyles.action}
+              className={sectionStyles.action}
               disabled={prune.isPending}
               onClick={() =>
                 prune.mutate(
@@ -104,7 +105,7 @@ export function AdminMaintenanceScreen() {
         hint="A crash between writing the file and inserting its row leaves one of these. Nothing points at it, so removing it cannot break anything — but it may be the only copy of a book whose row was lost."
       >
         {data.orphan_files.length === 0 ? (
-          <p className={adminStyles.line}>Nothing loose on disk.</p>
+          <p className={sectionStyles.line}>Nothing loose on disk.</p>
         ) : (
           <ul className={styles.list}>
             {data.orphan_files.map((file) => (
@@ -132,7 +133,7 @@ export function AdminMaintenanceScreen() {
         hint="The other half of the same crash. A reader meets one of these as “this book’s file is missing” when they try to open it."
       >
         {data.missing_files.length === 0 ? (
-          <p className={adminStyles.line}>Every book has its file.</p>
+          <p className={sectionStyles.line}>Every book has its file.</p>
         ) : (
           <ul className={styles.list}>
             {data.missing_files.map((book) => (
@@ -151,10 +152,10 @@ export function AdminMaintenanceScreen() {
         title="Reclaim space"
         hint="SQLite does not shrink its file when rows are deleted. This asks it to."
       >
-        <div className={adminStyles.actionRow}>
+        <div className={sectionStyles.actionRow}>
           <button
             type="button"
-            className={adminStyles.action}
+            className={sectionStyles.action}
             disabled={vacuum.isPending}
             onClick={() =>
               vacuum.mutate(
@@ -187,14 +188,5 @@ export function AdminMaintenanceScreen() {
         />
       )}
     </>
-  )
-}
-
-function Count({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className={styles.count}>
-      <dt className={styles.countLabel}>{label}</dt>
-      <dd className={styles.countValue}>{value}</dd>
-    </div>
   )
 }

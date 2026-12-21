@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import type { User, UserPatch } from '../api/types'
+import { routes } from '../routes'
 import { Icon } from '../widgets/Icon'
 import styles from './UserRow.module.css'
 
@@ -125,18 +127,26 @@ function UserEditor({
         <label htmlFor={adminId}>Administrator</label>
       </div>
 
-      <label className={styles.label} htmlFor={passwordId}>
-        Set new password
-      </label>
-      <input
-        id={passwordId}
-        type="password"
-        className={styles.input}
-        value={newPassword}
-        placeholder="Leave blank to keep the current password"
-        onChange={(event) => setNewPassword(event.target.value)}
-        autoComplete="new-password"
-      />
+      {isSelf ? (
+        <p className={styles.label}>
+          Change your own password on <Link to={routes.profile}>your profile page</Link>.
+        </p>
+      ) : (
+        <>
+          <label className={styles.label} htmlFor={passwordId}>
+            Set new password
+          </label>
+          <input
+            id={passwordId}
+            type="password"
+            className={styles.input}
+            value={newPassword}
+            placeholder="Leave blank to keep the current password"
+            onChange={(event) => setNewPassword(event.target.value)}
+            autoComplete="new-password"
+          />
+        </>
+      )}
 
       <div className={styles.editorFooter}>
         <button type="button" className={styles.cancel} onClick={onCancel}>

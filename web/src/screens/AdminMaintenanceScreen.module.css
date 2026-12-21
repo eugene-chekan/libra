@@ -1,33 +1,3 @@
-/* The counts across the top: what this installation holds, at a glance. */
-.counts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 12px;
-  margin-bottom: 32px;
-}
-
-.count {
-  padding: 14px 16px;
-  background: var(--libra-bg);
-  border-radius: var(--libra-radius);
-}
-
-.countLabel {
-  font-family: var(--libra-sans);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  color: var(--libra-text-light);
-}
-
-.countValue {
-  margin-top: 4px;
-  font-family: var(--libra-serif);
-  font-size: 22px;
-  color: var(--libra-text);
-}
-
 .list {
   list-style: none;
   border: 1px solid var(--libra-border);

@@ -46,6 +46,14 @@ describe('HttpLibraApi', () => {
     expect(init.method).toBe('GET')
   })
 
+  it("reads the caller's own reading numbers", async () => {
+    const numbers = { finished: 2, reading: 1, notes: 3 }
+    fetchMock.mockResolvedValue(jsonResponse(200, numbers))
+
+    expect(await new HttpLibraApi().readingNumbers()).toEqual(numbers)
+    expect(lastFetchCall()[0]).toBe('/api/users/me/reading')
+  })
+
   it('logs in against the right endpoint, with the credentials as JSON', async () => {
     const user = { id: 1, username: 'eugene', is_admin: false, kindle_email: null, created_at: 'x' }
     fetchMock.mockResolvedValue(jsonResponse(200, user))

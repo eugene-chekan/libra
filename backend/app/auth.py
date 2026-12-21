@@ -7,7 +7,7 @@ from datetime import timedelta
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from fastapi import Depends, HTTPException, Request, Response
-from sqlmodel import Session, select
+from sqlmodel import Session, col, delete, select
 
 from app.config import Settings
 from app.db import get_session
@@ -89,6 +89,20 @@ def revoke_session(session: Session, raw_token: str) -> None:
     if stored is not None:
         session.delete(stored)
         session.commit()
+
+
+def end_other_sessions(session: Session, user: User, keep: str | None) -> None:
+    """Sign a user out everywhere but here. The caller commits, with the change that needs it.
+
+    Args:
+        session: Open database session.
+        user: Whose sessions end.
+        keep: The raw token of the session that stays, if any.
+    """
+    ended = delete(UserSession).where(col(UserSession.user_id) == user.id)
+    if keep is not None:
+        ended = ended.where(col(UserSession.token_hash) != _token_hash(keep))
+    session.exec(ended)
 
 
 def resolve_session(session: Session, raw_token: str) -> User | None:

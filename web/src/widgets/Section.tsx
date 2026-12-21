@@ -1,23 +1,23 @@
 import type { ReactNode } from 'react'
 
-import { Icon } from '../widgets/Icon'
-import styles from './AdminSection.module.css'
+import { Icon } from './Icon'
+import styles from './Section.module.css'
 import type { ActionOutcome } from './useActionOutcome'
 
-/** One titled part of an admin tab, with a line that says what it is for. */
-export function AdminSection({
+/** One titled part of a page, with a line that says what it is for. */
+export function Section({
   title,
   hint,
   children,
 }: {
   title: string
-  hint: string
+  hint?: string
   children: ReactNode
 }) {
   return (
     <section className={styles.section}>
       <h2 className={styles.sectionTitle}>{title}</h2>
-      <p className={styles.hint}>{hint}</p>
+      {hint && <p className={styles.hint}>{hint}</p>}
       {children}
     </section>
   )

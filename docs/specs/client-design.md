@@ -195,7 +195,7 @@ full width, 10px gap:
 radius, 4px padding, dropdown shadow, dropdown-enter animation. Rows are
 8px/12px, 13px `text`, 4px radius, `accentLighter` on hover:
 
-1. **Kindle Email…** — opens the Kindle address modal (below).
+1. **Profile** — leads to `/profile` (below).
 2. **Manage Users** — *rendered only when `is_admin`*.
 3. 1px `border` divider, 4px/8px margin.
 4. **Sign Out** — 13px `textLight`, log-out icon at 12px. Calls
@@ -203,7 +203,14 @@ radius, 4px padding, dropdown shadow, dropdown-enter animation. Rows are
 
 Closes on outside `pointerdown`, on Escape, and on selecting a row.
 
-**Kindle Email modal** — 400px wide, otherwise the Manage Tags shell. Heading
+**Profile page** — `/profile`, for every reader. Four sections, in this order:
+Account (username, role, date), Reading (three number tiles: finished, reading
+now, notes), Kindle email, and Password. It shares its sections, form fields and
+number tiles with the admin tabs (`widgets/Section`, `Field`, `Counts`). The
+password form asks for the current password and for the new one twice.
+
+**Kindle Email modal** — opened by "your account" on a book's page, so a reader
+can set the address and send the book without leaving it. 400px wide, otherwise the Manage Tags shell. Heading
 "Kindle Email" (22px serif). One 42px field, label "Send-to-Kindle address",
 placeholder `you_a1b2c3@kindle.com`, prefilled from `kindle_email`. Helper
 line at 11px `textLight`: "Add **books@example.com** to your Approved

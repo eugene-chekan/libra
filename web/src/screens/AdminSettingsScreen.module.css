@@ -1,63 +1,3 @@
-/* The mail form: one field under another, no wider than a line of text needs. */
-.form,
-.testForm {
-  max-width: 480px;
-  margin-top: 16px;
-  padding: 14px;
-  background: var(--libra-bg);
-  border-radius: var(--libra-radius);
-}
-
-.field {
-  margin-bottom: 12px;
-}
-
-.label {
-  display: block;
-  margin-bottom: 4px;
-  font-family: var(--libra-sans);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--libra-text-mid);
-}
-
-.input {
-  width: 100%;
-  height: 36px;
-  padding: 0 12px;
-  font-family: var(--libra-sans);
-  font-size: 13px;
-  color: var(--libra-text);
-  background: var(--libra-card);
-  border: 1px solid var(--libra-border);
-  border-radius: var(--libra-radius);
-  outline: none;
-  transition: border-color var(--libra-t-interactive);
-}
-
-.input:focus {
-  border-color: var(--libra-accent);
-}
-
-.fieldHint {
-  margin-top: 4px;
-  font-family: var(--libra-sans);
-  font-size: 12px;
-  color: var(--libra-text-light);
-}
-
-/* A field's source line, and beside it the button that gives the field back to the environment. */
-.hintRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.hintRow .fieldHint {
-  margin-top: 0;
-}
-
 .reset {
   flex-shrink: 0;
   padding: 2px 8px;
@@ -86,7 +26,7 @@
   border: 0;
 }
 
-.provider .label {
+.provider legend {
   padding: 0;
 }
 
@@ -113,10 +53,6 @@
 
 /* Phone: `PHONE_MAX_WIDTH` in `theme/breakpoints.ts`, which CSS cannot read. */
 @media (max-width: 767px) {
-  .input {
-    height: 44px;
-  }
-
   .reset {
     min-height: 44px;
   }
