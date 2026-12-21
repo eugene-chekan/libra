@@ -12,6 +12,7 @@ import type {
   MaintenanceReport,
   Note,
   NoteDraft,
+  ReadingNumbers,
   Shelf,
   ShelfCreate,
   SettingsPatch,
@@ -44,7 +45,13 @@ export interface LibraApi {
   /** `GET /api/auth/me`. */
   me(): Promise<CurrentUser>
 
-  /** `PATCH /api/users/{id}`. */
+  /** `GET /api/users/me/reading`. */
+  readingNumbers(): Promise<ReadingNumbers>
+
+  /**
+   * `PATCH /api/users/{id}`. A new password signs out the account's other devices, and for your
+   * own account it needs the current one.
+   */
   updateUser(id: number, patch: UserPatch): Promise<User>
 
   /** `GET /api/users`. Admin only. */

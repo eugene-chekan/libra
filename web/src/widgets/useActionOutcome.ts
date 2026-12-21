@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { messageFor } from '../api/errors'
 
-/** What the last action on an admin tab did, and which action it was. */
+/** What the last action on a page did, and which action it was. */
 export interface ActionOutcome<A extends string> {
   action: A
   ok: boolean
@@ -10,7 +10,7 @@ export interface ActionOutcome<A extends string> {
 }
 
 /**
- * One outcome for the whole tab, so only the most recently settled action speaks. `settled` makes
+ * One outcome for the whole page, so only the most recently settled action speaks. `settled` makes
  * the `onSuccess` and `onError` handlers for one mutation; `say` sets an outcome directly.
  */
 export function useActionOutcome<A extends string>() {

@@ -571,8 +571,22 @@ class CurrentUserRead(UserRead):
     kindle_sender: str | None = None
 
 
+class ReadingNumbers(SQLModel):
+    """How much one reader has read and written, for their own profile page."""
+
+    finished: int
+    reading: int
+    notes: int
+
+
 class UserUpdate(SQLModel):
+    """The profile fields to change; a field left out stays as it is.
+
+    `current_password` is needed only to change your own password.
+    """
+
     password: str | None = None
+    current_password: str | None = None
     kindle_email: str | None = None
     is_admin: bool | None = None
 

@@ -1,8 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 
-import { AdminSection, Outcome } from '../admin/AdminSection'
-import adminStyles from '../admin/AdminSection.module.css'
-import { useActionOutcome } from '../admin/useActionOutcome'
 import {
   useInstanceSettings,
   useSendTestEmail,
@@ -12,7 +9,12 @@ import { messageFor } from '../api/errors'
 import type { EmailProvider, InstanceSettings, MailSources, SettingsPatch } from '../api/types'
 import { checkKindleEmail } from '../widgets/KindleEmailModal'
 import { ErrorBlock } from '../widgets/ErrorBlock'
+import { Field } from '../widgets/Field'
+import fieldStyles from '../widgets/Field.module.css'
+import { Outcome, Section } from '../widgets/Section'
+import sectionStyles from '../widgets/Section.module.css'
 import { SkeletonDelay, SkeletonRows } from '../widgets/Skeleton'
+import { useActionOutcome } from '../widgets/useActionOutcome'
 import styles from './AdminSettingsScreen.module.css'
 
 /** `/admin/settings` — the server settings an admin can change while it runs. */
@@ -242,19 +244,19 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
       : null
 
   return (
-    <AdminSection
+    <Section
       title="Send to Kindle email"
       hint="One mail account sends every book. Every reader must add its sender address to the approved list in their Amazon account, or Amazon drops the email."
     >
-      <p className={adminStyles.line}>
+      <p className={sectionStyles.line}>
         {shown.mail_configured
           ? 'Send to Kindle is on. Each field takes the value saved here, or else its LIBRA_ environment variable.'
           : 'Send to Kindle is off. SMTP needs a mail server and a sender address. Resend needs an API key and a sender address. Each one is saved here, or set in its LIBRA_ environment variable.'}
       </p>
 
-      <form className={styles.form} onSubmit={save}>
+      <form className={fieldStyles.form} onSubmit={save}>
         <fieldset className={styles.provider} aria-describedby="email_provider-hint">
-          <legend className={styles.label}>Send with</legend>
+          <legend className={fieldStyles.label}>Send with</legend>
           <div className={styles.radioRow}>
             {PROVIDERS.map(({ value, label }) => (
               <label key={value} className={styles.checkboxRow}>
@@ -269,8 +271,8 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
               </label>
             ))}
           </div>
-          <div className={styles.hintRow}>
-            <p id="email_provider-hint" className={styles.fieldHint}>
+          <div className={fieldStyles.hintRow}>
+            <p id="email_provider-hint" className={fieldStyles.fieldHint}>
               {sourceHint('email_provider', shown, 'Not set: the default, SMTP.')}
             </p>
             {resetButton('email_provider', 'Send with', 'provider')}
@@ -323,7 +325,7 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
               hint={secretHint('smtp_password', shown)}
               action={resetButton('smtp_password', 'Password', 'password')}
             />
-            <div className={styles.field}>
+            <div className={fieldStyles.field}>
               <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
@@ -333,8 +335,8 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
                 />
                 Use STARTTLS (port 587 needs it)
               </label>
-              <div className={styles.hintRow}>
-                <p id="smtp_starttls-hint" className={styles.fieldHint}>
+              <div className={fieldStyles.hintRow}>
+                <p id="smtp_starttls-hint" className={fieldStyles.fieldHint}>
                   {sourceHint('smtp_starttls', shown, 'Not set: the default.')}
                 </p>
                 {resetButton('smtp_starttls', 'STARTTLS', 'starttls')}
@@ -343,10 +345,10 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
           </>
         )}
 
-        <div className={adminStyles.actionRow}>
+        <div className={sectionStyles.actionRow}>
           <button
             type="submit"
-            className={adminStyles.action}
+            className={sectionStyles.action}
             disabled={!changed || update.isPending}
           >
             Save
@@ -356,64 +358,20 @@ function MailSettings({ shown }: { shown: InstanceSettings }) {
         <Outcome action="reset" outcome={outcome} />
       </form>
 
-      <form className={styles.testForm} onSubmit={sendTestEmail}>
+      <form className={fieldStyles.form} onSubmit={sendTestEmail}>
         <Field id="test-to" label="Send a test email to" value={testTo} onChange={setTestTo} />
-        <div className={adminStyles.actionRow}>
+        <div className={sectionStyles.actionRow}>
           <button
             type="submit"
-            className={adminStyles.action}
+            className={sectionStyles.action}
             disabled={testBlocked !== null || testTo.trim() === '' || sendTest.isPending}
           >
             {sendTest.isPending ? 'Sending…' : 'Send test email'}
           </button>
-          {testBlocked && <p className={styles.fieldHint}>{testBlocked}</p>}
+          {testBlocked && <p className={fieldStyles.fieldHint}>{testBlocked}</p>}
         </div>
         <Outcome action="test" outcome={outcome} />
       </form>
-    </AdminSection>
-  )
-}
-
-function Field({
-  id,
-  label,
-  value,
-  onChange,
-  type = 'text',
-  hint,
-  action,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  type?: 'text' | 'password'
-  hint?: string
-  /** A small button beside the hint, such as taking the field back to the environment. */
-  action?: ReactNode
-}) {
-  return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className={styles.input}
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        autoComplete={type === 'password' ? 'new-password' : 'off'}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-      />
-      {hint && (
-        <div className={styles.hintRow}>
-          <p id={`${id}-hint`} className={styles.fieldHint}>
-            {hint}
-          </p>
-          {action}
-        </div>
-      )}
-    </div>
+    </Section>
   )
 }

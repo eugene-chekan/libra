@@ -19,6 +19,7 @@ import { AdminSettingsScreen } from './screens/AdminSettingsScreen'
 import { AdminUsersScreen } from './screens/AdminUsersScreen'
 import { BookScreen } from './screens/BookScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
+import { ProfileScreen } from './screens/ProfileScreen'
 import { ShelvesScreen } from './screens/ShelvesScreen'
 import { LoginScreen } from './screens/LoginScreen'
 import { RequireAdmin } from './session/RequireAdmin'
@@ -45,6 +46,7 @@ export function AppRoutes() {
           <Route path={routes.library} element={<LibraryScreen />} />
           <Route path={routes.book} element={<BookScreen />} />
           <Route path={routes.shelves} element={<ShelvesScreen />} />
+          <Route path={routes.profile} element={<ProfileScreen />} />
           <Route
             path={routes.help}
             element={

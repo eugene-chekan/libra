@@ -1,21 +1,28 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
 from app import library
 from app.auth import (
+    SESSION_COOKIE,
     current_user,
+    end_other_sessions,
     get_user_by_username,
     hash_password,
     normalise_username,
     require_admin,
+    verify_password,
 )
 from app.db import get_session
 from app.logging_config import get_logger
-from app.models import User, UserCreate, UserRead, UserUpdate
+from app.login_throttle import PasswordAttempt
+from app.models import ReadingNumbers, User, UserCreate, UserRead, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 log = get_logger(__name__)
+
+CURRENT_PASSWORD_MISSING = "Enter your current password."
+CURRENT_PASSWORD_WRONG = "The current password is wrong."
 
 
 @router.get("", response_model=list[UserRead])
@@ -59,10 +66,32 @@ def create_user(
     return user
 
 
+def _require_current_password(request: Request, user: User, given: str | None) -> None:
+    """Refuse a new password for your own account without the current one."""
+    if not given:
+        raise HTTPException(status_code=422, detail=CURRENT_PASSWORD_MISSING)
+    attempt = PasswordAttempt(request, user.username)
+    if not verify_password(user.password_hash, given):
+        attempt.failed()
+        # Not a 401: the client reads that as an ended session.
+        raise HTTPException(status_code=422, detail=CURRENT_PASSWORD_WRONG)
+    attempt.succeeded()
+
+
+@router.get("/me/reading", response_model=ReadingNumbers)
+def read_reading_numbers(
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+) -> ReadingNumbers:
+    """How much the caller has read and written."""
+    return library.reading_numbers(session, user)
+
+
 @router.patch("/{user_id}", response_model=UserRead)
 def update_user(
     user_id: int,
     update: UserUpdate,
+    request: Request,
     session: Session = Depends(get_session),
     caller: User = Depends(current_user),
 ) -> User:
@@ -75,6 +104,8 @@ def update_user(
         raise HTTPException(status_code=404, detail="User not found")
 
     fields = update.model_dump(exclude_unset=True)
+    current_password = fields.pop("current_password", None)
+    changed = sorted(fields)
 
     if "is_admin" in fields and not caller.is_admin:
         raise HTTPException(status_code=403, detail="Only an admin can change admin status")
@@ -86,7 +117,12 @@ def update_user(
         password = fields.pop("password")
         if not password:
             raise HTTPException(status_code=422, detail="Password must not be empty")
+        if user.id == caller.id:
+            _require_current_password(request, user, current_password)
         user.password_hash = hash_password(password)
+        # Whoever knew the old password is signed out with it.
+        own_session = request.cookies.get(SESSION_COOKIE) if user.id == caller.id else None
+        end_other_sessions(session, user, keep=own_session)
 
     for key, value in fields.items():
         setattr(user, key, value)
@@ -103,7 +139,7 @@ def update_user(
             "user_id": user.id,
             "by_user_id": caller.id,
             # The names of the fields, never their values: one of them can be a password.
-            "fields": sorted(update.model_dump(exclude_unset=True)),
+            "fields": changed,
         },
     )
     return user

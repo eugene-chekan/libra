@@ -14,6 +14,7 @@ import type {
   MaintenanceReport,
   Note,
   NoteDraft,
+  ReadingNumbers,
   SettingsPatch,
   Shelf,
   ShelfCreate,
@@ -52,6 +53,10 @@ export class HttpLibraApi implements LibraApi {
 
   async me(): Promise<CurrentUser> {
     return this.send<CurrentUser>('GET', '/auth/me')
+  }
+
+  async readingNumbers(): Promise<ReadingNumbers> {
+    return this.send<ReadingNumbers>('GET', '/users/me/reading')
   }
 
   async updateUser(id: number, patch: UserPatch): Promise<User> {
