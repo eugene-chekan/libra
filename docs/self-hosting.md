@@ -115,6 +115,7 @@ deprecated its `railway.json`.
    | `LIBRA_LIBRARY_DIR` | `/app/data/library` | The books on the same volume |
    | `LIBRA_SESSION_COOKIE_SECURE` | `true` | Railway serves HTTPS |
    | `LIBRA_CLIENT_IP_HEADER` | `CF-Connecting-IP` | Only when Cloudflare is in front, as on `mylibra.net`: the visitor's real address |
+   | `LIBRA_PROXY_SECRET` | a long random value | Only when Cloudflare is in front. **Make the Cloudflare rule first**, see [Refusing requests that go around the proxy](#refusing-requests-that-go-around-the-proxy) |
    | `LIBRA_ADMIN_PASSWORD` | a password you choose | Makes the first admin, `admin`, on the first start |
    | `RAILWAY_RUN_UID` | `0` | Railway mounts the volume as root. This starts the container as root, so the entry script can give the volume to `libra`; the server still runs as `libra` |
 
@@ -183,7 +184,32 @@ header the proxy writes the visitor's address in: `CF-Connecting-IP` for
 Cloudflare. Without it, every request seems to come from the proxy. Then the
 log cannot tell visitors apart, and the sign-in limit counts them all as one.
 Any visitor can send that header, so set it only when every request passes
-through the proxy.
+through the proxy, or together with `LIBRA_PROXY_SECRET` (next section).
+
+### Refusing requests that go around the proxy
+
+A visitor can send a request to your host directly, and not through
+Cloudflare. Such a request skips Cloudflare's limits and can carry a false
+address. `LIBRA_PROXY_SECRET` stops this. Cloudflare adds a secret header to
+every request, and the server answers `403` to a request without it. Only
+`/health` answers without the secret, so the host's health check still works.
+
+With no proxy in front, leave it unset. Then nothing is checked.
+
+Do the steps in this order. If the variable comes first, the whole site
+answers `403` until the rule exists.
+
+1. Make a long random value, for example with `openssl rand -hex 32`. Keep it
+   out of the repository.
+2. In Cloudflare, open the domain, then **Rules → Overview → Create rule →
+   Request Header Transform Rule**. Apply it to **all incoming requests**.
+   Choose **Set static**, header name `X-Libra-Proxy-Secret`, and the random
+   value. Deploy it.
+3. On the server, set `LIBRA_PROXY_SECRET` to the same value and restart.
+4. Check it: the site opens as usual. The host's own address, such as
+   `<name>.up.railway.app`, answers `403`.
+
+To turn the check off, remove the variable and restart.
 
 **The sign-in limit.** After 10 failed sign-ins from one address, or 20 for
 one username from any address, the server refuses sign-ins for 15 minutes and
@@ -206,6 +232,7 @@ file in `backend/`):
 | `LIBRA_SESSION_TTL_DAYS` | `14` | How long a login lasts |
 | `LIBRA_SESSION_COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS. It also turns on HSTS, which tells browsers to use HTTPS only |
 | `LIBRA_CLIENT_IP_HEADER` | — | The header a proxy in front puts the visitor's address in, such as `CF-Connecting-IP`. Set it only behind that proxy |
+| `LIBRA_PROXY_SECRET` | — | The value the proxy sends in `X-Libra-Proxy-Secret`. When set, a request without it gets `403`, except `/health`; never commit it |
 | `LIBRA_API_DOCS` | `false` | `true` serves the API docs at `/docs`, `/redoc` and `/openapi.json` |
 | `LIBRA_SMTP_HOST` | — | Mail server for Kindle delivery. Each `LIBRA_SMTP_*` value is used only when the admin page saves none for that field |
 | `LIBRA_SMTP_PORT` | `587` | Mail server port |

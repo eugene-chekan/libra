@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     # Set it only behind that proxy: any client can send the header itself.
     client_ip_header: str | None = None
 
+    # The value the proxy sends in `X-Libra-Proxy-Secret`. When set, a request without it is
+    # refused, so nobody can go around the proxy.
+    proxy_secret: str | None = None
+
     # Serve the API docs at /docs, /redoc and /openapi.json.
     api_docs: bool = False
 

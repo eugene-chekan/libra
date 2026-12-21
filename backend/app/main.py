@@ -11,7 +11,7 @@ from starlette.types import Scope
 
 from app.config import get_settings
 from app.db import init_db
-from app.http_security import ClientAddressMiddleware, SecurityHeadersMiddleware
+from app.http_security import SecurityHeadersMiddleware, TrustedProxyMiddleware
 from app.logging_config import configure_logging, get_logger
 from app.login_throttle import LoginThrottle
 from app.routers import (
@@ -112,10 +112,14 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(
+        TrustedProxyMiddleware,
+        address_header=settings.client_ip_header,
+        secret=settings.proxy_secret,
+        open_path=health.HEALTH_PATH,
+    )
+    # Added last, so it runs first: a refusal by the proxy check carries the headers too.
     app.add_middleware(SecurityHeadersMiddleware, https=settings.session_cookie_secure)
-    # Added last, so it runs first: everything after it sees the real address.
-    if settings.client_ip_header:
-        app.add_middleware(ClientAddressMiddleware, header=settings.client_ip_header)
 
     @app.get("/robots.txt", include_in_schema=False)
     def robots_txt() -> PlainTextResponse:

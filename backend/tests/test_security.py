@@ -5,9 +5,13 @@ from collections.abc import Generator, Iterator
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
+from starlette.types import Receive, Scope, Send
 
 from app.config import get_settings
 from app.db import get_session
+from app.http_security import NOT_THROUGH_PROXY, PROXY_SECRET_HEADER, TrustedProxyMiddleware
 from app.login_throttle import (
     MAX_FAILURES_PER_ADDRESS,
     MAX_FAILURES_PER_USERNAME,
@@ -16,6 +20,7 @@ from app.login_throttle import (
 )
 from app.main import ROBOTS_TXT, create_app
 from app.models import User
+from app.routers.health import HEALTH_PATH
 from tests.conftest import USER_PASSWORD
 
 
@@ -151,6 +156,67 @@ def test_the_header_is_ignored_unless_configured_and_valid(
         _login(client, "wrong", **{"CF-Connecting-IP": value})
 
     assert _login(client, USER_PASSWORD, **{"CF-Connecting-IP": last}).status_code == 429
+
+
+PROXY_SECRET = "the-right-secret"
+THROUGH_PROXY = {PROXY_SECRET_HEADER: PROXY_SECRET}
+
+
+@pytest.mark.parametrize("path", ["/", "/robots.txt", "/api/books", f"{HEALTH_PATH}/more"])
+@pytest.mark.parametrize(
+    "headers", [{}, {PROXY_SECRET_HEADER: "a-wrong-secret"}], ids=["no secret", "wrong secret"]
+)
+def test_a_request_that_skipped_the_proxy_is_refused(
+    make_client, path: str, headers: dict[str, str]
+) -> None:
+    response = make_client(PROXY_SECRET=PROXY_SECRET).get(path, headers=headers)
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": NOT_THROUGH_PROXY}
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_a_request_through_the_proxy_is_served(make_client, user: User) -> None:
+    client = make_client(PROXY_SECRET=PROXY_SECRET)
+
+    assert _login(client, USER_PASSWORD, **THROUGH_PROXY).status_code == 200
+
+
+def test_the_health_check_needs_no_proxy_secret(make_client) -> None:
+    assert make_client(PROXY_SECRET=PROXY_SECRET).get(HEALTH_PATH).status_code == 200
+
+
+@pytest.mark.parametrize("env", [{}, {"PROXY_SECRET": ""}], ids=["not set", "empty"])
+def test_no_proxy_secret_means_no_check(make_client, env: dict[str, str]) -> None:
+    response = make_client(**env).get("/robots.txt", headers=THROUGH_PROXY)
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [({}, "testclient"), (THROUGH_PROXY, "203.0.113.7")],
+    ids=["skipped the proxy", "through the proxy"],
+)
+def test_the_address_header_is_believed_only_with_the_secret(
+    headers: dict[str, str], expected: str
+) -> None:
+    """On the health check's path, the one path that answers without the secret."""
+
+    async def show_address(scope: Scope, receive: Receive, send: Send) -> None:
+        await PlainTextResponse(Request(scope).client.host)(scope, receive, send)
+
+    app = TrustedProxyMiddleware(
+        show_address,
+        address_header="CF-Connecting-IP",
+        secret=PROXY_SECRET,
+        open_path=HEALTH_PATH,
+    )
+    response = TestClient(app).get(
+        HEALTH_PATH, headers={"CF-Connecting-IP": "203.0.113.7", **headers}
+    )
+
+    assert response.text == expected
 
 
 def test_every_answer_carries_the_security_headers(make_client) -> None:
