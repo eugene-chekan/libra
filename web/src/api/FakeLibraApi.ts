@@ -21,6 +21,7 @@ import type {
   MissingFile,
   Note,
   NoteDraft,
+  ReadingNumbers,
   SettingsPatch,
   Shelf,
   ShelfCreate,
@@ -40,6 +41,10 @@ export const TOO_MANY_SIGN_INS = 'Too many failed sign-ins. Try again in 15 minu
 
 /** How many events the server sends at once: `PAGE_SIZE` in `app/events.py`. */
 export const EVENTS_PAGE_SIZE = 50
+
+/** The server's refusals of a new password for your own account. */
+export const CURRENT_PASSWORD_MISSING = 'Enter your current password.'
+export const CURRENT_PASSWORD_WRONG = 'The current password is wrong.'
 
 /** A user in the fake, plus the password only the fake knows. */
 export interface FakeUser extends User {
@@ -568,6 +573,17 @@ export class FakeLibraApi implements LibraApi {
     return { ...publicUser(user), kindle_sender: this.mailSender() }
   }
 
+  /** The fake's books carry one reader's progress, so every book counts as the caller's. */
+  async readingNumbers(): Promise<ReadingNumbers> {
+    this.calls.push('readingNumbers')
+    const user = this.requireSession()
+    return {
+      finished: this.books.filter((book) => book.progress >= 1).length,
+      reading: this.books.filter((book) => book.progress > 0 && book.progress < 1).length,
+      notes: this.notes.filter((note) => note.user_id === user.id).length,
+    }
+  }
+
   /**
    * Ownership is checked before existence, which is the server's order: a reader who is not an
    * admin gets 403 even for an id that does not exist, so the endpoint cannot be used to find
@@ -592,6 +608,7 @@ export class FakeLibraApi implements LibraApi {
     }
     if ('password' in patch) {
       if (!patch.password) throw new ApiError(422, 'Password must not be empty')
+      if (user.id === caller.id) this.requireCurrentPassword(user, patch.current_password)
       user.password = patch.password
     }
 
@@ -1255,6 +1272,16 @@ export class FakeLibraApi implements LibraApi {
   /** `editable` is the server's answer to "may this caller change it", not a stored column. */
   private withEditable(shelf: Shelf, caller: FakeUser): Shelf {
     return { ...shelf, editable: shelf.owner_id === caller.id }
+  }
+
+  /** Wrong guesses count towards the sign-in limit, as on the server. */
+  private requireCurrentPassword(user: FakeUser, given: string | undefined): void {
+    if (!given) throw new ApiError(422, CURRENT_PASSWORD_MISSING)
+    if (this.failedLogins >= LOGIN_FAILURE_LIMIT) throw new ApiError(429, TOO_MANY_SIGN_INS)
+    if (given !== user.password) {
+      this.failedLogins += 1
+      throw new ApiError(422, CURRENT_PASSWORD_WRONG)
+    }
   }
 
   private requireSession(): FakeUser {

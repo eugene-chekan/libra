@@ -11,6 +11,8 @@ export const queryKeys = {
   shelves: ['shelves'] as const,
   tags: ['tags'] as const,
   users: ['users'] as const,
+  /** One reader's own numbers, so the next reader on this browser never sees them. */
+  readingNumbers: (userId: number) => ['reading-numbers', userId] as const,
   maintenance: ['maintenance'] as const,
   events: ['events'] as const,
   settings: ['settings'] as const,

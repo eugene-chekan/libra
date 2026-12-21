@@ -16,7 +16,19 @@ password.
   **Sign Out**.
 - After 10 failed sign-ins within 15 minutes, libra refuses new attempts for a while, up to 15
   minutes. Wait, then try again with the right password.
-- To change your password, ask an admin. They can set a new one for you.
+- To change your password, open your profile page, described below. If you forgot it, ask an
+  admin. They can set a new one for you.
+
+## Your profile
+
+Open the menu under your name at the bottom of the sidebar and choose **Profile**. The page shows:
+
+- **Account:** your username, your role, and since when you have the account.
+- **Reading:** how many books you finished, how many you are reading, and how many notes you
+  wrote. Only you see these numbers.
+- **Kindle email:** the address of your Kindle. See Send to Kindle below.
+- **Password:** type your current password, then the new one twice. Your other devices are signed
+  out, and this one stays signed in.
 
 ## Adding books
 
@@ -115,10 +127,10 @@ libra can email a book to your Kindle. You set this up once.
    and Devices → Preferences → Personal Document Settings**. Each Kindle has an address that ends
    in `@kindle.com`.
 2. **Give it to libra.** Open the menu under your name at the bottom of the sidebar, choose
-   **Kindle Email…**, enter the address and save.
-3. **Approve libra's sender address.** The **Kindle Email** window shows the address libra sends
-   from, in bold. On the same Amazon page, add it under **Approved Personal Document E-mail List**.
-   If the window says libra has no sender address yet, ask your admin to set up email.
+   **Profile**, enter the address under **Kindle email** and save.
+3. **Approve libra's sender address.** The same place on your profile shows the address libra
+   sends from, in bold. On the same Amazon page, add it under **Approved Personal Document E-mail
+   List**. If it says libra has no sender address yet, ask your admin to set up email.
 
 Then press **Send to Kindle** on a book's page. Under the button, libra shows when you last sent
 that book.
@@ -147,7 +159,8 @@ everyone.
 
 - **Add a user** with a username and a password. Tick **Administrator** to make them an admin.
 - **Change a user**: their password, or whether they are an admin. Leave the password empty to
-  keep the current one.
+  keep the current one. A new password signs the user out on every device. Your own password is on
+  your profile page.
 - **Delete a user.** Their shelves, tags, notes and progress go. The books they added stay in the
   library. You cannot delete your own account.
 
@@ -165,8 +178,8 @@ Press **Save**, then **Send test email** to check it. Each field shows whether i
 comes from the server's settings. A password or a key is never shown again, only whether one is
 set.
 
-Every reader must approve the sender address on Amazon. libra shows it to them in the **Kindle
-Email** window. Use an address made only for libra, not your personal one.
+Every reader must approve the sender address on Amazon. libra shows it to them on their
+**Profile** page. Use an address made only for libra, not your personal one.
 
 ### Events
 

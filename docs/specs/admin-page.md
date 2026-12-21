@@ -180,7 +180,7 @@ keeps the normal sidebar:
 ## Entry point
 
 A new **"Admin" row in the sidebar's primary nav**, admin-only. Not the
-account dropdown — a dropdown holds account-scoped actions (Kindle Email,
+account dropdown — a dropdown holds account-scoped actions (Profile,
 Sign Out), and this is an app-wide section, the same kind of thing Library
 or Shelves is.
 
@@ -223,7 +223,9 @@ management screen.
 
 **Edit** expands the row in place: Kindle address field, an Administrator
 checkbox, and a "Set new password" field that starts blank — blank means
-unchanged, exactly how `UserPatch.password` already works. The
+unchanged, exactly how `UserPatch.password` already works. On the caller's own
+row a link to the profile page stands there instead, because your own password
+needs the current one. The
 Administrator checkbox is disabled on the caller's own row, the same
 courtesy as the missing trash button above, and backed by the same kind of
 guard: the endpoint refuses it with a `409`. Save writes

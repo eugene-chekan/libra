@@ -1,0 +1,108 @@
+/* Narrow: a bar that stays at the top of the pane, and the list opens under it. */
+.contents {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 20px;
+  border: 1px solid var(--libra-border);
+  border-radius: var(--libra-radius);
+  background: var(--libra-card);
+  font-family: var(--libra-sans);
+}
+
+/* The bar stays below the pane's padding, so this hides the text that scrolls through the gap. */
+.contents::before {
+  position: absolute;
+  right: -1px;
+  bottom: 100%;
+  left: -1px;
+  height: var(--libra-pane-padding-y);
+  background: var(--libra-card);
+  content: '';
+}
+
+.title {
+  display: none;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--libra-text);
+  cursor: pointer;
+}
+
+.list {
+  max-height: 60vh;
+  margin: 0;
+  padding: 0 6px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.closed {
+  display: none;
+}
+
+.nested {
+  padding-left: 14px;
+}
+
+.link {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--libra-text-mid);
+  text-decoration: none;
+  transition: background var(--libra-t-row-hover);
+}
+
+.link:hover {
+  background: var(--libra-accent-lighter);
+  color: var(--libra-text);
+}
+
+/* Wide enough for the guide and a column beside it; the same width is in HelpScreen.module.css. */
+@container help (min-width: 820px) {
+  .contents {
+    max-height: calc(100vh - 2 * var(--libra-pane-padding-y));
+    margin: 0;
+    border: none;
+    overflow-y: auto;
+  }
+
+  .contents::before {
+    display: none;
+  }
+
+  .title {
+    display: block;
+    margin: 0;
+    padding: 0 8px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--libra-text-mid);
+  }
+
+  .toggle {
+    display: none;
+  }
+
+  .list,
+  .closed {
+    display: block;
+    max-height: none;
+    padding: 0;
+  }
+}

@@ -30,6 +30,7 @@ from app.models import (
     Message,
     Note,
     NoteRead,
+    ReadingNumbers,
     Shelf,
     ShelfRead,
     Tag,
@@ -1261,6 +1262,24 @@ def delete_user(session: Session, user_id: int, caller: User) -> None:
 
     session.delete(user)
     session.commit()
+
+
+def reading_numbers(session: Session, user: User) -> ReadingNumbers:
+    """Count a reader's finished books, books in progress, and notes.
+
+    Args:
+        session: Open database session.
+        user: Whose numbers.
+    """
+    states = select(func.count()).select_from(UserBookState).where(UserBookState.user_id == user.id)
+    progress = col(UserBookState.progress)
+    return ReadingNumbers(
+        finished=session.exec(states.where(progress >= 1)).one(),
+        reading=session.exec(states.where(progress > 0, progress < 1)).one(),
+        notes=session.exec(
+            select(func.count()).select_from(Note).where(Note.user_id == user.id)
+        ).one(),
+    )
 
 
 # --- librarian ------------------------------------------------------------

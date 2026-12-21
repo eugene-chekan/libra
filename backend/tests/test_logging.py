@@ -253,13 +253,19 @@ def test_a_changed_account_names_its_fields_never_their_values(
 ) -> None:
     client.patch(
         f"/users/{user.id}",
-        json={"password": "a-brand-new-secret", "kindle_email": "me@kindle.com"},
+        json={
+            "password": "a-brand-new-secret",
+            "current_password": USER_PASSWORD,
+            "kindle_email": "me@kindle.com",
+        },
     )
 
     [event] = events("user_updated")
     assert event.fields == ["kindle_email", "password"]
     assert "a-brand-new-secret" not in caplog.text
-    assert "a-brand-new-secret" not in json.dumps(event.__dict__, default=str)
+    logged = json.dumps(event.__dict__, default=str)
+    assert "a-brand-new-secret" not in logged
+    assert USER_PASSWORD not in caplog.text + logged
 
 
 def test_creating_an_account_is_an_event(

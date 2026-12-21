@@ -131,8 +131,14 @@ endpoint, the storage and the streaming stay as they are.
 | `GET` | `/api/auth/me` | The current user |
 | `GET` | `/api/users` | List accounts (admin) |
 | `POST` | `/api/users` | Create an account (admin) |
+| `GET` | `/api/users/me/reading` | The caller's own numbers: books finished, books being read, notes |
 | `PATCH` | `/api/users/{id}` | Update a profile; admin to change `is_admin` or edit another user |
 | `DELETE` | `/api/users/{id}` | Delete an account and everything private to it (admin) |
+
+**A new password for your own account needs `current_password` too**, so an open
+session alone cannot take the account over. A wrong one is a `422`, and it
+counts towards the sign-in limit. An admin sets another user's password without
+it. Every new password ends the account's other sessions.
 
 **Deleting an account keeps their books.** A shared catalog should not lose
 volumes because a household member left, so uploads survive with

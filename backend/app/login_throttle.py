@@ -5,7 +5,12 @@ import time
 from collections import deque
 from collections.abc import Callable, Iterator
 
+from fastapi import HTTPException, Request
+
 from app.auth import normalise_username
+from app.logging_config import get_logger
+
+log = get_logger(__name__)
 
 WINDOW_SECONDS = 15 * 60
 # One address reaches its limit first. The username limit is for guesses spread over many
@@ -70,6 +75,48 @@ class LoginThrottle:
         stale = [key for key, times in self._failures.items() if times[-1] <= cutoff]
         for key in stale:
             del self._failures[key]
+
+
+class PasswordAttempt:
+    """One request's try at a password, counted against its address and its username."""
+
+    def __init__(self, request: Request, username: str) -> None:
+        """Refuse the try when there were too many failures.
+
+        Args:
+            request: The request that carries the password.
+            username: As typed.
+
+        Raises:
+            HTTPException: 429, with how long to wait.
+        """
+        self._throttle: LoginThrottle = request.app.state.login_throttle
+        self._address = request.client.host if request.client else "unknown"
+        self._username = username
+        wait = self._throttle.retry_after(self._address, username)
+        if wait is None:
+            return
+        log.warning(
+            "Sign-in refused for %r from %s: too many failed attempts",
+            normalise_username(username),
+            self._address,
+            extra={"event": "sign_in_throttled", "client": self._address},
+        )
+        minutes = math.ceil(wait / 60)
+        unit = "minute" if minutes == 1 else "minutes"
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many failed sign-ins. Try again in {minutes} {unit}.",
+            headers={"Retry-After": str(wait)},
+        )
+
+    def failed(self) -> None:
+        """Count a wrong password."""
+        self._throttle.record_failure(self._address, self._username)
+
+    def succeeded(self) -> None:
+        """Clear the username's failures."""
+        self._throttle.record_success(self._username)
 
 
 def _keys(address: str, username: str) -> Iterator[tuple[str, int]]:

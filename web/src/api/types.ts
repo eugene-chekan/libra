@@ -14,9 +14,19 @@ export interface CurrentUser extends User {
   kindle_sender: string | null
 }
 
+/** How much the signed-in reader has read and written, from `GET /api/users/me/reading`. */
+export interface ReadingNumbers {
+  finished: number
+  /** Started and not finished. */
+  reading: number
+  notes: number
+}
+
 /** A change to a user, for `PATCH /api/users/{id}`. */
 export interface UserPatch {
   password?: string
+  /** Needed only to change your own password. */
+  current_password?: string
   kindle_email?: string | null
   is_admin?: boolean
 }

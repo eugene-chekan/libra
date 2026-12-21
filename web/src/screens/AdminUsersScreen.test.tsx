@@ -11,6 +11,7 @@ import type { FakeUser } from '../api/FakeLibraApi'
 import type { User } from '../api/types'
 import { createQueryClient } from '../queryClient'
 import { SessionProvider, useSession } from '../session/SessionProvider'
+import { routes } from '../routes'
 import { AdminUsersScreen } from './AdminUsersScreen'
 
 function renderScreen(admin: FakeUser, users: FakeUser[] = [admin], extra: ReactNode = null) {
@@ -160,6 +161,21 @@ describe('AdminUsersScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Edit admin' }))
 
     expect(screen.getByLabelText('Administrator')).toBeDisabled()
+  })
+
+  it('sends the caller to their profile for their own password, which needs the current one', async () => {
+    const user = userEvent.setup()
+    const admin = fakeUser({ id: 1, username: 'admin', is_admin: true })
+    renderScreen(admin, [admin])
+    await screen.findByText('admin')
+
+    await user.click(screen.getByRole('button', { name: 'Edit admin' }))
+
+    expect(screen.queryByLabelText('Set new password')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'your profile page' })).toHaveAttribute(
+      'href',
+      routes.profile
+    )
   })
 
   it('deletes another account after confirming, and keeps the caller', async () => {

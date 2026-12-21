@@ -4,6 +4,7 @@ import { messageFor } from '../api/errors'
 import { EmptyState } from '../widgets/EmptyState'
 import { ErrorBlock } from '../widgets/ErrorBlock'
 import { SkeletonDelay, SkeletonRows } from '../widgets/Skeleton'
+import sectionStyles from '../widgets/Section.module.css'
 import styles from './AdminEventsScreen.module.css'
 
 /** `/admin/events` — who did what on this installation, newest first. */
@@ -13,7 +14,7 @@ export function AdminEventsScreen() {
 
   return (
     <>
-      <p className={styles.hint}>
+      <p className={sectionStyles.hint}>
         Sign-ins, and changes to books, accounts and settings. What people read is not here. Each
         entry is deleted after 90 days.
       </p>
@@ -49,7 +50,7 @@ export function AdminEventsScreen() {
       {events.hasNextPage && (
         <button
           type="button"
-          className={styles.more}
+          className={sectionStyles.action}
           disabled={events.isFetchingNextPage}
           onClick={() => void events.fetchNextPage()}
         >
