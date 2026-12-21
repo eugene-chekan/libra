@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session
 
-from app import instance_settings, mailer
+from app import events, instance_settings, mailer
 from app.auth import require_admin
 from app.config import Settings, get_settings
 from app.db import get_session
@@ -75,6 +75,7 @@ def update_settings(
         ", ".join(sorted(values)),
         extra={"event": "settings_changed", "keys": sorted(values), "by_user_id": admin.id},
     )
+    events.record(session, "settings_changed", admin)
     return _read(settings, env)
 
 
@@ -100,4 +101,5 @@ def send_test_email(
         admin.username,
         extra={"event": "test_email_sent", "by_user_id": admin.id},
     )
+    events.record(session, "test_email_sent", admin)
     return EmailTestRead(sent_to=test.to, attempted_at=utcnow())

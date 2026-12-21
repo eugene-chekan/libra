@@ -1,0 +1,28 @@
+.list {
+  list-style: none;
+  margin-bottom: 16px;
+}
+
+/* The time goes under the sentence when both do not fit on one line. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 20px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--libra-border);
+  font-family: var(--libra-sans);
+}
+
+.text {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--libra-text);
+  overflow-wrap: anywhere;
+}
+
+.time {
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--libra-text-light);
+}

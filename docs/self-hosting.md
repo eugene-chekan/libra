@@ -388,6 +388,12 @@ error, whatever its level.
   copy, an orphaned file cleaned up after a failed insert, a rejected login,
   and a schema upgrade applying on startup.
 
+Admins also see an events log in the app, under **Admin → Events**. It is
+separate from these lines: it is a table in the database, and each entry is
+deleted after 90 days. It stores no network address. After a failed sign-in it
+stores the username only if that account exists, because people sometimes type
+their password there.
+
 **What is never logged:** a password, a session token, the text of a note or
 of a question to the librarian, or a Kindle address. A changed account logs
 the names of the changed fields, never their values.

@@ -8,6 +8,7 @@ import type {
   BookStateWrite,
   CurrentUser,
   EmailTest,
+  EventPage,
   Health,
   InstanceSettings,
   KindleDelivery,
@@ -104,6 +105,10 @@ export class HttpLibraApi implements LibraApi {
 
   async deleteOrphan(name: string): Promise<void> {
     await this.send<void>('DELETE', `/maintenance/orphans/${encodeURIComponent(name)}`)
+  }
+
+  async listEvents(before: number | null = null): Promise<EventPage> {
+    return this.send<EventPage>('GET', before === null ? '/events' : `/events?before=${before}`)
   }
 
   async getSettings(): Promise<InstanceSettings> {

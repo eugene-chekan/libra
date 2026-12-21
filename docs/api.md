@@ -159,6 +159,17 @@ are admin-only**, because both change what everyone sees.
 | `PATCH` | `/api/settings` | Change some of them (admin) |
 | `POST` | `/api/settings/test-email` | Send a test email with the mail account in use (admin) |
 
+## Events log
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/events` | What happened here, newest first, 50 at a time (admin) |
+
+Each item has a `kind`, an `actor` (a username, or `null` when nobody was signed
+in), a `subject` (the book's title, the username or the file name) and
+`created_at`. `next_before` is `null` on the last page; otherwise pass it back as
+`?before=` for the older events.
+
 ## Send to Kindle
 
 Books are sent as EPUB with no conversion: Send to Kindle accepts EPUB

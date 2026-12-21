@@ -91,6 +91,27 @@ exactly the leftover this tab is for, so it is not hidden. The cost: an admin
 could delete the `.part` file of an upload that is running at that moment.
 That upload then fails, and has to be tried again.
 
+## The Events tab
+
+Added in #325. It answers "who did what here" for the things everyone shares.
+`app/events.py` has the whole of it: `record()` and `page()`.
+
+- **What is recorded:** sign-ins, failed sign-ins and sign-outs; books added,
+  edited and deleted; accounts; settings; maintenance; and that a book went to a
+  Kindle, without its title. **What is not:** notes, ratings, progress, shelves,
+  tags and questions to the librarian. Those are a reader's own business.
+- **Names, not ids.** The account or the book may be gone when an admin reads
+  the entry, and SQLite gives the id of a deleted row to a new one.
+- **No network address**, and no username that does not exist: after a failed
+  sign-in the typed text may be somebody's password.
+- **90 days.** `record()` deletes what is older each time it writes, so there is
+  no scheduled job. An installation that nobody uses keeps its last entries
+  until the next one is written.
+- **It never fails the action.** The entry is written after the action is saved,
+  on a session of its own. If the write fails, the error goes to the server log.
+- **Paged by id**, not by a page number, so a new event does not move the older
+  ones to another page while an admin reads.
+
 ## Scope
 
 **In scope:**

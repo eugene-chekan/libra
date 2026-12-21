@@ -247,6 +247,43 @@ export interface MaintenanceReport {
   missing_files: MissingFile[]
 }
 
+/** What one entry of the events log says happened. */
+export type EventKind =
+  | 'sign_in'
+  | 'sign_in_failed'
+  | 'sign_out'
+  | 'book_uploaded'
+  | 'book_updated'
+  | 'book_deleted'
+  | 'book_sent_to_kindle'
+  | 'user_created'
+  | 'user_updated'
+  | 'password_changed'
+  | 'user_deleted'
+  | 'settings_changed'
+  | 'test_email_sent'
+  | 'sessions_pruned'
+  | 'database_vacuumed'
+  | 'orphan_deleted'
+
+/** One entry of the events log. It holds names, since the account or book may be gone. */
+export interface LibraEvent {
+  id: number
+  kind: EventKind
+  /** Who did it; null when nobody was signed in. */
+  actor: string | null
+  /** The account, book or file it happened to. */
+  subject: string | null
+  created_at: string
+}
+
+/** `GET /api/events` — some events, newest first. */
+export interface EventPage {
+  items: LibraEvent[]
+  /** Pass it back to get the events before these; null when there are none. */
+  next_before: number | null
+}
+
 /** Where one mail field in use comes from: saved on the admin page, or the environment. */
 export type MailSource = 'settings' | 'environment'
 

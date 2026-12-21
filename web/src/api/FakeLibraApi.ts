@@ -10,10 +10,12 @@ import type {
   BookStateWrite,
   CurrentUser,
   EmailTest,
+  EventPage,
   Health,
   InstanceSettings,
   EmailProvider,
   KindleDelivery,
+  LibraEvent,
   MaintenanceReport,
   MailSource,
   MissingFile,
@@ -37,6 +39,9 @@ export const LOGIN_FAILURE_LIMIT = 10
 /** The server's refusal once the limit is reached, for the full 15-minute wait. */
 export const TOO_MANY_SIGN_INS = 'Too many failed sign-ins. Try again in 15 minutes.'
 
+/** How many events the server sends at once: `PAGE_SIZE` in `app/events.py`. */
+export const EVENTS_PAGE_SIZE = 50
+
 /** The server's refusals of a new password for your own account. */
 export const CURRENT_PASSWORD_MISSING = 'Enter your current password.'
 export const CURRENT_PASSWORD_WRONG = 'The current password is wrong.'
@@ -58,6 +63,18 @@ export function fakeUser(overrides: Partial<FakeUser> = {}): FakeUser {
     kindle_email: null,
     created_at: '2026-08-22T10:00:00Z',
     password: 'correct-horse',
+    ...overrides,
+  }
+}
+
+/** Builds an event for a test; a later one has a higher id, as on the server. */
+export function fakeEvent(overrides: Partial<LibraEvent> = {}): LibraEvent {
+  return {
+    id: nextId++,
+    kind: 'sign_in',
+    actor: 'eugene',
+    subject: null,
+    created_at: '2026-12-20T10:00:00Z',
     ...overrides,
   }
 }
@@ -175,6 +192,8 @@ interface FakeOptions {
    * real server asks the book table, and the client's `Book` carries no `file_path` to ask with.
    */
   libraryFiles?: FakeLibraryFile[]
+  /** The events log. Stated rather than recorded: the other calls add nothing to it. */
+  events?: LibraEvent[]
   /** How many sessions have expired. The fake keeps no session table to count. */
   expiredSessions?: number
   /** Books whose file is gone. Stated rather than derived: the client's `Book` has no path. */
@@ -357,6 +376,7 @@ export class FakeLibraApi implements LibraApi {
   /** Settable mid-test, so a cover link can be refused with a chosen message. */
   coverFailure: string | null
   /** Covers written so far, so each write gets a version that no earlier write had. */
+  private readonly events: LibraEvent[]
   private coverWrites = 0
   /** Each uploaded book's file hash, as the server keeps `sha256` in `book_metadata`. */
   private readonly fileHashes = new Map<number, string>()
@@ -380,6 +400,7 @@ export class FakeLibraApi implements LibraApi {
     notes = [],
     health = { status: 'ok', version: '1.2.3' },
     libraryFiles = [],
+    events = [],
     expiredSessions = 0,
     missingFiles = [],
     reclaimableBytes = 0,
@@ -409,6 +430,7 @@ export class FakeLibraApi implements LibraApi {
     this.notes = notes
     this.healthReport = health
     this.libraryFiles = libraryFiles
+    this.events = events
     this.expiredSessions = expiredSessions
     this.missingFiles = missingFiles
     this.reclaimableBytes = reclaimableBytes
@@ -465,6 +487,19 @@ export class FakeLibraApi implements LibraApi {
       throw new ApiError(409, 'A book points at that file')
     }
     this.libraryFiles.splice(index, 1)
+  }
+
+  async listEvents(before: number | null = null): Promise<EventPage> {
+    this.calls.push(before === null ? 'listEvents' : `listEvents:${before}`)
+    this.requireAdmin()
+    const found = this.events
+      .filter((event) => before === null || event.id < before)
+      .sort((a, b) => b.id - a.id)
+    const items = found.slice(0, EVENTS_PAGE_SIZE)
+    return {
+      items,
+      next_before: found.length > EVENTS_PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
+    }
   }
 
   async getSettings(): Promise<InstanceSettings> {

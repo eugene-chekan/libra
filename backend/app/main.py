@@ -18,6 +18,7 @@ from app.routers import (
     admin_settings,
     auth,
     books,
+    events,
     health,
     librarian,
     maintenance,
@@ -137,6 +138,7 @@ def create_app() -> FastAPI:
     api.include_router(librarian.router)
     api.include_router(maintenance.router)
     api.include_router(admin_settings.router)
+    api.include_router(events.router)
     app.include_router(api)
 
     if settings.web_dir.is_dir():

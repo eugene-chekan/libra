@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlmodel import Session
 
-from app import maintenance
+from app import events, maintenance
 from app.auth import require_admin
 from app.config import Settings, get_settings
 from app.db import get_session
@@ -36,6 +36,7 @@ def prune_sessions(
         removed,
         extra={"event": "sessions_pruned", "removed": removed, "by_user_id": admin.id},
     )
+    events.record(session, "sessions_pruned", admin)
     return {"removed": removed}
 
 
@@ -53,6 +54,7 @@ def vacuum(
         reclaimed,
         extra={"event": "database_vacuumed", "reclaimed_bytes": reclaimed, "by_user_id": admin.id},
     )
+    events.record(session, "database_vacuumed", admin)
     return {"reclaimed_bytes": reclaimed}
 
 
@@ -76,4 +78,5 @@ def delete_orphan(
         name,
         extra={"event": "orphan_deleted", "file": name, "by_user_id": admin.id},
     )
+    events.record(session, "orphan_deleted", admin, name)
     return Response(status_code=204)

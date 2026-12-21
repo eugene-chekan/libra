@@ -3,7 +3,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app import covers, instance_settings, library
+from app import covers, events, instance_settings, library
 from app.auth import current_user, require_admin
 from app.config import Settings, get_settings
 from app.covers_from_url import FetchFailedError, TooLargeError, UnsafeUrlError
@@ -45,6 +45,7 @@ def create_book(
     session.add(db_book)
     session.commit()
     session.refresh(db_book)
+    events.record(session, "book_uploaded", user, db_book.title)
     return library.get_book(session, db_book.id, user)
 
 
@@ -75,6 +76,7 @@ def upload_book(
         book.id,
         extra={"event": "book_uploaded", "book_id": book.id, "by_user_id": user.id},
     )
+    events.record(session, "book_uploaded", user, book.title)
     return library.get_book(session, book.id, user)
 
 
@@ -173,13 +175,15 @@ def set_cover(
 ) -> BookRead:
     """Replace a book's cover with an uploaded picture."""
     try:
-        return library.set_cover(session, book_id, file.file, user, settings)
+        book = library.set_cover(session, book_id, file.file, user, settings)
     except library.BookNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
     except covers.NotAnImageError as exc:
         raise HTTPException(status_code=415, detail=str(exc)) from exc
     except UploadTooLargeError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
+    events.record(session, "book_updated", user, book.title)
+    return book
 
 
 @router.post("/{book_id}/cover/from-url")
@@ -192,7 +196,7 @@ def set_cover_from_url(
 ) -> BookRead:
     """Replace a book's cover with a picture fetched from a link."""
     try:
-        return library.set_cover_from_url(session, book_id, body.url, user, settings)
+        book = library.set_cover_from_url(session, book_id, body.url, user, settings)
     except library.BookNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
     # The fetched bytes still go through covers.store, so the same two failures
@@ -209,6 +213,8 @@ def set_cover_from_url(
         # The module's own sentence, which names what was wrong with the
         # address. A generic message here leaves the admin guessing.
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    events.record(session, "book_updated", user, book.title)
+    return book
 
 
 @router.delete("/{book_id}/cover")
@@ -220,9 +226,11 @@ def clear_cover(
 ) -> BookRead:
     """Drop the custom cover, so the book's own one comes back."""
     try:
-        return library.clear_cover(session, book_id, user, settings)
+        book = library.clear_cover(session, book_id, user, settings)
     except library.BookNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
+    events.record(session, "book_updated", user, book.title)
+    return book
 
 
 @router.get("/{book_id}/file")
@@ -341,6 +349,7 @@ def send_to_kindle(
         user.id,
         extra={"event": "book_sent_to_kindle", "book_id": book_id, "user_id": user.id},
     )
+    events.record(session, "book_sent_to_kindle", user)
     return KindleDeliveryRead(book_id=book_id, sent_to=user.kindle_email, attempted_at=attempted_at)
 
 
@@ -374,6 +383,7 @@ def update_book(
             "fields": sorted(fields),
         },
     )
+    events.record(session, "book_updated", user, book.title)
     return library.get_book(session, book_id, user)
 
 
@@ -385,6 +395,8 @@ def delete_book(
     admin: User = Depends(require_admin),
 ) -> None:
     """Remove a book, its file, and everything readers had on it."""
+    book = session.get(Book, book_id)
+    title = book.title if book else None
     try:
         library.delete_book(session, book_id, settings)
     except library.BookNotFoundError as exc:
@@ -395,3 +407,4 @@ def delete_book(
         book_id,
         extra={"event": "book_deleted", "book_id": book_id, "by_user_id": admin.id},
     )
+    events.record(session, "book_deleted", admin, title)
