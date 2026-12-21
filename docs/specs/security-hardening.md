@@ -1,6 +1,7 @@
 # Security hardening
 
 **Status:** Implemented 2026-12-20, on the branch `fix/security-hardening`.
+The proxy secret (#312) was added on 2026-12-21.
 
 ## Why
 
@@ -19,10 +20,27 @@ hour of the domain going live: `GET /.git/HEAD`, crawlers asking for
 
 **The visitor's address.** `LIBRA_CLIENT_IP_HEADER` names the header a proxy
 writes the visitor's address in. Behind Cloudflare it is `CF-Connecting-IP`.
-`app/http_security.py` `ClientAddressMiddleware` puts that address in the ASGI
+`app/http_security.py` `TrustedProxyMiddleware` puts that address in the ASGI
 scope, so the routes and uvicorn's access log both see it. A value that is not
 an IP address is ignored. Any client can send the header, so it is set only
 where every request passes through the proxy. It is off by default.
+
+**The proxy secret.** Railway's servers also answer a request for
+`mylibra.net` that is sent to them directly, without Cloudflare (checked
+2026-12-20 with `curl --resolve`). Such a request skips the Cloudflare rule,
+and it can carry any `CF-Connecting-IP`, so it gets past the address limit.
+`LIBRA_PROXY_SECRET` closes this. Cloudflare sets the header
+`X-Libra-Proxy-Secret` on every request, over any value the visitor sent, and
+`TrustedProxyMiddleware` compares it with the setting. A request without the
+right value gets `403`.
+
+- **Why refuse, and not only ignore the address header?** A request that is
+  only ignored still skips the Cloudflare rule. The cost of refusing: a
+  missing or wrong Cloudflare rule closes the whole site. So the rule is made
+  first, and the variable second (steps in `docs/self-hosting.md`).
+- **`/health` answers without the secret**, because Railway's health check
+  does not come through Cloudflare. Its address header is still ignored then.
+- **Off by default.** An installation with no proxy is not affected.
 
 **The sign-in limit.** `app/login_throttle.py` counts failed sign-ins in
 memory, over 15 minutes: 10 per address, and 20 per username from any
@@ -67,9 +85,6 @@ a scanner, but it keeps the sign-in page out of search results.
   seconds. Cloudflare's `429` is an HTML page, so the client says
   "Too many attempts. Wait a moment and try again." for a `429` with no
   message of its own (`web/src/api/errors.ts`).
-- Railway's servers answer a request for `mylibra.net` sent to them directly,
-  without Cloudflare (checked 2026-12-20 with `curl --resolve`). Such a
-  request can carry any `CF-Connecting-IP`, and so get past the address
-  limit and the Cloudflare rule. The username limit still holds: at most 20
-  guesses for one account in 15 minutes. Closing this needs a secret header
-  that Cloudflare adds and the app checks; it is not built.
+- The proxy secret needs a Cloudflare Transform Rule and the variable
+  `LIBRA_PROXY_SECRET` in Railway's `production` environment. The code does
+  nothing on `mylibra.net` until both exist.
