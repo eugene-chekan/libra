@@ -168,6 +168,19 @@ set.
 Every reader must approve the sender address on Amazon. libra shows it to them in the **Kindle
 Email** window. Use an address made only for libra, not your personal one.
 
+### Events
+
+**Admin → Events** shows who did what, newest first:
+
+- who signed in and out, and sign-ins that failed;
+- books added, edited and deleted;
+- accounts created, changed and deleted, and new passwords;
+- changes to the settings, test emails, and maintenance;
+- that somebody sent a book to their Kindle, but not which book.
+
+It does not show what people read, rate, shelve or write in their notes, or what they ask the
+librarian. Each entry is deleted after 90 days.
+
 ### Maintenance
 
 **Admin → Maintenance** shows how many books, users, shelves, tags and notes there are, and the

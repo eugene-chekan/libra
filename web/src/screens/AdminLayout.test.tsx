@@ -36,6 +36,7 @@ describe('AdminLayout', () => {
       'href',
       routes.adminSettings
     )
+    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('href', routes.adminEvents)
   })
 
   it("renders the active tab's content through the outlet", () => {

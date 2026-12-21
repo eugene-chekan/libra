@@ -13,6 +13,7 @@ import { EpubBookReader } from './reader/EpubBookReader'
 import { ReaderScreen } from './reader/ReaderScreen'
 import { createQueryClient } from './queryClient'
 import { routes } from './routes'
+import { AdminEventsScreen } from './screens/AdminEventsScreen'
 import { AdminLayout } from './screens/AdminLayout'
 import { AdminMaintenanceScreen } from './screens/AdminMaintenanceScreen'
 import { AdminSettingsScreen } from './screens/AdminSettingsScreen'
@@ -59,6 +60,7 @@ export function AppRoutes() {
               <Route path={routes.adminUsers} element={<AdminUsersScreen />} />
               <Route path={routes.adminMaintenance} element={<AdminMaintenanceScreen />} />
               <Route path={routes.adminSettings} element={<AdminSettingsScreen />} />
+              <Route path={routes.adminEvents} element={<AdminEventsScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundScreen />} />

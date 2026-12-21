@@ -46,6 +46,17 @@ describe('HttpLibraApi', () => {
     expect(init.method).toBe('GET')
   })
 
+  it('asks for the newest events, then for the ones before an id', async () => {
+    const page = { items: [], next_before: null }
+    fetchMock.mockImplementation(async () => jsonResponse(200, page))
+    const api = new HttpLibraApi()
+
+    expect(await api.listEvents()).toEqual(page)
+    expect(lastFetchCall()[0]).toBe('/api/events')
+    await api.listEvents(41)
+    expect(lastFetchCall()[0]).toBe('/api/events?before=41')
+  })
+
   it('logs in against the right endpoint, with the credentials as JSON', async () => {
     const user = { id: 1, username: 'eugene', is_admin: false, kindle_email: null, created_at: 'x' }
     fetchMock.mockResolvedValue(jsonResponse(200, user))

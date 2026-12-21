@@ -7,6 +7,7 @@ export const routes = {
   adminUsers: '/admin/users',
   adminMaintenance: '/admin/maintenance',
   adminSettings: '/admin/settings',
+  adminEvents: '/admin/events',
   /** The user guide. */
   help: '/help',
   /** One book. */

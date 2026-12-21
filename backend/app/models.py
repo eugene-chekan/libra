@@ -459,6 +459,56 @@ class Setting(SQLModel, table=True):
     value: str
 
 
+EventKind = Literal[
+    "sign_in",
+    "sign_in_failed",
+    "sign_out",
+    "book_uploaded",
+    "book_updated",
+    "book_deleted",
+    "book_sent_to_kindle",
+    "user_created",
+    "user_updated",
+    "password_changed",
+    "user_deleted",
+    "settings_changed",
+    "test_email_sent",
+    "sessions_pruned",
+    "database_vacuumed",
+    "orphan_deleted",
+]
+
+
+class AuditEvent(SQLModel, table=True):
+    """One thing that happened here, for the admin's events log; see `app.events`.
+
+    It holds names, not ids: the account or the book may be gone by the time someone reads it.
+    """
+
+    __tablename__ = "audit_event"
+
+    id: int | None = Field(default=None, primary_key=True)
+    kind: EventKind = Field(sa_type=String)
+    actor: str | None = Field(default=None)
+    subject: str | None = Field(default=None)
+    created_at: NaiveDatetime = Field(default_factory=utcnow, index=True)
+
+
+class EventRead(SQLModel):
+    id: int
+    kind: EventKind
+    actor: str | None
+    subject: str | None
+    created_at: UtcDatetime
+
+
+class EventPage(SQLModel):
+    """Some events, newest first. `next_before` asks for the ones before them; None at the end."""
+
+    items: list[EventRead]
+    next_before: int | None
+
+
 MailSource = Literal["settings", "environment"]
 
 

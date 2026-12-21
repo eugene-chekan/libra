@@ -519,6 +519,7 @@ describe('FakeLibraApi maintenance', () => {
     await expect(api.getMaintenance()).rejects.toMatchObject({ status: 403 })
     await expect(api.pruneSessions()).rejects.toMatchObject({ status: 403 })
     await expect(api.vacuum()).rejects.toMatchObject({ status: 403 })
+    await expect(api.listEvents()).rejects.toMatchObject({ status: 403 })
     await expect(api.deleteOrphan('stray.epub')).rejects.toMatchObject({ status: 403 })
   })
 

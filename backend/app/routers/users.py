@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
-from app import library
+from app import events, library
 from app.auth import (
     current_user,
     get_user_by_username,
@@ -56,6 +56,7 @@ def create_user(
         user.username,
         extra={"event": "user_created", "user_id": user.id, "by_user_id": admin.id},
     )
+    events.record(session, "user_created", admin, user.username)
     return user
 
 
@@ -88,6 +89,7 @@ def update_user(
             raise HTTPException(status_code=422, detail="Password must not be empty")
         user.password_hash = hash_password(password)
 
+    profile_changed = any(getattr(user, key) != value for key, value in fields.items())
     for key, value in fields.items():
         setattr(user, key, value)
 
@@ -106,6 +108,10 @@ def update_user(
             "fields": sorted(update.model_dump(exclude_unset=True)),
         },
     )
+    if "password" in update.model_fields_set:
+        events.record(session, "password_changed", caller, user.username)
+    if profile_changed:
+        events.record(session, "user_updated", caller, user.username)
     return user
 
 
@@ -116,6 +122,8 @@ def delete_user(
     caller: User = Depends(require_admin),
 ) -> None:
     """Remove an account and everything private to it."""
+    user = session.get(User, user_id)
+    username = user.username if user else None
     try:
         library.delete_user(session, user_id, caller)
     except library.UserNotFoundError as exc:
@@ -128,3 +136,4 @@ def delete_user(
         user_id,
         extra={"event": "user_deleted", "user_id": user_id, "by_user_id": caller.id},
     )
+    events.record(session, "user_deleted", caller, username)

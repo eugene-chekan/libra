@@ -6,6 +6,7 @@ import type {
   BookStateWrite,
   CurrentUser,
   EmailTest,
+  EventPage,
   Health,
   InstanceSettings,
   KindleDelivery,
@@ -67,6 +68,9 @@ export interface LibraApi {
 
   /** `DELETE /api/maintenance/orphans/{name}`. Admin only; refuses a file a book points at. */
   deleteOrphan(name: string): Promise<void>
+
+  /** `GET /api/events`. Admin only; newest first, or those before `before`. */
+  listEvents(before?: number | null): Promise<EventPage>
 
   /** `GET /api/settings`. Admin only. */
   getSettings(): Promise<InstanceSettings>

@@ -3,12 +3,13 @@ import math
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlmodel import Session
 
-from app import instance_settings
+from app import events, instance_settings
 from app.auth import (
     SESSION_COOKIE,
     authenticate,
     clear_session_cookie,
     current_user,
+    get_user_by_username,
     issue_session,
     normalise_username,
     revoke_session,
@@ -55,12 +56,16 @@ def login(
     user = authenticate(session, credentials.username, credentials.password)
     if user is None:
         throttle.record_failure(address, credentials.username)
+        known = get_user_by_username(session, credentials.username)
+        # Only the name of a real account: what else is typed there may be somebody's password.
+        events.record(session, "sign_in_failed", None, known.username if known else None)
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
     throttle.record_success(credentials.username)
     raw_token = issue_session(session, user, settings)
     set_session_cookie(response, raw_token, settings)
     log.info("%s signed in", user.username, extra={"event": "sign_in", "user_id": user.id})
+    events.record(session, "sign_in", user)
     return user
 
 
@@ -77,6 +82,7 @@ def logout(
         revoke_session(session, raw_token)
     clear_session_cookie(response)
     log.info("%s signed out", user.username, extra={"event": "sign_out", "user_id": user.id})
+    events.record(session, "sign_out", user)
 
 
 @router.get("/me", response_model=CurrentUserRead)
