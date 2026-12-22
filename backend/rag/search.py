@@ -1,4 +1,4 @@
-"""The search methods the experiment compares, over the chunks of the current chunker version."""
+"""Search over the chunks of the current chunker version: BM25, vectors, and both together."""
 
 import re
 from collections import defaultdict
@@ -11,7 +11,6 @@ from sqlmodel import Session, select
 
 from app.models import Chunk, ChunkVector
 from rag.chunking import CHUNKER_VERSION
-from rag.corpus import CorpusError
 from rag.embeddings import Embedder, embed_query, vector_from_bytes
 
 # Each method ranks this many chunks; RRF reads this many from each list.
@@ -46,6 +45,10 @@ def bm25(session: Session, question: str, depth: int = DEPTH) -> list[int]:
     return list(session.connection().execute(_BM25, params).scalars())
 
 
+class IncompleteIndexError(Exception):
+    """Some chunks have no vector by the model, so a search would miss them."""
+
+
 @dataclass(frozen=True)
 class VectorIndex:
     """Every chunk vector of one model in memory, for exact search."""
@@ -58,7 +61,7 @@ class VectorIndex:
         """Read the vectors of `model_name` for the current chunker version.
 
         Raises:
-            CorpusError: Some chunk of that version has no vector by that model, so a
+            IncompleteIndexError: Some chunk of that version has no vector by that model, so a
                 search would miss it.
         """
         rows = session.exec(
@@ -71,9 +74,9 @@ class VectorIndex:
             select(func.count()).select_from(Chunk).where(Chunk.chunker_version == CHUNKER_VERSION)
         ).one()
         if not rows or len(rows) != chunks:
-            raise CorpusError(
+            raise IncompleteIndexError(
                 f"{len(rows)} of {chunks} chunks have vectors for {model_name}; "
-                "run rag index with that model first"
+                "index the books with that model first"
             )
         return cls(
             ids=np.array([chunk_id for chunk_id, _ in rows], dtype=np.int64),

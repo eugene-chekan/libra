@@ -1,6 +1,5 @@
-"""Turn a book into the chunks the retrieval experiment searches."""
+"""Turn a book into the chunks that search looks through."""
 
-import hashlib
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
@@ -9,16 +8,14 @@ from pathlib import Path
 
 from app.epub import EPUB_TYPE, XHTML_NS, read_chapter, read_spine
 
-# Raised whenever the chunks made from the same file change. Every question label
-# names the version it was made with, so a new version makes the labels invalid.
+# Raised whenever the chunks made from the same file change. Every stored chunk names
+# the version it was made with, and search reads only the current one.
 CHUNKER_VERSION = 1
 
 TARGET_WORDS = 250
 # Counted by the embedding model's own tokenizer, which stops at 512, so no chunk
 # is cut short when it is embedded.
 MAX_TOKENS = 450
-# Questions are never drafted from a chunk this short.
-SHORT_CHUNK_WORDS = 100
 
 XHTML_MEDIA_TYPE = "application/xhtml+xml"
 
@@ -138,11 +135,6 @@ def _pack(units: list[str], count_tokens: Callable[[str], int]) -> list[str]:
     if current:
         chunks.append("\n\n".join(current))
     return chunks
-
-
-def chunks_digest(chunks: list[TextChunk]) -> str:
-    """A fingerprint of the chunk texts and boundaries: equal only if two runs chunked alike."""
-    return hashlib.sha256("\0".join(chunk.text for chunk in chunks).encode()).hexdigest()
 
 
 def chunk_book(path: Path, count_tokens: Callable[[str], int]) -> list[TextChunk]:

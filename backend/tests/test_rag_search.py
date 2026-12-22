@@ -7,9 +7,18 @@ from sqlmodel import Session
 from app.config import Settings
 from app.models import Book, Chunk, ChunkVector
 from rag.chunking import CHUNKER_VERSION
-from rag.corpus import CorpusError
 from rag.embeddings import embed_passages, embed_query, vector_bytes
-from rag.search import DEPTH, METHODS, RRF_K, VectorIndex, bm25, fts_query, rrf, search
+from rag.search import (
+    DEPTH,
+    METHODS,
+    RRF_K,
+    IncompleteIndexError,
+    VectorIndex,
+    bm25,
+    fts_query,
+    rrf,
+    search,
+)
 from tests.fake_embedder import FakeEmbedder
 
 
@@ -165,7 +174,7 @@ def test_chunks_of_another_chunker_version_are_never_found(session: Session) -> 
 
 
 def test_an_empty_index_is_refused(session: Session, settings: Settings) -> None:
-    with pytest.raises(CorpusError, match="rag index"):
+    with pytest.raises(IncompleteIndexError, match="index the books"):
         VectorIndex.load(session, settings.embedding_model)
 
 
@@ -181,5 +190,5 @@ def test_a_partly_covered_index_is_refused(session: Session) -> None:
     add_chunks(session, ["the ship", "a whale"], model="m")
     add_chunks(session, ["a harbour"], model="another", book_id=2)
 
-    with pytest.raises(CorpusError, match="m"):
+    with pytest.raises(IncompleteIndexError, match="m"):
         VectorIndex.load(session, "m")

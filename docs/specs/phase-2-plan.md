@@ -576,9 +576,10 @@ deploys to production. CLAUDE.md has the full rule.
   client, every `rag` command, the descriptor search methods and the
   descriptor table, and the librarian with search
   ([librarian-search.md](librarian-search.md)).
-- **On `main`:** what was there before the experiment: the chunker,
-  `load-corpus`, the hand questions, BM25, dense and RRF search (#163), and
-  the instance settings (#219). Plus every product fix.
+- **On `main`:** the chunker, the embeddings, BM25, dense and RRF search
+  (#163), and the instance settings (#219). Plus every product fix. The
+  corpus code, the hand questions and every `rag` command were removed from
+  `main` on 2026-12-22.
 - **`dev` never merges into `main` as a whole.** A part of `dev` moves to
   `main` in its own small PR, with its own tests, when the product needs it.
 - **`dev` is frozen since 2026-12-17**, at `0.3.0.dev11` (30f3a94). Only a

@@ -1,37 +1,16 @@
 """Administrative commands."""
 
 import argparse
-import functools
 import getpass
 import os
 import sys
-from datetime import date
-from pathlib import Path
 
-from sqlalchemy import inspect
 from sqlmodel import Session, col, delete, select
 
 from app import instance_settings
 from app.auth import get_user_by_username, hash_password, normalise_username
-from app.config import get_settings
 from app.db import get_engine, run_migrations
 from app.models import User, UserSession
-from rag.corpus import (
-    MAX_GENRE_GAP,
-    CorpusBook,
-    CorpusError,
-    book_stats,
-    broken_rules,
-    genre_gap,
-    genre_words,
-    load_corpus,
-    read_corpus,
-    read_digests,
-    refuse_foreign_books,
-    verify_files,
-    write_stats,
-)
-from rag.questions import read_records, run_session
 
 
 def _read_password(username: str) -> str:
@@ -127,123 +106,6 @@ def reset_password(username: str) -> int:
     return 0
 
 
-def _open_experiment_database(books: list[CorpusBook]) -> None:
-    """Refuse a database that holds other books, and only then migrate it.
-
-    Raises:
-        CorpusError: It holds a book that is not in the list.
-    """
-    # Before migrating: a real library pointed at by mistake must be refused
-    # before anything is written to it.
-    if inspect(get_engine()).has_table("book"):
-        with Session(get_engine()) as session:
-            refuse_foreign_books(session, books)
-    run_migrations()
-
-
-def load_corpus_command(corpus_csv: Path, folder: Path) -> int:
-    try:
-        books = read_corpus(corpus_csv)
-        tests = sum(1 for book in books if book.role == "test")
-        _open_experiment_database(books)
-        with Session(get_engine()) as session:
-            added = load_corpus(session, books, folder, get_settings())
-    except CorpusError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    print(f"Added {added} of {tests} test books; {tests - added} were already here.")
-    return 0
-
-
-def corpus_stats_command(corpus_csv: Path, folder: Path, out: Path) -> int:
-    # Imported here: fastembed takes a second to import, and create-admin runs on
-    # every boot.
-    from rag.embeddings import load_model
-
-    try:
-        books = read_corpus(corpus_csv)
-        stats = book_stats(books, folder, load_model(get_settings()).token_count)
-    except CorpusError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-
-    write_stats(stats, out)
-    print(f"Test words by genre: {genre_words(stats)}")
-    print(f"Gap: {genre_gap(stats):.1%} (limit {MAX_GENRE_GAP:.0%})")
-    largest = max((s.max_tokens for s in stats), default=0)
-    print(f"Chunks: {sum(s.chunks for s in stats)}; largest {largest} tokens")
-    problems = broken_rules(stats)
-    for problem in problems:
-        print(f"rule broken: {problem}", file=sys.stderr)
-    return 1 if problems else 0
-
-
-def hand_question_command(corpus_csv: Path, folder: Path, stats_csv: Path, out: Path) -> int:
-    from rag.embeddings import load_model
-
-    # Book text holds characters, such as U+FEFF, that a Windows code page lacks when
-    # the output goes to a pipe or a file.
-    sys.stdout.reconfigure(errors="replace")
-    try:
-        books = read_corpus(corpus_csv)
-        verify_files([book for book in books if book.role == "test"], folder)
-        digests = read_digests(stats_csv)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        count_tokens = load_model(get_settings()).token_count
-        kept = run_session(books, folder, digests, count_tokens, out, input, print, date.today())
-    except CorpusError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    except (KeyboardInterrupt, EOFError):
-        print(f"\nStopped. Every answer you finished is saved in {out}.")
-        return 0
-    print(f"Kept {kept} question(s) in this session. The answers file is {out}.")
-    return 0
-
-
-def index_command(corpus_csv: Path, stats_csv: Path) -> int:
-    from rag.embeddings import load_model
-    from rag.index import index_books
-
-    try:
-        books = read_corpus(corpus_csv)
-        digests = read_digests(stats_csv)
-        _open_experiment_database(books)
-        settings = get_settings()
-        model = load_model(settings)
-        with Session(get_engine()) as session:
-            # Flushed, so a log file shows each book as it is stored.
-            progress = functools.partial(print, flush=True)
-            indexed, already = index_books(session, books, digests, settings, model, progress)
-    except CorpusError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    print(f"Indexed {indexed} books; {already} were already indexed.")
-    return 0
-
-
-def smoke_command(hand: Path, sample: int) -> int:
-    from rag.embeddings import load_model
-    from rag.metrics import K_VALUES
-    from rag.search import VectorIndex
-    from rag.smoke import require_hand_set, smoke
-
-    try:
-        records = read_records(hand)
-        require_hand_set(records)
-        settings = get_settings()
-        with Session(get_engine()) as session:
-            vectors = VectorIndex.load(session, settings.embedding_model)
-            recall = smoke(session, vectors, load_model(settings), records, sample)
-    except CorpusError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    print(f"Self-retrieval of {sample} chunks from their first words. Not an experiment result.")
-    for method, value in recall.items():
-        print(f"{method}: recall@{max(K_VALUES)} = {value:.2f}")
-    return 0
-
-
 def _read_secret(key: str) -> str:
     """A secret from a hidden prompt, or from standard input when it is not a terminal."""
     if sys.stdin.isatty():
@@ -325,35 +187,6 @@ def main(argv: list[str] | None = None) -> int:
     setter.add_argument("key", choices=sorted(instance_settings.DEFAULTS))
     setter.add_argument("value", nargs="?")
 
-    rag = subcommands.add_parser("rag", help="Phase 2 retrieval experiment")
-    rag_commands = rag.add_subparsers(dest="rag_command", required=True)
-    load = rag_commands.add_parser("load-corpus", help="Add the corpus test books to this database")
-    load.add_argument("corpus_csv", type=Path)
-    load.add_argument("folder", type=Path)
-    stats = rag_commands.add_parser(
-        "corpus-stats", help="Chunk every corpus book and check the corpus rules"
-    )
-    stats.add_argument("corpus_csv", type=Path)
-    stats.add_argument("folder", type=Path)
-    stats.add_argument("--out", type=Path, required=True)
-    hand = rag_commands.add_parser(
-        "hand-question", help="Write the hand questions, one chunk at a time; resumes"
-    )
-    hand.add_argument("corpus_csv", type=Path)
-    hand.add_argument("folder", type=Path)
-    hand.add_argument("--stats", type=Path, required=True, help="corpus-stats.csv")
-    hand.add_argument("--out", type=Path, required=True, help="hand.jsonl")
-    index = rag_commands.add_parser(
-        "index", help="Store the test books' chunks and vectors for search; resumes"
-    )
-    index.add_argument("corpus_csv", type=Path)
-    index.add_argument("--stats", type=Path, required=True, help="corpus-stats.csv")
-    smoke = rag_commands.add_parser(
-        "smoke", help="Check the index finds chunks from their first words (after the hand set)"
-    )
-    smoke.add_argument("--hand", type=Path, required=True, help="hand.jsonl")
-    smoke.add_argument("--sample", type=int, default=30)
-
     args = parser.parse_args(argv)
     if args.command == "create-admin":
         return create_admin(args.username, if_missing=args.if_missing)
@@ -363,16 +196,6 @@ def main(argv: list[str] | None = None) -> int:
         return settings_command(None, None)
     if args.command == "settings" and args.settings_command == "set":
         return settings_command(args.key, args.value)
-    if args.command == "rag" and args.rag_command == "load-corpus":
-        return load_corpus_command(args.corpus_csv, args.folder)
-    if args.command == "rag" and args.rag_command == "corpus-stats":
-        return corpus_stats_command(args.corpus_csv, args.folder, args.out)
-    if args.command == "rag" and args.rag_command == "hand-question":
-        return hand_question_command(args.corpus_csv, args.folder, args.stats, args.out)
-    if args.command == "rag" and args.rag_command == "index":
-        return index_command(args.corpus_csv, args.stats)
-    if args.command == "rag" and args.rag_command == "smoke":
-        return smoke_command(args.hand, args.sample)
     return 1
 
 
