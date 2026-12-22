@@ -1,4 +1,4 @@
-# libra
+<h1><img src="web/public/libra-wordmark.svg" alt="libra" height="96"></h1>
 
 A self-hosted ebook library for a household or a small group, built around reading on a Kindle.
 Everyone shares one catalog of EPUB books; shelves, ratings, progress and notes are each reader's
