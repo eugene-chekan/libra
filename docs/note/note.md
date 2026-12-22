@@ -626,7 +626,8 @@ administrator can turn the LLM off (search then uses BM25 + embeddings), and
 the panel says that questions go to an external service.
 
 **Consent of participants.** No interviews or surveys with other people were
-conducted; the test questions were written or reviewed by the author.
+conducted; the test questions were written by the author, or drafted by an
+LLM and reviewed by the author or by Claude.
 
 **Licenses and standards.** The test books are CC0 [@standardebooks]; the
 embedding model `bge-base-en-v1.5` and Libra are MIT; `fastembed` is
@@ -815,7 +816,8 @@ results (Table [[ref:hypotheses]]).
 **Method.** 40 public-domain books from Standard eBooks, 20 fiction and 20
 non-fiction, were cut into 9,476 chunks of about 250 words. Each of the 415
 questions was written from one known chunk: 40 by hand, and 375 drafted by
-an LLM and reviewed by the author. Six methods scored every chunk exactly:
+an LLM and then reviewed. Of the 386 drafts, the author reviewed 51 and
+Claude 335. Six methods scored every chunk exactly:
 `bm25`, `dense`, `descriptors`, and three fusions by reciprocal rank fusion
 [@cormack2009]. `dense+descriptors` was the method under test, and
 `bm25+dense` the baseline; `all` fuses all three. The embedding model was
@@ -826,7 +828,7 @@ statistics named in the introduction.
 **Criteria fixed in advance.** A protocol fixed the books, the chunks, the
 prompts, the methods, the hypotheses and the statistics before any result
 existed. It was frozen as the git tag `experiment-protocol-v1` on
-22 November 2026. Three later changes are recorded as dated deviations.
+22 November 2026. Five later changes are recorded as dated deviations.
 
 **Results.** Table [[ref:hypotheses]] and Image [[ref:recall]] give the main
 results. The full tables are in Appendix [[ref:results]].
@@ -854,6 +856,18 @@ reason for the strong BM25 is in the data: on average, 60% of a question's
 words are in its source chunk. A real reader's questions may share fewer
 words. The result is negative, but it is valid, because the method was fixed
 before the data was seen.
+
+**Why descriptors did not help.** Two checks help to explain the result, but
+they do not prove its cause. First, the descriptors are mostly true: in 50
+random chunks, the text supports 386 of the 400 descriptors, or 96.5% (205 of
+216 in fiction, 181 of 184 in non-fiction). Second, 34 fiction questions were
+reviewed that only one of two methods found: embeddings alone or descriptors
+alone. Only embeddings found 20: in 13, names were lost and the rest was too
+general, and in 7, the descriptors left out the detail. The prompts tell the
+model not to use names. Only descriptors found 14: in 8, a descriptor named
+the action or event, and in 6, the idea or feeling. BM25 had already found 12
+of these 14. Claude made most of these judgements (deviations 4 and 5), and no
+second person repeated them.
 
 **Decision.** The Librarian searches with `bm25+dense` by default. It calls
 no LLM, so it has no API cost and does not wait for one. `bm25` is the
@@ -1023,10 +1037,13 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 ## What is done
 
 - All seven criteria: each requirement is met, or its gap is named.
-- The experiment, as frozen, with three recorded deviations. Check 3: all 806
+- The experiment, as frozen, with five recorded deviations. Check 3: all 806
   passages found for 50 random questions are judged, 780 by Claude (deviation
   3). Recall@5 is under-counted by up to 6 points; the order of the methods
-  holds.
+  holds. Check 5: the text supports 386 of 400 descriptors, 96.5%; Claude
+  marked 373 of them (deviation 5). Check 6: the causes of 34 failed searches
+  are grouped; Claude suggested them and the author accepted them (deviation
+  4).
 - The Librarian shows the passages search finds, and none below a measured
   minimum score.
 - The three defects of the manual cases: fixed with a test first, and
@@ -1036,8 +1053,8 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 
 ## What is partly done, and why
 
-- **Checks 5 and 6 of the protocol** need the author's judgement. Their
-  tools are ready. The judgements are due by 29 December.
+- **The judgements of checks 3, 5 and 6** are complete, but most of them are
+  Claude's, not the author's. No second person repeated them.
 - **The minimum score** refuses 37 of the 40 questions with no answer. The
   scores of the two kinds overlap, so “???”, “aaaaaaa” and a question about
   the Harry Potter books still get passages.
@@ -1068,7 +1085,8 @@ KPI-2 is for the default method; `dense+descriptors` adds an LLM call.
 The search is fast and cheap: 86 ms for a search, and about 5 USD for the
 descriptors of 40 books. Both quality KPIs were missed for one reason: an
 LLM's description of a passage did not find it better than its own words.
-The largest open item is the author's judgements for checks 5 and 6.
+All six checks of the protocol are done; Claude made most of the judgements
+in checks 3, 5 and 6.
 
 # Conclusion {-}
 
@@ -1660,9 +1678,9 @@ start on 29 July 2026 to this note, and what each was used for.
 
 | Tool | Purpose | Parts of the project |
 |---|---|---|
-| Claude Code (Anthropic; the models Claude Opus 5 and 5.5, Sonnet 5 and 5.5, Fable 5.2) | Code generation and changes to code, on the author's instructions; tests; reviews of code before a merge; commit messages and pull request descriptions; judging 780 of the 806 found chunks of check 3, questions 3 to 50, on the author's instruction | The server (`app/`, `rag/`), the client (`web/`), the experiment's code (`experiment/`), the tests, the Docker and CI files; `experiment/judgements/pool-judgements.jsonl`. 159 of the 168 commits on `main` and 216 of the 225 on `dev` name Claude as co-author |
+| Claude Code (Anthropic; the models Claude Opus 5, 5.5 and 5.6, Sonnet 5 and 5.5, Fable 5.2) | Code generation and changes to code, on the author's instructions; tests; reviews of code before a merge; commit messages and pull request descriptions; judging 780 of the 806 found chunks of check 3, questions 3 to 50, marking 373 of the 400 descriptors of check 5, suggesting the causes of check 6, and reviewing 335 of the 386 drafted test questions, on the author's instruction | The server (`app/`, `rag/`), the client (`web/`), the experiment's code (`experiment/`), the tests, the Docker and CI files; `experiment/judgements/pool-judgements.jsonl`, `experiment/judgements/accuracy.jsonl`, `experiment/runs/2026-11-27-main/failure-review.md`. 159 of the 168 commits on `main` and 216 of the 225 on `dev` name Claude as co-author |
 | Claude (Anthropic) | A first version of the structure and the text, from the project's own code and documents; checking the text against the code; language editing into simple English; the sources of the diagrams and the scripts that draw them; the scripts that take the screenshots | This note, all parts and appendices; the BA, database, back-end, front-end and testing blocks; the specifications in `docs/` |
-| DeepSeek API | Part of the method under study: it wrote the 75,752 semantic descriptors of the 9,476 chunks, and drafted 375 of the 415 test questions, each reviewed by the author. In the Librarian, it describes a question when a reader picks `dense+descriptors` | The experiment (section [[ref:ai]], Appendix [[ref:results]]) and the Librarian. It wrote no text of this note |
+| DeepSeek API | Part of the method under study: it wrote the 75,752 semantic descriptors of the 9,476 chunks, and drafted 375 of the 415 test questions, each reviewed by the author or by Claude. In the Librarian, it describes a question when a reader picks `dense+descriptors` | The experiment (section [[ref:ai]], Appendix [[ref:results]]) and the Librarian. It wrote no text of this note |
 | Perplexity | Finding sources and checking facts | Section [[ref:sources]] and the list of references |
 | NotebookLM | Compared as one of the analogs only | Section [[ref:analogs-section]]. It wrote no text of this note |
 
@@ -1676,9 +1694,9 @@ was drawn by the experiment's own report code from the measured results.
 The other images are screenshots of the running application, taken by
 scripts in a test instance.
 
-The author gave every instruction, reviewed and corrected all AI output
-before using it, ran and checked the tests and the experiment, and is
-responsible for the whole content of the project and of this note.
+The author gave every instruction, reviewed and corrected the AI output
+before using it, except the judgements and reviews that this note names as
+Claude's, ran and checked the tests and the experiment, and is responsible for the whole content of the project and of this note.
 
 ## Project type
 
