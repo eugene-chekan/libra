@@ -291,7 +291,7 @@ def frozen_chunks(
     if chunks_digest(chunks) != digests[file]:
         raise CorpusError(
             f"{file}: its chunks differ from chunker version {CHUNKER_VERSION} as frozen in "
-            "corpus-stats.csv; the tokenizer is most likely different"
+            "corpus-stats.csv; the tokenizer is most likely different (see experiment/README.md)"
         )
     return chunks
 
