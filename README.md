@@ -1,5 +1,13 @@
 <h1><img src="web/public/libra-wordmark.svg" alt="libra" height="96"></h1>
 
+[![Release](https://img.shields.io/github/v/release/eugene-chekan/libra?label=release)](https://github.com/eugene-chekan/libra/releases/latest)
+[![CI](https://github.com/eugene-chekan/libra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eugene-chekan/libra/actions/workflows/ci.yml?query=branch%3Amain)
+[![Backend test coverage](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Feugene-chekan%2Flibra%2Fmain%2Fbackend%2Fpyproject.toml&query=%24.tool.coverage.report.fail_under&prefix=%E2%89%A5%20&suffix=%25&label=coverage&color=brightgreen)](#tests-and-lint)
+[![Docker image for amd64 and arm64](https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)](https://github.com/eugene-chekan/libra/pkgs/container/libra)
+[![Python version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Feugene-chekan%2Flibra%2Fmain%2Fbackend%2Fpyproject.toml&logo=python&logoColor=white)](backend/pyproject.toml)
+[![Client: TypeScript and React](https://img.shields.io/badge/client-TypeScript%20%2B%20React-3178C6?logo=react&logoColor=white)](web/README.md)
+[![License: MIT](https://img.shields.io/github/license/eugene-chekan/libra)](LICENSE)
+
 A self-hosted ebook library for a household or a small group, built around reading on a Kindle.
 Everyone shares one catalog of EPUB books; shelves, ratings, progress and notes are each reader's
 own. It runs as one server with a web client, in a browser on a computer or a phone, and can email
