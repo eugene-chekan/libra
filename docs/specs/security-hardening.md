@@ -37,7 +37,7 @@ right value gets `403`.
 - **Why refuse, and not only ignore the address header?** A request that is
   only ignored still skips the Cloudflare rule. The cost of refusing: a
   missing or wrong Cloudflare rule closes the whole site. So the rule is made
-  first, and the variable second (steps in `docs/self-hosting.md`).
+  first, and the variable second (steps in `docs/railway.md`).
 - **`/health` answers without the secret**, because Railway's health check
   does not come through Cloudflare. Its address header is still ignored then.
 - **Off by default.** An installation with no proxy is not affected.

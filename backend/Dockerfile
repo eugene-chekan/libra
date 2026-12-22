@@ -85,7 +85,7 @@ ENTRYPOINT ["docker-entrypoint.sh"]
 # The container starts as `libra`, and so does `docker exec`. A host that
 # mounts volumes as root, such as Railway, starts it as root instead
 # (RAILWAY_RUN_UID=0): then the entry script gives the volume to `libra` and
-# drops root before the server starts. See docs/self-hosting.md, "Running with Docker".
+# drops root before the server starts. See docs/railway.md.
 USER libra
 
 # Which commit this image was built from, for /health to report. The build

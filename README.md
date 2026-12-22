@@ -5,32 +5,61 @@ Everyone shares one catalog of EPUB books; shelves, ratings, progress and notes 
 own. It runs as one server with a web client, in a browser on a computer or a phone, and can email
 any book to a Kindle.
 
-This is also a Bachelor's diploma project, so code quality, structure and testability are treated
-as first-class concerns.
-
 ## Documentation
 
 | Document | For whom |
 |---|---|
 | [User guide](docs/user-guide.md) | People who use the app. The app shows it too, under **Help** |
-| [Self-hosting](docs/self-hosting.md) | Whoever installs and runs a server: setup, Docker, Railway, settings, email, logs |
+| [Install libra](docs/self-hosting.md) | Anyone who wants libra at home. It needs only Docker |
+| [libra on the internet](docs/railway.md) | Anyone who wants to open libra from anywhere, with Railway, Cloudflare and Resend |
+| [Settings](docs/configuration.md) | Whoever runs a server: every setting, HTTPS, logs |
 | [API](docs/api.md) | Anyone calling the HTTP API |
 | [Architecture](docs/architecture.md) | The design, the roadmap and the release process |
 | [Specs](docs/specs/) | One design document for each feature |
 
+## Install
+
+You need only [Docker](https://docs.docker.com/get-started/get-docker/) and one small file. Follow
+[Install libra](docs/self-hosting.md).
+
 ## Status
 
-- **Phase 1, the backend core:** done, except format conversion, which waits until after Phase 2.
-- **Phase 4, the web client:** done. Version `0.2.0` was the first release with it.
-- **Phase 2, retrieval:** in progress on the `dev` branch. It compares three ways to find the
-  passage that answers a question in a book. See [the Phase 2 plan](docs/specs/phase-2-plan.md).
-- **Phase 3, the librarian agent:** after the diploma. Until then the **Librarian** panel answers
-  with placeholder text.
+libra is in daily use. Every version on `main` is a
+[release](https://github.com/eugene-chekan/libra/releases). The **Librarian** panel is not finished:
+until it is, it answers with placeholder text.
 
-`main` is the product, and each version on it is a release. See
-[the roadmap](docs/architecture.md) for the whole plan.
+## Project structure
 
-## Quick start
+```
+libra/
+├── web/                   # the client: TypeScript, React, Vite
+├── backend/
+│   ├── app/               # FastAPI app: routes, models, config
+│   ├── rag/               # book search for the librarian
+│   ├── agent/             # empty for now
+│   ├── tests/
+│   ├── pyproject.toml
+│   └── Dockerfile         # builds from the repository root; see .dockerignore
+├── docs/
+│   ├── user-guide.md      # also shown in the app, under Help
+│   ├── self-hosting.md    # install at home
+│   ├── railway.md         # install on the internet
+│   ├── configuration.md   # every setting
+│   ├── api.md
+│   ├── architecture.md
+│   └── specs/             # one design document for each feature
+├── scripts/
+│   ├── run.sh             # build both halves and serve them on one origin
+│   ├── run.ps1            # the same, for PowerShell
+│   └── docker-compose.yml # build the image from this checkout
+└── .github/workflows/
+    ├── ci.yml
+    └── release.yml        # image to GHCR + GitHub Release on a version bump
+```
+
+## Development
+
+### Run it from source
 
 With Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node 22+, from the repository root:
 
@@ -39,45 +68,23 @@ scripts/run.sh             # or scripts\run.ps1 on PowerShell 7+
 ```
 
 It builds the client and the server, creates an admin account the first time, and serves the app
-on port 8000. Add `--scratch` (`-Scratch`) for a throwaway instance that is wiped on every run.
+on port 8000. The database and the books are in `.run/data/`, and a new build does not touch them.
 
-With Docker:
+| `run.sh` | `run.ps1` | What it does |
+|---|---|---|
+| `--skip-web` | `-SkipWeb` | Uses the last client build again |
+| `--scratch` | `-Scratch` | Uses a throwaway instance in `.run/scratch/`, wiped on every run |
+| `PORT=9000` before the command | `-Port 9000` | Uses another port |
+
+The client and the API share one address, so any device on the network can open the app with no
+extra settings.
+
+To build and run the Docker image from this checkout, and then make the first account:
 
 ```bash
 docker compose -f scripts/docker-compose.yml up --build
+docker compose -f scripts/docker-compose.yml exec backend python -m app.cli create-admin --username yourname
 ```
-
-Then create the first account. Both ways, and Railway, are in
-[Self-hosting](docs/self-hosting.md).
-
-## Project structure
-
-```
-libra/
-├── web/                   # the client: TypeScript, React, Vite (Phase 4)
-├── backend/
-│   ├── app/              # FastAPI app: routes, models, config
-│   ├── rag/              # ingestion, chunking, embeddings, retrieval (Phase 2)
-│   ├── agent/             # librarian agent + tools (Phase 3)
-│   ├── tests/
-│   ├── pyproject.toml
-│   └── Dockerfile     # builds from the repository root; see .dockerignore
-├── docs/
-│   ├── user-guide.md      # also shown in the app, under Help
-│   ├── self-hosting.md
-│   ├── api.md
-│   ├── architecture.md
-│   ├── evaluation.md
-│   └── specs/             # per-feature design docs and the Phase 1 plan
-├── scripts/
-│   ├── run.sh             # build both halves and serve them on one origin
-│   └── docker-compose.yml
-└── .github/workflows/
-    ├── ci.yml
-    └── release.yml    # image to GHCR + GitHub Release on a version bump
-```
-
-## Development
 
 ### Backend only
 
@@ -140,7 +147,7 @@ a runtime error later.
 - Python 3.12+, type hints everywhere
 - `ruff` for lint/format, `uv` for package management
 - [Conventional commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`, `test:`)
-- Small, tested functions — this needs to hold up to diploma committee scrutiny
+- Small, tested functions
 
 ## License
 
