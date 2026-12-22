@@ -1,4 +1,4 @@
-"""The embedding model the experiment uses, through fastembed."""
+"""The embedding model, through fastembed."""
 
 from typing import Protocol
 
@@ -15,7 +15,7 @@ _STORED = np.dtype("<f4")
 
 
 class Embedder(Protocol):
-    """What the experiment needs from a model: fastembed's `TextEmbedding`, or a fake."""
+    """What search needs from a model: fastembed's `TextEmbedding`, or a fake."""
 
     def embed(self, documents: list[str]) -> object: ...
 

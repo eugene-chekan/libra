@@ -1,4 +1,4 @@
-"""Adding a book from a file outside a request: the path `rag load-corpus` takes."""
+"""Adding a book from a file outside a request."""
 
 import hashlib
 from pathlib import Path

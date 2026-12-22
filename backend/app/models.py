@@ -690,7 +690,7 @@ class MaintenanceReport(SQLModel):
 
 
 class Chunk(SQLModel, table=True):
-    """One passage of a book's body text, as the retrieval experiment searches it."""
+    """One passage of a book's body text, as search reads it."""
 
     __table_args__ = (
         UniqueConstraint(
