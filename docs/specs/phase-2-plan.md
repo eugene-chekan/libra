@@ -4,15 +4,15 @@
 application: a four-week schedule, the main comparisons tested in both genres,
 and a written genre rule. Part 1 started 2026-10-12. Week 1 done 2026-10-16:
 the chunker is frozen at version 1 and the 40 test books are loaded (see
-[experiment/README.md](../../experiment/README.md)). Week 2, 2026-10-18: the
+[experiment/README.md](https://github.com/eugene-chekan/libra/blob/dev/experiment/README.md)). Week 2, 2026-10-18: the
 hand-question command and the search index (BM25, dense, RRF, `rag smoke`) are
 built. The 40 hand questions are written (done 2026-11-16: 20 fiction and 20
 non-fiction books, 19 factual and 21 interpretive), so search over the books may
 start. 2026-11-16: the DeepSeek client and the prompt pilot command
 (`rag pilot-describe`) are built. 2026-11-20 and 2026-11-22: the prompt pilot
 ran as v0, then as v1 on the same chunks; the full run uses prompt v1 (see
-[experiment/pilot/notes.md](../../experiment/pilot/notes.md)). 2026-11-22: the
-protocol is frozen as [experiment/protocol.md](../../experiment/protocol.md),
+[experiment/pilot/notes.md](https://github.com/eugene-chekan/libra/blob/dev/experiment/pilot/notes.md)). 2026-11-22: the
+protocol is frozen as [experiment/protocol.md](https://github.com/eugene-chekan/libra/blob/dev/experiment/protocol.md),
 tag `experiment-protocol-v1`. 2026-11-25: the author reviewed the 386 drafted
 questions and kept 375. 2026-11-27: the main run, 415 questions, is in
 `experiment/runs/2026-11-27-main/`, with `rag report` and `rag checks`
