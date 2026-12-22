@@ -377,3 +377,44 @@ count as not relevant, the under-count for `dense` and `bm25+dense` falls from
 either way. The results are in `experiment/judgements/checked-sample.md`.
 
 **When.** 2026-12-20, after the main run.
+
+### Deviation 4, 2026-12-21: Claude suggested the causes of check 6
+
+**What changed.** In the review sheet of check 6 (section 11), the author
+writes each cause and groups them. Claude (Opus 5.6) read the 34 questions,
+suggested a cause for each and the four groups. The author accepted all of
+them. Claude then corrected the wording of two causes, in the same group.
+
+**Why.** To save the author's time before the pre-defense.
+
+**Effect.** None on the scores. The causes explain the result, and they are
+one reading of the questions: no second person judged them independently. They
+are in `experiment/runs/2026-11-27-main/failure-review.md`.
+
+**When.** 2026-12-21, after the main run.
+
+### Deviation 5, 2026-12-22: Claude marked most of check 5
+
+**What changed.** Section 11 says the author marks each descriptor of check 5.
+The author marked the 8 descriptors of the first chunk. Claude (Opus 5.6) read
+the other 49 chunks. It marked 373 descriptors. For 19 doubtful ones it gave
+its doubt and a suggestion, and the author accepted all 19 suggestions. The
+marks file, `experiment/judgements/accuracy.jsonl`, does not say who made each
+mark: the author made the first 8 lines, Claude the next 373, and the last 19
+are the ones the author accepted.
+
+**Why.** To save the author's time before the pre-defense.
+
+**Check.** Claude marked the first chunk without seeing which descriptors the
+author had marked "no", but it had seen the total, 7 of 8 supported. It agreed
+on 6 of 8. The two differences are "facing a hopeless journey" (author no,
+Claude yes) and "determination to survive" (author yes, Claude no). 8
+descriptors are too few to measure agreement.
+
+**Effect.** None on the scores of the main run. 386 of 400 descriptors are
+supported (96.5%): 205 of 216 for fiction and 181 of 184 for non-fiction. If
+all 19 doubtful ones count as not supported, it is 379 of 400 (94.8%). If all
+count as supported, it is 398 of 400 (99.5%). Check 5 is mostly one model's
+judgement of another model's descriptors, so its share is weak evidence.
+
+**When.** 2026-12-22, after the main run.

@@ -9,6 +9,29 @@ Read each question and write its cause on the empty line under Cause. Then group
 causes and describe the groups, for example "the descriptor named the theme", "the
 descriptor made something up", or "a name-heavy question that BM25 wins".
 
+## The groups
+
+Claude (Opus 5.6) suggested a cause for each question, and the author accepted
+all 34 on 2026-12-21 (deviation 4 of the protocol). Claude then corrected the
+wording of causes 1 and 2 of the second list; their group is the same.
+
+| Side | Group | Questions | Numbers |
+|---|---|---|---|
+| Found by descriptors | A. The descriptor named the action or event | 8 | 1, 4, 5, 6, 7, 8, 10, 12 |
+| Found by descriptors | B. The descriptor named the idea or feeling | 6 | 2, 3, 9, 11, 13, 14 |
+| Found by dense | C. The names were lost, in the question's descriptors or in the passage's, and the rest was too general | 13 | 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 15, 16, 19 |
+| Found by dense | D. The passage's 8 descriptors left out the detail | 7 | 5, 9, 10, 14, 17, 18, 20 |
+
+- **Names.** Both prompts tell the model not to use names, so group C follows
+  from the design. This review does not show that names would have fixed it.
+- **BM25.** It found the source chunk in the first 10 for 12 of the 14
+  questions that `descriptors` found and `dense` did not. So `descriptors`
+  added little that word search did not already find.
+- **Invented descriptors.** No failure here was clearly caused by one. Check 5
+  measures that.
+- **Limits.** Each question has one main cause, and the choice is a judgement.
+  Some could be in two groups. The questions are fiction only.
+
 ## Found by descriptors, not by dense (14 questions)
 
 ### 1. draft-064 (drafted, interpretive)
@@ -29,7 +52,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > A band of them set off running, and presently returned at snails’ pace, dragging with them (with many squeals from ungreased wheels) one of those huge war engines with which besiegers are wont to throw great stones and other missiles into the cities they sit down against. They ran it up just beyond bowshot of the walls, and clamped it firmly down with stakes and ropes to the earth. Then setting their lean arms to the windlasses, they drew back the great tree which formed the spring till its tethering place reached the ground, and in the cradle at its head they placed one of the prisoners, bound helplessly, so that he could not throw himself over the side.
 
-**Cause:**
+**Cause:** A, action named: the descriptor "war engine brought up" names the event.
 
 ### 2. draft-160 (drafted, interpretive)
 
@@ -63,7 +86,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “Indeed, I am,” replied Sybil, very decidedly. “I know you think I am in love with Mr. Carrington myself, but I’m not. I would a great deal rather have him for a brother-in-law, and he is so much the nicest man you know, and you could help his sisters.”
 
-**Cause:**
+**Cause:** B, idea named: "advocating for a different suitor" names what Sybil wants.
 
 ### 3. draft-178 (drafted, interpretive)
 
@@ -79,7 +102,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 
 > He felt that he would eventually be lost in the multitude. He could not escape the thought that he was at bottom like all the rest; and whether this was his rightful fate, or whether he was too exceptional to be effective among exceptions, he felt only that routine held him every day more tightly a prisoner and that he was going to be lost in the crowd. And the other thing﻿—his poetry; what was that and whither could it lead? Once when he had needed money he had collected a bundle of his poems and gone around to the publishers. A couple of them had wanted to print the volume but none had been willing to pay anything. “No,” he had answered very seriously, “do not count on my ambition!” When he had come home he had looked through these verses again; and again, as so many times before, he had found them uninspired and empty. Most of them were written so as to be sold at once to a magazine and showed that they were so written. And he said to himself, “How absurd it is for a man to make a business of ideas when he has no sure means of subsistence! As clever as the way the minister at a funeral sermon transforms the dead man’s means of livelihood into a mission in life. But existence knows how briskly and mercilessly to transform a mission in life into a means of livelihood for a man with no income. Yet supposing this should be a real means of livelihood﻿—but no, it won’t be; distaste and weariness will come, one will tire of the whole thing and sink back, down into the crowd.
 
-**Cause:**
+**Cause:** B, idea named: "doubt about poetic talent" names the feeling.
 
 ### 4. draft-195 (drafted, factual)
 
@@ -101,7 +124,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “It’s the man frae the inn,” she announced. “He’s wantin’ a word wi’ ye. Speakin’ verra ceevil, too.”
 
-**Cause:**
+**Cause:** A, action named: "waking to rain" names the moment and the weather.
 
 ### 5. draft-196 (drafted, interpretive)
 
@@ -125,7 +148,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > When he lifted his head Dougal and the others had joined him and the whole company of the Die-Hards was assembled on a patch of grass which was concealed from the landward view by a thicket of hazels. Another, whom he recognised as Heritage, was coiling up the rope.
 
-**Cause:**
+**Cause:** A, action named: "stealthy movements" and "transporting supplies" name both parts of the question.
 
 ### 6. draft-199 (drafted, factual)
 
@@ -143,7 +166,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > Once indoors his spirits rose. The party from the Mains had brought several electric torches and the one lamp was presently found and lit. “We can’t count on the polis,” Dougal announced, “and when the foreigners is finished wi’ the Tower they’ll come on here. If no’, we must make them. What is it the sodgers call it? Forcin’ a battle? Now see here! There’s the two roads into this place, the back door and the verandy, leavin’ out the front door which is chained and lockit. They’ll try those two roads first and we must get them well barricaded in time. But mind, if there’s a good few o’ them, it’ll be an easy job to batter in the front door or the windies, so we maun be ready for that.”
 
-**Cause:**
+**Cause:** A, action named: "climbing over a parapet" is the action in the question, in almost the same words.
 
 ### 7. draft-302 (drafted, factual)
 
@@ -167,7 +190,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “I know you would,” returned Otto, entering entirely into his self-possession. “You would not even show me the medal you wear about your neck.” For he had caught a glimpse of a green ribbon at the fellow’s throat.
 
-**Cause:**
+**Cause:** A, action named: "drunken aggression" names the situation.
 
 ### 8. draft-312 (drafted, interpretive)
 
@@ -189,7 +212,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > It is enough that the time came when a point of light showed in the distance, and when I staggered into the daylight. Of the scene that lay before me, I was not clearly conscious. I was at the utmost point of fatigue of nerve and body. I lay down and slept till the day﻿—which now covered a period of more than four times that to which I was accustomed﻿—was sinking toward sunset.
 
-**Cause:**
+**Cause:** A, action named: "desperate escape" and "jumping to gain freedom" name the action.
 
 ### 9. draft-316 (drafted, interpretive)
 
@@ -205,7 +228,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 
 > “But your third point is of a different quality. To consider it fully would take more time than is now available, and we might all be involved in a common fate the while I should do so. It appears to me that there is force in your contention that the fate to which you have been condemned has an even greater severity than the harshness of your own laws, for which they have condemned you. I am not sure that this is so, but it is at least a plausible and confusing argument. I have endeavoured to consider it from their standpoint, and I think that their reply would be that there is no point in the comparison, because they have acted from different motives, and with different intentions. Your laws are designed to produce certain courses of conduct in your individual citizens, to repress tendencies which might be subversive of the State as it is organised, and as you were content to continue it; you endeavoured (we may hope) to use no more harshness than you considered that these objects required. They have no such objects in view. They do not make you examples to others, nor design to coerce you into observing any rules of future conduct. They regard you as having a mentality so base that it should be destroyed entirely. But you say that they may not have intended that this fate should fall upon you. I think that this is less than possible, for, having heard your arguments, I accept their decision very heartily.”
 
-**Cause:**
+**Cause:** B, idea named: "accepting a harsh decision" names the point of a long argument.
 
 ### 10. draft-330 (drafted, factual)
 
@@ -247,7 +270,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “The brood of the Witch-Queen is extinct!” he said.
 
-**Cause:**
+**Cause:** A, action named: "destroying a magical book" names the event without the name of the book.
 
 ### 11. hand-003 (hand, interpretive)
 
@@ -285,7 +308,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “Well, this house doesn’t belong to the Stanworths, you see, and they’ve only been here a month or so. I don’t suppose they’d know anything about secret passages, even if there were any.”
 
-**Cause:**
+**Cause:** B, idea named: "dismissing secret door theory" names the conclusion. It could also be group A.
 
 ### 12. hand-005 (hand, interpretive)
 
@@ -309,7 +332,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > Only when the helpless body of her deadly enemy was well out of the way did she come from out the darkness, and now she stood with the full light of the lamp illumining her ruddy golden hair, the delicate blush on her cheek, the flame of love dancing in her glorious eyes.
 
-**Cause:**
+**Cause:** A, action named: "waiting in darkness" names what Marguerite does.
 
 ### 13. hand-008 (hand, interpretive)
 
@@ -341,7 +364,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “Pah! I wish to be no Goddess to you, Deucalion. That was for the common people; it gives me more power with them; it helps my schemes. All you Seven higher priests know that trick of calling down the fire, and it pleased me to filch it. Can you not be generous, and admit that a woman may be as clever in finding out these natural laws as your musty elder priests?”
 
-**Cause:**
+**Cause:** B, idea named: "questioning divine status" touches the subject. A weak match.
 
 ### 14. hand-033 (hand, interpretive)
 
@@ -371,7 +394,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “That brings me then to my next point, and by a natural transition. If I am so clearly unfitted for my post,” the Prince asked; “if my friends admit it, if my subjects clamour for my downfall, if revolution is preparing at this hour, must I not go forth to meet the inevitable? should I not save these horrors and be done with these absurdities? in a word, should I not abdicate? Oh, believe me, I feel the ridicule, the vast abuse of language,” he added, wincing, “but even a principulus like me cannot resign; he must make a great gesture, and come buskined forth, and abdicate.”
 
-**Cause:**
+**Cause:** B, idea named: "contemplating abdication" and "questioning fitness for leadership" name the idea.
 
 ## Found by dense, not by descriptors (20 questions)
 
@@ -397,7 +420,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > They made such a pretty picture, these two women, as they stood together for a moment on the green with the brilliant September sun throwing golden reflections and luminous shadows on their slender forms. Marguerite, tall and queenlike in her rich gown, and costly jewels, wearing with glorious pride the invisible crown of happy wifehood: Juliette, slim and girlish, dressed all in white, with a soft, straw hat on her fair curls, and bearing on an otherwise young and childlike face, the hard imprint of the terrible sufferings she had undergone, of the deathly moral battle her tender soul had had to fight.
 
-**Cause:**
+**Cause:** C, names lost: the question kept "Marguerite" in one descriptor, but no descriptor of the passage has the name. The rest fit any girl on a walk.
 
 ### 2. draft-038 (drafted, factual)
 
@@ -419,7 +442,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “I have but little more to say, sir.﻿ ﻿… But lest there should even now be lurking in your mind a vague hope that, having written this letter, you could easily in the future deny its authorship, let me tell you this: my measures are well taken, there will be witnesses to your writing of it.﻿ ﻿… You will sit here in this room, unfettered, uncoerced in any way, and the money spoken of in the letter will be handed over to you by my colleague, after a few suitable words spoken by him, and you will take the money from him, Sir Percy﻿ ﻿… and the witnesses will see you take it after having seen you write the letter﻿ ﻿… they will understand that you are being paid by the French government for giving information anent royalist plots in this country and in England﻿ ﻿… they will understand that your identity as the leader of that so-called band is not only known to me and to my colleague, but that it also covers your real character and profession as the paid spy of France.”
 
-**Cause:**
+**Cause:** C, names lost: the question kept "Sir Percy" in one descriptor, but no descriptor of the passage has the name. The rest describe the form of the question ("identifying speaker in dialogue"), not the scene.
 
 ### 3. draft-078 (drafted, factual)
 
@@ -439,7 +462,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > And here, in the heart of the country where the bandit, “Peter the Calabrian,” self-styled “Emperor of the Mountains, and King of the Woods,” had held alike his camp and his court, and where Peter’s descendants and representatives lead as marauding and indolent a life as modern Italian civilisation permits, Sefton fell ill with fever, and went nigh to losing his life. His quarters were a miserable hut﻿—miscalled inn﻿—on the edge of the forest whence Peter and his co-marauders used to emerge to strike terror into the heart of wayfarers. There was no doctor within twenty miles﻿—a distance doubled by the rocky roads. The people of the inn, therefore, called in to his aid the wise woman of the place﻿—a certain Francesca Xardez, who, with remedies assuredly not to be found in any modern pharmacopoeia, brought him back to health.
 
-**Cause:**
+**Cause:** C, names lost: "Sefton" and "Calabria" were lost. A near miss, at rank 11.
 
 ### 4. draft-079 (drafted, factual)
 
@@ -459,7 +482,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > Once in London, with a thick veil, a long cloak, and﻿—necessary item!﻿—a full purse, no difficulties in the way of a journey to South Italy had need to be anticipated.
 
-**Cause:**
+**Cause:** C, names lost: "Ida" was lost. The passage has "hurried note to father", but the question descriptors are too general.
 
 ### 5. draft-085 (drafted, factual)
 
@@ -491,7 +514,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “I doubt it﻿—with so many robots around, they’ve probably got signals that we couldn’t understand anyway. If we meet anybody it’ll mean a battle. Hold it!” Peering through walls with his spy-ray, Costigan had seen two men approaching, blocking an intersecting corridor into which they must turn. “Two of ’em, a man and a robot﻿—the robot’s on your side. We’ll wait here, right at the corner﻿—when they round it take ’em!” and Costigan put away his goggles in readiness for strife.
 
-**Cause:**
+**Cause:** D, detail left out: no descriptor of the passage mentions the ether-wall switch.
 
 ### 6. draft-101 (drafted, factual)
 
@@ -509,7 +532,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > It has been already said that his father was a rich and respectable merchant; when to this is added that he owned a handsome house in the Horse Market, and that in this house, in the very same chamber where the little Peregrine had always received his Christmas boxes, the grownup Peregrine was now receiving them, there is no room to doubt that the place of the strange adventures to be narrated in this history is the celebrated city of Frankfurt am Main. Of his parents little more is to be told than that they were quiet honest folks, of whom no one could speak anything but good. The unbounded esteem which Mr. Tyss enjoyed upon ’Change he owed to two circumstances: he always speculated well and safely, gaining one sum after the other, while at the same time he never presumed, but remained modest as before, and made no boast of his wealth, which he showed merely by his haggling about nothing, and being indulgence itself towards insolvent debtors who had fallen into misfortune, even though it were deservedly.
 
-**Cause:**
+**Cause:** C, names lost: "Peregrine Tyss" was lost; "city of residence" fits many passages.
 
 ### 7. draft-115 (drafted, interpretive)
 
@@ -537,7 +560,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “Your silence in regard to Farrington I presume you are referring to,” suggested T. B. Smith easily; “perhaps I can assist you a little to unburden your mind.”
 
-**Cause:**
+**Cause:** C, names lost: "Poltavo" and "T. B. Smith" were lost; "reluctance in conversation" fits many passages.
 
 ### 8. draft-158 (drafted, interpretive)
 
@@ -555,7 +578,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “All young and beautiful women,” said he to Sybil, “are to send me flowers. I prefer Jacqueminot roses, but will accept any handsome variety, provided they are not wired. It is diplomatic etiquette that each lady who sends me flowers shall reserve at least one dance for me. You will please inscribe this at once upon your tablets, Miss Ross.”
 
-**Cause:**
+**Cause:** C, names lost: "Lord Skye" and "Mrs. Lee" were lost; "social visit motives" fits many passages.
 
 ### 9. draft-166 (drafted, interpretive)
 
@@ -577,7 +600,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “For errors are made in this matter I assure you, and one man, though secretly devout (he came from near my own farm), was by such an error buried anyhow and in common fashion with prayers only, so that he had to haunt Normans (as they called the house) on the Dial Post Road. And a job it was, I can tell you! For the people in that house feared ghosts, and when he walked, though he walked never so gently, they would give great bloodcurdling shrieks, such as threw him into a trembling and a sweat﻿—poor spirit!﻿—until the ghost-masters who set the uncomforted dead such tasks had mercy on him, and let him go haunt the Marine Parade at Worthing, where no man minded him.”
 
-**Cause:**
+**Cause:** D, detail left out: no descriptor of the passage mentions the sign "This man believed".
 
 ### 10. draft-193 (drafted, interpretive)
 
@@ -607,7 +630,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “Seven feet from your head, up a tree. It’s my chief hidy-hole, and Gosh! I need one, for Lean’s after me wi’ a gun. He got a shot at me two days syne.”
 
-**Cause:**
+**Cause:** D, detail left out: no descriptor of the passage mentions the holiday.
 
 ### 11. draft-215 (drafted, interpretive)
 
@@ -631,7 +654,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > John was turning to take out the Stradivarius when he remembered that he had never even revealed its existence to Mr. Gaskell, and that if he now produced it an explanation must follow. In a moment his mood changed, and with less geniality he excused himself, somewhat awkwardly, from complying with the request, saying that he was fatigued.
 
-**Cause:**
+**Cause:** C, names lost: "John", "Mr. Gaskell" and "Areopagita" were lost; "refusal to perform" is general.
 
 ### 12. draft-305 (drafted, factual)
 
@@ -671,7 +694,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “Miserable!” said she.
 
-**Cause:**
+**Cause:** C, names lost: "Otto" and "Seraphina" were lost. The passage has "locked door between bedrooms", but the question descriptors are too general.
 
 ### 13. draft-310 (drafted, interpretive)
 
@@ -687,7 +710,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 
 > Bibliography still helps us with a further glimpse of our characters. I have here before me a small volume (printed for private circulation: no printer’s name; n.d.), Poésies par Frédéric et Amélie. Mine is a presentation copy, obtained for me by Mr. Bain in the Haymarket; and the name of the first owner is written on the flyleaf in the hand of Prince Otto himself. The modest epigraph﻿—“Le rime n’est pas riche”﻿—may be attributed, with a good show of likelihood, to the same collaborator. It is strikingly appropriate, and I have found the volume very dreary. Those pieces in which I seem to trace the hand of the Princess are particularly dull and conscientious. But the booklet had a fair success with that public for which it was designed; and I have come across some evidences of a second venture of the same sort, now unprocurable. Here, at least, we may take leave of Otto and Seraphina﻿—what do I say? of Frédéric and Amélie﻿—ageing together peaceably at the court of the wife’s father, jingling French rhymes and correcting joint proofs.
 
-**Cause:**
+**Cause:** C, names lost: "Frédéric" and "Amélie" were lost. The theme matched, at rank 17.
 
 ### 14. draft-322 (drafted, factual)
 
@@ -713,7 +736,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “That seemed to work a change in me,” he continued rapidly; “I recognised there was something behind this disgusting manifestation, something directing it; and I recognised, too, that the next move was up to me. I went back to my room. The odour was not so pronounced, but as I stood by the table, waiting, it increased, and increased, until it almost choked me. My nerves were playing tricks, but I kept a fast hold on myself. I set to work, very methodically, and fumigated the place. Within myself I knew that it could do no good, but I felt that I had to put up some kind of opposition. You understand, sir?”
 
-**Cause:**
+**Cause:** D, detail left out: no descriptor of the passage mentions the chimes or the pipe.
 
 ### 15. draft-327 (drafted, interpretive)
 
@@ -745,7 +768,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “That remark was wholly unnecessary, doctor,” said Sime rather truculently. “Suppose the other two proceed to their post.”
 
-**Cause:**
+**Cause:** C, names lost: "Sime" and "Antony Ferrara" were lost; the unease and the tomb alone were not enough.
 
 ### 16. draft-341 (drafted, factual)
 
@@ -769,7 +792,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > An overcast darkened the sky at noon and the wind died down to almost nothing. There was a feeling of waiting tension in the air and he went back to the Rejects, to speed their move into the woods. They were already going in scattered groups, accompanied by prowler guards, but there was no organization and it would be too long before the last of them were safely in the new camp.
 
-**Cause:**
+**Cause:** C, names lost: "Lake" was lost; "construction project initiation" is general.
 
 ### 17. draft-342 (drafted, factual)
 
@@ -795,7 +818,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > A lone prowler came on the eleventh night following the wall’s completion. It came silently, in the dead of night, and it learned how to reach in and tear apart the leather lashings that held the pointed stakes in place and then jerk the stakes out of their sockets. It was seen as it was removing the third stake﻿—which would have made a large enough opening for it to come through﻿—and shot. It fell back and managed to escape into the woods, although staggering and bleeding.
 
-**Cause:**
+**Cause:** D, detail left out: no descriptor of the passage mentions the hair.
 
 ### 18. draft-347 (drafted, interpretive)
 
@@ -821,7 +844,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > Their weapons seemed to be as perfect as was possible but when the Gerns came they would need some quick and certain means of communication between the various units that would fight the Gerns. A leader who could not communicate with his forces and coordinate their actions would be helpless. And they had on Ragnarok a form of communication, if trained, that the Gerns could not detect or interfere with electronically: the mockers.
 
-**Cause:**
+**Cause:** D, detail left out: no descriptor of the passage mentions the wish to make the Gerns come. The name "Gerns" was lost too, so it could also be group C.
 
 ### 19. draft-367 (drafted, factual)
 
@@ -869,7 +892,7 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “I am suggesting nothing,” said Collins, sternly. “I am citing facts.”
 
-**Cause:**
+**Cause:** C, names lost: "Collins" and "Sanders" were lost. The passage has "warning about fits of excitement", at rank 16.
 
 ### 20. draft-369 (drafted, factual)
 
@@ -895,4 +918,4 @@ descriptor made something up", or "a name-heavy question that BM25 wins".
 >
 > “I mean the likeness was unmistakable. The light was peculiar, and the eyes, nose and forehead were all that showed up, and there was the striking family likeness.”
 
-**Cause:**
+**Cause:** D, detail left out: no descriptor of the passage mentions the sunlight.
